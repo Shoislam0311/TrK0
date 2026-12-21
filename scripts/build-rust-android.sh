@@ -32,13 +32,15 @@ if [[ -z "${ANDROID_NDK_HOME:-}" && -z "${ANDROID_NDK_ROOT:-}" && -z "${ANDROID_
 fi
 
 cd "$ROOT_DIR"
-args=(-o "$OUT_DIR" --platform 24)
+# cargo-ndk options come first; everything after `build` is passed to cargo.
+ndk_args=(-o "$OUT_DIR" --platform 24)
 for abi in "${ABIS[@]}"; do
-  args+=(-t "$abi")
+  ndk_args+=(-t "$abi")
 done
+cargo_args=(build -p trk0-uniffi)
 if [[ "$PROFILE" == "release" ]]; then
-  args+=(--release)
+  cargo_args+=(--release)
 fi
 
-cargo ndk "${args[@]}" -p trk0-uniffi build
+cargo ndk "${ndk_args[@]}" "${cargo_args[@]}"
 echo "Android Rust libraries written to $OUT_DIR"

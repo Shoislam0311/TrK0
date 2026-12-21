@@ -27,7 +27,7 @@ export default (): ExpoConfig => {
     slug: "Music",
     description: "A Nothing inspired music player.",
     version: "3.10.0",
-    platforms: ["android"],
+    platforms: ["android", "ios"],
     githubUrl: "https://github.com/MissingCore/Music",
     orientation: "portrait",
     primaryColor: "#C8102E",
@@ -36,6 +36,11 @@ export default (): ExpoConfig => {
     backgroundColor: BACKGROUND_COLOR,
     userInterfaceStyle: "automatic",
     assetBundlePatterns: ["**/*"],
+    ios: {
+      // M0 keeps the upstream Android identity as the baseline until M1 rebrand.
+      bundleIdentifier: "com.cyanchill.missingcore.music",
+      supportsTablet: false,
+    },
     android: {
       package: "com.cyanchill.missingcore.music",
       versionCode: 2400,
