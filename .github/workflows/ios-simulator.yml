@@ -32,6 +32,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/mobile/pnpm-lock.yaml
 
+      - name: Enable Corepack and Yarn 4
+        # The git-hosted react-native-audio-browser dependency runs a Yarn 4
+        # prepare script; corepack shims provide Yarn 4 instead of Yarn 1.
+        run: |
+          corepack enable
+          corepack prepare yarn@4.13.0 --activate
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 

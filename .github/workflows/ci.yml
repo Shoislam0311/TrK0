@@ -40,13 +40,15 @@ jobs:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install Android SDK packages
+      # The ubuntu-latest runner image already ships JDK 21, the Android SDK
+      # (platform 36, build-tools 36, platform-tools), CMake, and NDK 27.3
+      # with ANDROID_HOME / ANDROID_NDK_HOME set. Gradle auto-installs any
+      # extra SDK packages it needs because the runner licenses are accepted.
+      - name: Check preinstalled Android toolchain
         run: |
-          sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmake;3.31.6" "ndk;27.1.12297006"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
+          ls "$ANDROID_NDK_HOME" | head -5
       - name: Build Rust for Android (arm64 + x86_64)
         run: scripts/build-rust-android.sh debug arm64-v8a x86_64
       - name: Build host library + generate Kotlin bindings
@@ -72,6 +74,12 @@ jobs:
         with:
           java-version: 21
           distribution: temurin
+      - name: Enable Corepack and Yarn 4
+        # The git-hosted react-native-audio-browser dependency runs a Yarn 4
+        # prepare script; corepack shims provide Yarn 4 instead of Yarn 1.
+        run: |
+          corepack enable
+          corepack prepare yarn@4.13.0 --activate
       - name: Install app dependencies
         working-directory: apps/mobile
         run: pnpm install --frozen-lockfile
