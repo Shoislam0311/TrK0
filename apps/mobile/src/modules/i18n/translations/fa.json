@@ -1,0 +1,492 @@
+{
+  "language": "فارسی",
+  "term": {
+    "album": "آلبوم",
+    "albums": "آلبوم ها",
+    "artist": "خواننده",
+    "artists": "خوانندگان",
+    "folder": "پوشه",
+    "folders": "پوشه ها",
+    "genre": "ژانر",
+    "genres": "ژانر ها",
+    "playlist": "لیست پخش",
+    "playlists": "لیست های پخش",
+    "track": "آهنگ",
+    "tracks": "آهنگ ها",
+    "play": "پخش",
+    "pause": "توقف",
+    "prev": "قبلی",
+    "next": "بعدی",
+    "shuffle": "تصادفی",
+    "repeat": "تکرار",
+    "repeatOne": "تکرار یکی",
+    "favorite": "علاقه‌مندی",
+    "favorites": "علاقه‌مندی ها",
+    "unFavorite": "حذف علاقه‌مندی",
+    "favoriteTracks": "آهنگ های مورد علاقه",
+    "all": "همه",
+    "more": "بیشتر",
+    "home": "خانه",
+    "settings": "تنظیمات",
+    "upcoming": "بعدی",
+    "playingFrom": "در حال پخش از",
+    "library": null,
+    "instructions": "دستورالعمل ها",
+    "disc": "دیسک {{count}}",
+    "eps": "مینی‌آلبوم‌ها",
+    "singles": "تک‌آهنگ‌ها",
+    "share": "اشتراک‌گذاری",
+    "expand": "گسترش",
+    "minimize": "کوچک‌کردن"
+  },
+  "template": {
+    "entryAdd": "اضافه کردن {{- name}}",
+    "entryAdded": "{{- name}} اضافه شد",
+    "entryRemove": "حذف {{- name}}",
+    "entryRemoved": "{{- name}} حذف شد",
+    "entryManage": "مدیریت {{- name}}",
+    "entrySeeMore": "اطلاعات بیشتر درباره {{- name}}",
+    "notFound": "{{- name}} وجود ندارد",
+    "entryMove": "جا به جا کردن {{- name}}",
+    "entryShow": "نمایش {{- name}}",
+    "entryShowAll": "نمایش همهٔ {{- name}}",
+    "entryHide": "مخفی کردن {{- name}}",
+    "entryEnable": "فعال کردن {{- name}}",
+    "entryDisable": "غیرفعال کردن {{- name}}",
+    "countSelected": "{{count}} مورد انتخاب‌شده",
+    "noContentFound": "{{- name}} یافت نشد"
+  },
+  "plural": {
+    "entry_one": "{{count}} مورد",
+    "entry_other": "{{count}} موارد",
+    "second_one": "{{count}} ثانیه",
+    "second_other": "{{count}} ثانیه ها",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "اعمال تغییرات",
+    "back": "بازگشت",
+    "cancel": "لغو",
+    "confirm": "تأیید",
+    "unsaved": "ممکن است تغییرات ذخیره نشده‌ای داشته باشید.",
+    "stay": "ماندن",
+    "leave": "خروج",
+    "close": "بستن",
+    "create": "ایجاد",
+    "delete": "حذف",
+    "edit": "ویرایش",
+    "clear": "پاک کردن",
+    "reset": "بازنشانی",
+    "validation": {
+      "unique": "منحصر به فرد"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "مشکلی پیش آمده",
+        "brief": "با خطای غیرمنتظره‌ای مواجه شدید."
+      },
+      "report": {
+        "title": "گزارش مشکل",
+        "brief": "یک تصویر از این صفحه ضمیمه کنید."
+      }
+    },
+    "msg": {
+      "actionCancel": "عملیات لغو شد.",
+      "invalidStructure": "ساختار نامعتبر.",
+      "noSelect": "هیچ چیز انتخاب نشده.",
+      "usedName": "این نام قابل استفاده نیست.",
+      "noContent": "هیچ محتوایی یافت نشد.",
+      "noErrors": "هیچ خطایی یافت نشد.",
+      "noResults": "هیچ نتیجه‌ای یافت نشد.",
+      "noAlbums": "هیچ آلبومی یافت نشد.",
+      "noArtists": "هیچ خواننده‌ای یافت نشد.",
+      "noGenres": "هیچ ژانری یافت نشد.",
+      "noPlaylists": "هیچ لیست پخشی یافت نشد.",
+      "noTracks": "هیچ آهنگی یافت نشد.",
+      "noHiddenTracks": "هیچ آهنگ مخفی یافت نشد.",
+      "noLyrics": "هیچ متنی یافت نشد."
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "به‌روزرسانی برنامه",
+      "brief": "به‌روزرسانی جدید موجود است!",
+      "extra": {
+        "downloadAPK": "دانلود APK جدید",
+        "updateGoogle": "به‌روزرسانی از طریق پلی استور",
+        "version": "نسخه",
+        "checkUpdates": "بررسی بروزرسانی ها",
+        "rcNotification": "اعلان پیش انتشار"
+      }
+    },
+    "appearance": {
+      "title": "ظاهر"
+    },
+    "font": {
+      "title": "فونت ها",
+      "extra": {
+        "accent": "قلم تاکیدی",
+        "primary": "قلم اصلی"
+      }
+    },
+    "theme": {
+      "title": "پوسته",
+      "extra": {
+        "light": "روشن",
+        "dark": "تاریک",
+        "system": "سیستم",
+        "atmosphere": "جلوه اتمسفر",
+        "opaqueColors": "رنگ های کدر"
+      }
+    },
+    "tabsOrder": {
+      "title": "ترتیب تب‌ها",
+      "brief": "ترتیب و نمایش تب‌ها را شخصی کنید.",
+      "extra": {
+        "setHomeTab": "باز کردن تب {{- name}} هنگام اجرای برنامه.",
+        "showNavbar": "نمایش نوار پیمایش"
+      }
+    },
+    "minAlbumLength": {
+      "title": "فیتر اندازه آلبوم"
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "ساده",
+        "vinyl": "گرامافون",
+        "vinylOld": "گرامافون (قدیمی)",
+        "none": "هیچ کدام",
+        "immersive": "فراگیر",
+        "alternativeInfoLayout": "چیدمان جایگزین اطلاعات",
+        "standardVinylSpeed": "سرعت استاندارد گرامافون"
+      }
+    },
+    "seekbar": {
+      "title": "نوار پیشرفت",
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": "شکل موج",
+        "waveformPurgeCache": "حذف کش شکل موج",
+        "waveformPurgeCacheBrief": "برای محاسبه مجدد شکل موج ها ، حافظه را خالی میکند",
+        "waveformPurgeCacheToast": "کش شکل موج تخلیه شد"
+      }
+    },
+    "language": {
+      "title": "زبان",
+      "extra": {
+        "contribute": "کمک به ترجمه",
+        "useLTR": "استفاده از چیدمان چپ به راست با زبان راست به چپ. نیاز به راه‌اندازی مجدد.",
+        "translators": "مترجمان"
+      }
+    },
+    "backup": {
+      "title": "پشتیبان گیری",
+      "description": "انتقال داده ها از این برنامه بین دستگاه ها از طریق فایل `music_backup.json`.",
+      "extra": {
+        "export": "صادر کردن",
+        "exportSuccess": "خروجی با موفقیت ایجاد شد.",
+        "import": "وارد کردن",
+        "importSuccess": "ورود با موفقیت انجام شد."
+      }
+    },
+    "insights": {
+      "title": "بینش ها",
+      "extra": {
+        "cache": "کش",
+        "database": "پایگاه داده",
+        "images": "تصاویر",
+        "other": "سایر",
+        "total": "کل",
+        "totalDuration": "مدت کل"
+      }
+    },
+    "dbOptimization": {
+      "title": "بهینه‌سازی پایگاه داده",
+      "brief": "{{count}} مورد قابل بهینه‌سازی وجود دارد.",
+      "extra": {
+        "start": "در حال بهینه‌سازی...",
+        "success": "بهینه‌سازی‌ها به پایان رسید."
+      }
+    },
+    "recap": {
+      "title": "خلاصه",
+      "brief": "برترین آهنگ‌ها، خوانندگان و سابقهٔ پخش شما.",
+      "extra": {
+        "recapTemplate": "$t(feat.recap.title) {{- name}}",
+        "playCount": "{{count}} پخش",
+        "mostPlayed": "بیشترین پخش شده {{- name}}",
+        "top": "برترین {{- name}}",
+        "timeRange": "بازهٔ زمانی",
+        "allTime": "از ابتدا تاکنون",
+        "lastDays": "{{amount}} روز گذشته",
+        "listeningTime": "زمان گوش‌دادن",
+        "totalListeningTime": "مجموع $t(feat.recap.extra.listeningTime)",
+        "totalPlays": "مجموع پخش‌ها",
+        "uniqueTracks": "آهنگ‌های منحصربه‌فرد",
+        "uniqueArtists": "خوانندگان منحصربه‌فرد"
+      }
+    },
+    "hiddenTracks": {
+      "title": "آهنگ های مخفی",
+      "brief": "آهنگ هایی که در برنامه نمایش داده نمی شوند."
+    },
+    "saveErrors": {
+      "title": "خطاهای ذخیره",
+      "brief": "دلیل ذخیره نشدن برخی آهنگ ها را ببینید."
+    },
+    "playback": {
+      "title": "پخش",
+      "extra": {
+        "delay": "تأخیر پخش",
+        "options": "گزینه های پخش",
+        "pitch": "زیر و بمی پخش",
+        "speed": "سرعت پخش",
+        "restoreVolume": "بازیابی صدای برنامه",
+        "volume": "صدای برنامه"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": "ادامه پخش پس از بستن",
+      "description": "اجازه دهید تا پخش موسیقی در هنگام بستن برنامه از لیست وظایف، ادامه پیداکند. برای توقف پخش برنامه را به زور متوقف کنید."
+    },
+    "repeatOnSkip": {
+      "title": "حفظ حالت تکرار هنگام رد کردن",
+      "brief": "حالت را از \"تکرار یکی\" به \"تکرار\" هنگام رد کردن تغییر نده."
+    },
+    "reshuffleOnLaunch": {
+      "title": "تصادفی‌سازی مجدد هنگام اجرای برنامه",
+      "brief": "اگر پخش تصادفی فعال باشد، هنگام اجرای برنامه صف را دوباره به‌صورت تصادفی مرتب می‌کند."
+    },
+    "restoreLastPosition": {
+      "title": "بازیابی از آخرین موقعیت پخش"
+    },
+    "lyrics": {
+      "title": "متن آهنگ",
+      "extra": {
+        "useEmbedded": "استفاده از متن پیوست",
+        "providers": "ارائه‌دهندگان متن آهنگ",
+        "source": "منبع متن",
+        "cached": "متن های ذخیره شده",
+        "providersInstructions": {
+          "line1": "به دلایل قانونی، منابع آنلاین برای نمایش متن آهنگ را به‌طور خودکار ارائه نمی‌کنیم، زیرا مجوز این کار را نداریم. در عوض، از ارائه‌دهندگانی پشتیبانی می‌کنیم که می‌توانید با استفاده از آن‌ها محل دریافت متن آهنگ را مشخص کنید.",
+          "line2": "برای آشنایی با نحوهٔ ایجاد یک ارائه‌دهنده کلیک کنید."
+        }
+      }
+    },
+    "scanning": {
+      "title": "اسکن موسیقی",
+      "extra": {
+        "useMediaStore": "🧪 استفاده از اسکنر MediaStore",
+        "useMediaStoreBrief": "بسیار سریع است، اما ممکن است دقت کمتری داشته باشد. به Android 11 یا بالاتر نیاز دارد."
+      }
+    },
+    "rescan": {
+      "title": "اسکن مجدد",
+      "brief": "جستجو برای رسانه جدید.",
+      "extra": {
+        "start": "در حال اسکن مجدد کتابخانه...",
+        "success": "اسکن مجدد کتابخانه به پایان رسید.",
+        "fail": "اسکن مجدد کتابخانه ناموفق بود."
+      }
+    },
+    "deepRescan": {
+      "title": "اسکن عمیق",
+      "brief": "هر گونه اقدام رد کردنی که اسکن عادی را سریع تر می کند را نادیده می گیرد."
+    },
+    "optimizedImageSave": {
+      "title": "ذخیره‌سازی بهینهٔ تصاویر",
+      "brief": "آهنگ‌ها از همان تصویر جلد آلبوم خود استفاده می‌کنند.",
+      "description": {
+        "line1": "غیرفعال کردن این ویژگی باعث می‌شود برنامه از فضای ذخیره‌سازی بسیار بیشتری استفاده کند و ممکن است اسکن را کندتر کند، زیرا تصاویر جلد به‌صورت محلی ذخیره می‌شوند.",
+        "line2": "برای اعمال تغییرات، باید از ویژگی اسکن عمیق استفاده کنید."
+      }
+    },
+    "rescanOnLaunch": {
+      "title": "اسکن مجدد هنگام راه‌اندازی",
+      "brief": "در صورت غیرفعال بودن، از ویژگی اسکن مجدد برای تشخیص آهنگ‌های جدید، به‌روزرسانی شده و حذف شده استفاده کنید."
+    },
+    "listAllow": {
+      "title": "لیست مجاز",
+      "description": "محل پیدا کردن فایل صوتی را مشخص کنید ، در صورت خالی بودن همه جا پایش میشود."
+    },
+    "listBlock": {
+      "title": "لیست مسدود",
+      "description": "اولویت بالاتری نسبت به موارد لیست مجاز دارد."
+    },
+    "minTrackDuration": {
+      "title": "نادیده گرفتن صدای کوتاه",
+      "description": "مدت زمان به ثانیه که یک صدا برای ذخیره شدن نیاز دارد."
+    },
+    "separators": {
+      "title": "جدا ساز چند مقداری",
+      "description": {
+        "line1": "به قطعه موسیقی های جدید اعمال میشود . برای بروزرسانی موسیقی های فعلی از اسکن عمیق استفاده کنید.",
+        "line2": "اخطار : این ممکن است باعث شود بعضی از تگ ها به صورت اشتباه به عنوان چند مقداری تعریف شوند. به ترک هایی که دستی ویرایش کردید اعمال نمیشود."
+      }
+    },
+    "experimental": {
+      "title": "ویژگی های آزمایشی"
+    },
+    "audioEffects": {
+      "title": "جلوه‌های صوتی"
+    },
+    "equalizer": {
+      "title": "اکولایزر",
+      "extra": {
+        "Custom": "شخصی سازی",
+        "Normal": "عمومی",
+        "Classical": "کلاسیک",
+        "Dance": "رقص",
+        "Flat": "فلت",
+        "Folk": "فالک",
+        "Heavy Metal": "متال",
+        "Hip Hop": "هیپ هاپ",
+        "Jazz": "جاز",
+        "Pop": "پاپ",
+        "Rock": "راک"
+      }
+    },
+    "replayGain": {
+      "title": "ReplayGain",
+      "extra": {
+        "preAmp": "پیش‌تقویت ReplayGain",
+        "preAmpDescription": "هنگامی که ReplayGain فعال است، بلندی صدا را تنظیم می‌کند. ممکن است در برخی آهنگ‌ها باعث بالارفتن بیش‌ازحد سطح صدا شود. تغییرات از آهنگ بعدی اعمال می‌شوند.",
+        "adjustWithTags": "تنظیم برای آهنگ‌های دارای تگ",
+        "adjustWithoutTags": "تنظیم برای آهنگ‌های بدون تگ"
+      }
+    },
+    "sleepTimer": {
+      "title": "تایمر خواب",
+      "description": "پس از مدت زمان معین بر حسب دقیقه پخش صدا متوقف شود.",
+      "extra": {
+        "start": "شروع",
+        "stopTime": "صدا در {{- time}} متوقف خواهد شد.",
+        "extend": "تا پایان پخش موسیقی زمان را افزایش بده."
+      }
+    },
+    "code": {
+      "title": "مخزن GitHub",
+      "brief": "گزارش مشکل ها، همکاری، یا درخواست ویژگی جدید."
+    },
+    "license": {
+      "title": "مجوز"
+    },
+    "privacy": {
+      "title": "سیاست حریم خصوصی"
+    },
+    "thirdParty": {
+      "title": "نرم افزار شخص سوم",
+      "brief": "آنچه این برنامه را ممکن می سازد."
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": "تنظیمات پیکربندی",
+        "startScan": "شروع اسکن موسیقی",
+        "saveTracks": "ذخیره آهنگ ها",
+        "saveImages": "ذخیره تصاویر"
+      }
+    },
+    "playedRecent": {
+      "title": "اخیراً پخش شده",
+      "extra": {
+        "notFound": "هیچ چیز در {{amount}} روز گذشته پخش نشده."
+      }
+    },
+    "search": {
+      "title": "جستجو",
+      "extra": {
+        "searchMedia": "جستجوی رسانه"
+      }
+    },
+    "artwork": {
+      "title": "تصویر جلد",
+      "extra": {
+        "change": "تغییر تصویر جلد",
+        "remove": "حذف تصویر جلد",
+        "square": "تصویر جلد مربع"
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "اضافه کردن پوشه",
+        "select": "انتخاب پوشه"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": "وارد کردن لیست پخش M3U",
+        "m3uExport": "صادر کردن به عنوان M3U",
+        "absolute": "مطلق",
+        "relative": "نسبی",
+        "insertionOrder": null
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": "نحوه نمایش آهنگ در این برنامه را ویرایش کنید. این خود فایل را تغییر نمی دهد.",
+        "line2": "توجه: اگر این فایل تغییر کند، ممکن است تغییرات شما بازنشانی شود."
+      },
+      "extra": {
+        "albumArtists": "هنرمند آلبوم",
+        "disc": "دیسک",
+        "name": "نام",
+        "trackNumber": "شماره آهنگ",
+        "year": "سال",
+        "overrideFields": "وارد کردن مقدار برای فیلدهای زیر، مقادیر اختصاص‌یافته به همهٔ آهنگ‌های آلبوم را بازنویسی می‌کند."
+      }
+    },
+    "modalViewPreference": {
+      "title": "گزینه های نمایش",
+      "extra": {
+        "layout": "قالب‌ بندی",
+        "list": "لیست",
+        "grid": "جدولی",
+        "compactGrid": "جدول فشرده",
+        "columnSize": "اندازهٔ ستون",
+        "columnCount": "تعداد ستون‌ها: {{count}}",
+        "sort": "ترتیب مرتب سازی",
+        "asc": "ترتیب صعودی",
+        "duration": "مدت زمان",
+        "added": null,
+        "modified": "آخرین تغییر",
+        "trackCount": "تعداد موسیقی"
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "نرخ بیت",
+        "filePath": "مسیر فایل",
+        "sampleRate": "نرخ نمونه برداری",
+        "size": "اندازه",
+        "trackQuickActions": "اعمال سریع قطعه موسیقی",
+        "addToPlaylist": "اضافه به لیست پخش"
+      }
+    },
+    "miniplayer": {
+      "title": "پخش‌کنندهٔ کوچک",
+      "extra": {
+        "dragToDismiss": "برای بستن بکشید",
+        "swipeControls": "کنترل با کشیدن انگشت"
+      }
+    },
+    "nowPlaying": {
+      "title": "در حال پخش",
+      "extra": {
+        "artworkPlaybackToggle": "تغییر وضعیت پخش با تصویر جلد"
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "اضافه به صف",
+        "playNext": "پخش بعدی",
+        "playLast": "پخش اخرین",
+        "toast": "{{- name}} به صف اضافه شد.",
+        "queueAwareNext": "پخش بعدی - آگاه از صف",
+        "queueAwareNextBrief": "بعد از آخرین پخش بعدی به صف اضافه می شود."
+      }
+    }
+  }
+}

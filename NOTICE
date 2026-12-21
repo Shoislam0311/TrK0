@@ -1,0 +1,61 @@
+TrK0
+Copyright (C) 2026 TrK0 contributors
+
+This repository is licensed under the GNU Affero General Public License v3.0
+only (AGPL-3.0-only). See LICENSE.
+
+================================================================================
+Forked application: MissingCore/Music
+================================================================================
+
+apps/mobile/ is a fork of MissingCore/Music.
+
+    Project:   https://github.com/MissingCore/Music
+    Branch:    dev
+    Commit:    5f85d1fa45a755466d57f53cac1273d0d472496e (imported 2026-12-21)
+    License:   AGPL-3.0-only
+    Copyright: MissingCore, cyanChill, and contributors
+
+The upstream LICENSE is retained at LICENSE and apps/mobile/LICENSE.
+Upstream third-party notices are retained at apps/mobile/UPSTREAM_THIRD_PARTY.md.
+
+================================================================================
+Reference snapshots and porting sources
+================================================================================
+
+reference/echo-saavn-320/ is an unmodified snapshot (minus .git metadata) of
+EchoMusicApp/320kbs-extension, used as the porting reference for
+crates/trk0-sources' JioSaavn 320 kbps client.
+
+    Project:   https://github.com/EchoMusicApp/320kbs-extension
+    Commit:    f45eff0e6c5c2e22396d20a9fedc6ae6b0e8ee0b (imported 2026-12-21)
+    License:   MIT
+    Copyright: (c) 2024 Sumit Kolhe
+    License text: reference/echo-saavn-320/LICENSE
+
+reference/echo-lossless/ is an unmodified snapshot (minus .git metadata) of
+EchoMusicApp/lossless-extension, used as the porting reference for
+crates/trk0-sources' lossless multi-provider resolver and loopback relay.
+
+    Project:   https://github.com/EchoMusicApp/lossless-extension
+    Commit:    6a99428c7f74a28dbb59ff3b1bef5e7311ee01e9 (imported 2026-12-21)
+    License:   GPL-3.0-only
+    Copyright: EchoMusicApp contributors
+    License text: reference/echo-lossless/LICENSE
+
+EchoMusicApp/Echo-Music is used only as a feature and protocol reference for
+re-implementing Echo Music behavior in Rust. No Echo-Music Android app code is
+shipped in TrK0.
+
+    Project:   https://github.com/EchoMusicApp/Echo-Music
+    Commit:    f6d0318c51d8e92686fb696e8b9f746a1105e99f (reference, 2026-12-21)
+    License:   GPL-3.0-only
+
+================================================================================
+Trademarks and affiliation
+================================================================================
+
+TrK0 is an independent project. It is not affiliated with, endorsed by, or
+sponsored by MissingCore, Echo Music, Google, YouTube, JioSaavn, Qobuz, Deezer,
+Last.fm, ListenBrainz, Discord, Spotify, Genius, Apple, or any other service
+mentioned in this repository. All trademarks belong to their respective owners.

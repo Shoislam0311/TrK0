@@ -1,0 +1,492 @@
+{
+  "language": "Català",
+  "term": {
+    "album": "Àlbum",
+    "albums": "Àlbums",
+    "artist": "Artista",
+    "artists": "Artistes",
+    "folder": "Carpeta",
+    "folders": "Carpetes",
+    "genre": "Gènere",
+    "genres": "Gèneres",
+    "playlist": "Llista de reproducció",
+    "playlists": "Llistes de reproducció",
+    "track": "Pista",
+    "tracks": "Pistes",
+    "play": "Reproduir",
+    "pause": "Pausar",
+    "prev": "Prèvia",
+    "next": "Següent",
+    "shuffle": "Aleatori",
+    "repeat": "Repeteix",
+    "repeatOne": "Repeteix un cop",
+    "favorite": "Preferida",
+    "favorites": "Preferides",
+    "unFavorite": "Treu de preferides",
+    "favoriteTracks": "Pistes preferides",
+    "all": "Tot",
+    "more": "Més",
+    "home": "Inici",
+    "settings": "Ajusts",
+    "upcoming": "Pròxima",
+    "playingFrom": "Reproduint des de",
+    "library": null,
+    "instructions": "Instruccions",
+    "disc": "Disc {{count}}",
+    "eps": null,
+    "singles": null,
+    "share": null,
+    "expand": null,
+    "minimize": null
+  },
+  "template": {
+    "entryAdd": "Afegir {{- name}}",
+    "entryAdded": "{{- name}} afegit",
+    "entryRemove": "Suprimeix {{- name}}",
+    "entryRemoved": "{{- name}} suprimit",
+    "entryManage": "Gestionar {{- name}}",
+    "entrySeeMore": "Veure més sobre {{- name}}",
+    "notFound": "{{- name}} no existeix",
+    "entryMove": "Moure {{- name}}",
+    "entryShow": "Mostra {{- name}}",
+    "entryShowAll": null,
+    "entryHide": "Amaga {{- name}}",
+    "entryEnable": "Activar {{- name}}",
+    "entryDisable": "Desactivar {{- name}}",
+    "countSelected": "{{count}} Seleccionat",
+    "noContentFound": "No s'ha trobat {{- name}}"
+  },
+  "plural": {
+    "entry_one": "{{count}} entrada",
+    "entry_other": "{{count}} entrades",
+    "second_one": "{{count}} segons",
+    "second_other": "{{count}} segons",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "Aplica canvis",
+    "back": "Enrere",
+    "cancel": "Cancel·lar",
+    "confirm": "Confirmar",
+    "unsaved": "Poder tens canvis sense desar.",
+    "stay": "Queda't",
+    "leave": "Eixir",
+    "close": "Tancar",
+    "create": "Crear",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "clear": "Netejar",
+    "reset": "Reiniciar",
+    "validation": {
+      "unique": "Únic"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "Alguna cosa ha anat malament",
+        "brief": "Ha sorgit un error inesperat."
+      },
+      "report": {
+        "title": "Informa d'un problema",
+        "brief": "Inclou una captura d'aquesta pantalla."
+      }
+    },
+    "msg": {
+      "actionCancel": "Acció cancel·lada.",
+      "invalidStructure": "Estructura invàlida.",
+      "noSelect": "Res seleccionat.",
+      "usedName": "Aquest nom no es pot fer servir.",
+      "noContent": "No s'ha trobat contingut.",
+      "noErrors": "Cap errors trobat.",
+      "noResults": "Cap resultat trobat.",
+      "noAlbums": "No s'ha trobat cap àlbum.",
+      "noArtists": "No s'ha trobat cap artista.",
+      "noGenres": "No s'han trobat gèneres.",
+      "noPlaylists": "No s'ha trobat cap llista.",
+      "noTracks": "No s'han trobat pistes.",
+      "noHiddenTracks": "No s'han trobat cançons ocultes.",
+      "noLyrics": "No s'han trobat lletres."
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "Actualització de l'App",
+      "brief": "Nova actualització disponible!",
+      "extra": {
+        "downloadAPK": "Descarrega l'última APK",
+        "updateGoogle": "Actualitza vía Play Store",
+        "version": "Versió",
+        "checkUpdates": "Buscar actualitzacions",
+        "rcNotification": "Notificació de versió preliminar"
+      }
+    },
+    "appearance": {
+      "title": "Aparença"
+    },
+    "font": {
+      "title": "Fonts",
+      "extra": {
+        "accent": "Font d'accent",
+        "primary": "Font principal"
+      }
+    },
+    "theme": {
+      "title": "Tema",
+      "extra": {
+        "light": "Clar",
+        "dark": "Fosc",
+        "system": "Sistema",
+        "atmosphere": null,
+        "opaqueColors": null
+      }
+    },
+    "tabsOrder": {
+      "title": "Ordre de les pestanyes",
+      "brief": "Personalitza l'ordre i visibilitat de les pestanyes.",
+      "extra": {
+        "setHomeTab": "Obrir la pestanya {{- name}} a l'inici.",
+        "showNavbar": "Mostrar barra de navegació"
+      }
+    },
+    "minAlbumLength": {
+      "title": "Filtrar per mida d'àlbum"
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "Pla",
+        "vinyl": "Vinil",
+        "vinylOld": "Vinil (tradicional)",
+        "none": null,
+        "immersive": null,
+        "alternativeInfoLayout": null,
+        "standardVinylSpeed": null
+      }
+    },
+    "seekbar": {
+      "title": null,
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": null,
+        "waveformPurgeCache": null,
+        "waveformPurgeCacheBrief": null,
+        "waveformPurgeCacheToast": null
+      }
+    },
+    "language": {
+      "title": "Llengua",
+      "extra": {
+        "contribute": "Contribueix amb traduccions",
+        "useLTR": "Forçar disseny LTR en idiomes RTL. Requereix reiniciar.",
+        "translators": "Traductors"
+      }
+    },
+    "backup": {
+      "title": "Copia de seguretat",
+      "description": "Transfereix dades d'aquesta aplicació entre dispositius a través del fitxer `music_backup.json`.",
+      "extra": {
+        "export": "Exporta",
+        "exportSuccess": "Exportació completada correctament.",
+        "import": "Importa",
+        "importSuccess": "Importació completada correctament."
+      }
+    },
+    "insights": {
+      "title": "Estadístiques",
+      "extra": {
+        "cache": "Cache",
+        "database": "Base de dades",
+        "images": "Imatges",
+        "other": "Altres",
+        "total": "Total",
+        "totalDuration": "Durada total"
+      }
+    },
+    "dbOptimization": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "start": null,
+        "success": null
+      }
+    },
+    "recap": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "recapTemplate": null,
+        "playCount": "{{count}} reproduccions",
+        "mostPlayed": "Més reproduïdes {{- name}}",
+        "top": null,
+        "timeRange": null,
+        "allTime": null,
+        "lastDays": null,
+        "listeningTime": null,
+        "totalListeningTime": null,
+        "totalPlays": null,
+        "uniqueTracks": null,
+        "uniqueArtists": null
+      }
+    },
+    "hiddenTracks": {
+      "title": "Pistes ocultes",
+      "brief": "Pistes no mostrades a l'aplicació."
+    },
+    "saveErrors": {
+      "title": "Errors al guardar",
+      "brief": "Raó per la que no s'han desat algunes pistes."
+    },
+    "playback": {
+      "title": "Reproduint",
+      "extra": {
+        "delay": "Retard natural",
+        "options": "Ajusts de reproducció",
+        "pitch": "To de reproducció",
+        "speed": "Velocitat de reproducció",
+        "restoreVolume": null,
+        "volume": "Volum de l'aplicació"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": "Seguir reproduint al tancar",
+      "description": null
+    },
+    "repeatOnSkip": {
+      "title": "Mantenir el mode de repetició al saltar",
+      "brief": "Evita que \"Repetir una vegada\" canviï a \"Repetir\" en saltar."
+    },
+    "reshuffleOnLaunch": {
+      "title": null,
+      "brief": null
+    },
+    "restoreLastPosition": {
+      "title": "Guardar l'última posició reproduïda"
+    },
+    "lyrics": {
+      "title": null,
+      "extra": {
+        "useEmbedded": null,
+        "providers": null,
+        "source": null,
+        "cached": null,
+        "providersInstructions": {
+          "line1": null,
+          "line2": null
+        }
+      }
+    },
+    "scanning": {
+      "title": "Escanejant",
+      "extra": {
+        "useMediaStore": null,
+        "useMediaStoreBrief": null
+      }
+    },
+    "rescan": {
+      "title": "Reescanejar",
+      "brief": "Cerca nous fitxers de mèdia.",
+      "extra": {
+        "start": "Reescanejant la biblioteca...",
+        "success": "Reescaneig finalitzat.",
+        "fail": "Error al reescaneajar la biblioteca."
+      }
+    },
+    "deepRescan": {
+      "title": "Escanejar a fons",
+      "brief": "Ignora qualsevol ordre d'omissió que acceleren els reescanejos normals."
+    },
+    "optimizedImageSave": {
+      "title": null,
+      "brief": null,
+      "description": {
+        "line1": null,
+        "line2": null
+      }
+    },
+    "rescanOnLaunch": {
+      "title": null,
+      "brief": null
+    },
+    "listAllow": {
+      "title": "Llista de permeses",
+      "description": null
+    },
+    "listBlock": {
+      "title": "Llista de bloquejades",
+      "description": "Té prioritat per sobre de les entrades de la llista de permeses."
+    },
+    "minTrackDuration": {
+      "title": "Ignora àudios curts",
+      "description": "Durada en segons dels àudios que no vols guardar."
+    },
+    "separators": {
+      "title": null,
+      "description": {
+        "line1": null,
+        "line2": null
+      }
+    },
+    "experimental": {
+      "title": null
+    },
+    "audioEffects": {
+      "title": null
+    },
+    "equalizer": {
+      "title": null,
+      "extra": {
+        "Custom": null,
+        "Normal": null,
+        "Classical": null,
+        "Dance": null,
+        "Flat": null,
+        "Folk": null,
+        "Heavy Metal": null,
+        "Hip Hop": null,
+        "Jazz": null,
+        "Pop": null,
+        "Rock": null
+      }
+    },
+    "replayGain": {
+      "title": null,
+      "extra": {
+        "preAmp": null,
+        "preAmpDescription": null,
+        "adjustWithTags": null,
+        "adjustWithoutTags": null
+      }
+    },
+    "sleepTimer": {
+      "title": null,
+      "description": null,
+      "extra": {
+        "start": null,
+        "stopTime": null,
+        "extend": null
+      }
+    },
+    "code": {
+      "title": "Repositori GitHub",
+      "brief": "Informe d'errors, contribueix o sol·licita noves funcions."
+    },
+    "license": {
+      "title": "Llicència"
+    },
+    "privacy": {
+      "title": "Política de privadesa"
+    },
+    "thirdParty": {
+      "title": "Software de tercers",
+      "brief": "Què fa possible aquesta aplicació."
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": null,
+        "startScan": null,
+        "saveTracks": "Desant pistes",
+        "saveImages": "Desant imatges"
+      }
+    },
+    "playedRecent": {
+      "title": "Reproduït fa poc",
+      "extra": {
+        "notFound": null
+      }
+    },
+    "search": {
+      "title": "Cerca",
+      "extra": {
+        "searchMedia": "Cerca fitxers de mèdia"
+      }
+    },
+    "artwork": {
+      "title": null,
+      "extra": {
+        "change": "Canvia caràtula",
+        "remove": "Esborra caràtula",
+        "square": null
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "Afegeix Diccionari",
+        "select": "Selecciona Diccionari"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": null,
+        "m3uExport": null,
+        "absolute": null,
+        "relative": null,
+        "insertionOrder": null
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": null,
+        "line2": null
+      },
+      "extra": {
+        "albumArtists": null,
+        "disc": null,
+        "name": null,
+        "trackNumber": null,
+        "year": null,
+        "overrideFields": null
+      }
+    },
+    "modalViewPreference": {
+      "title": null,
+      "extra": {
+        "layout": null,
+        "list": null,
+        "grid": null,
+        "compactGrid": null,
+        "columnSize": null,
+        "columnCount": null,
+        "sort": "Ordre",
+        "asc": "Ordre ascendent",
+        "duration": null,
+        "added": null,
+        "modified": "Darrera modificació",
+        "trackCount": null
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "Taxa de bits",
+        "filePath": "Ruta del fitxer",
+        "sampleRate": "Freq. de mostreig",
+        "size": "Mida",
+        "trackQuickActions": null,
+        "addToPlaylist": "Afegir a la llista"
+      }
+    },
+    "miniplayer": {
+      "title": null,
+      "extra": {
+        "dragToDismiss": null,
+        "swipeControls": null
+      }
+    },
+    "nowPlaying": {
+      "title": null,
+      "extra": {
+        "artworkPlaybackToggle": null
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "Afegir a la cua",
+        "playNext": null,
+        "playLast": null,
+        "toast": "{{- name}} afegit a la cua.",
+        "queueAwareNext": null,
+        "queueAwareNextBrief": null
+      }
+    }
+  }
+}

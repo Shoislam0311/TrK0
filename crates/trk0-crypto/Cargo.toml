@@ -1,0 +1,11 @@
+[package]
+name = "trk0-crypto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Stream signature and decipher helpers for TrK0 (ported approach from Echo)"
+
+[dependencies]

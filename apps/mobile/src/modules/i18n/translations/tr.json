@@ -1,0 +1,492 @@
+{
+  "language": "Türkçe",
+  "term": {
+    "album": "Albüm",
+    "albums": "Albümler",
+    "artist": "Sanatçı",
+    "artists": "Sanatçılar",
+    "folder": "Klasör",
+    "folders": "Klasörler",
+    "genre": "Tür",
+    "genres": "Türler",
+    "playlist": "Çalma Listesi",
+    "playlists": "Çalma Listeleri",
+    "track": "Parça",
+    "tracks": "Parçalar",
+    "play": "Çal",
+    "pause": "Duraklat",
+    "prev": "Önceki",
+    "next": "Sonraki",
+    "shuffle": "Karıştır",
+    "repeat": "Tekrarla",
+    "repeatOne": "Tek Parçayı Tekrarla",
+    "favorite": "Favori",
+    "favorites": "Favoriler",
+    "unFavorite": "Favorilerden Çıkar",
+    "favoriteTracks": "Favori Parçalar",
+    "all": "Tümü",
+    "more": "Daha Fazla",
+    "home": "Ana Sayfa",
+    "settings": "Ayarlar",
+    "upcoming": "Sırada",
+    "playingFrom": "Şuradan Çalınıyor",
+    "library": null,
+    "instructions": "Yönergeler",
+    "disc": "Disk {{count}}",
+    "eps": "EP'ler",
+    "singles": "Tekliler",
+    "share": "Paylaş",
+    "expand": "Genişlet",
+    "minimize": "Küçült"
+  },
+  "template": {
+    "entryAdd": "{{- name}} ekle",
+    "entryAdded": "{{- name}} eklendi",
+    "entryRemove": "{{- name}} kaldır",
+    "entryRemoved": "{{- name}} kaldırıldı",
+    "entryManage": "{{- name}} yönet",
+    "entrySeeMore": "{{- name}} detaylarına göz at",
+    "notFound": "{{- name}} bulunamadı",
+    "entryMove": "{{- name}} taşı",
+    "entryShow": "{{- name}} göster",
+    "entryShowAll": "Tüm {{- name}} listesini göster",
+    "entryHide": "{{- name}} gizle",
+    "entryEnable": "{{- name}} etkinleştir",
+    "entryDisable": "{{- name}} devre dışı bırak",
+    "countSelected": "{{count}} öğe seçildi",
+    "noContentFound": "{{- name}} bulunamadı"
+  },
+  "plural": {
+    "entry_one": "{{count}} kayıt",
+    "entry_other": "{{count}} kayıt",
+    "second_one": "{{count}} saniye",
+    "second_other": "{{count}} saniye",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "Değişiklikleri Uygula",
+    "back": "Geri",
+    "cancel": "Vazgeç",
+    "confirm": "Onayla",
+    "unsaved": "Kaydedilmemiş değişiklikleriniz olabilir.",
+    "stay": "Burada Kal",
+    "leave": "Ayrıl",
+    "close": "Kapat",
+    "create": "Oluştur",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "clear": "Temizle",
+    "reset": "Sıfırla",
+    "validation": {
+      "unique": "Benzersiz olmalı"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "Ters Giden Bir Şeyler Var",
+        "brief": "Beklenmedik bir sorunla karşılaştık."
+      },
+      "report": {
+        "title": "Sorun Bildir",
+        "brief": "Lütfen bu ekranın bir görüntüsünü de ekleyin."
+      }
+    },
+    "msg": {
+      "actionCancel": "İşlem iptal edildi.",
+      "invalidStructure": "Geçersiz veri yapısı.",
+      "noSelect": "Hiçbir şey seçilmedi.",
+      "usedName": "Bu isim zaten kullanımda.",
+      "noContent": "Henüz içerik yok.",
+      "noErrors": "Herhangi bir hata bulunamadı.",
+      "noResults": "Sonuç bulunamadı.",
+      "noAlbums": "Albüm bulunamadı.",
+      "noArtists": "Sanatçı bulunamadı.",
+      "noGenres": "Müzik türü bulunamadı.",
+      "noPlaylists": "Çalma listesi bulunamadı.",
+      "noTracks": "Parça bulunamadı.",
+      "noHiddenTracks": "Gizlenen parça yok.",
+      "noLyrics": "Şarkı sözü bulunamadı."
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "Uygulama Güncellemesi",
+      "brief": "Yeni bir sürüm yayınlandı!",
+      "extra": {
+        "downloadAPK": "Son APK'yı İndir",
+        "updateGoogle": "Play Store'dan Güncelle",
+        "version": "Sürüm",
+        "checkUpdates": "Güncellemeleri Denetle",
+        "rcNotification": "Ön Sürüm Bildirimleri"
+      }
+    },
+    "appearance": {
+      "title": "Görünüm"
+    },
+    "font": {
+      "title": "Yazı Tipleri",
+      "extra": {
+        "accent": "Vurgu Yazı Tipi",
+        "primary": "Ana Yazı Tipi"
+      }
+    },
+    "theme": {
+      "title": "Tema",
+      "extra": {
+        "light": "Açık",
+        "dark": "Koyu",
+        "system": "Sistem Teması",
+        "atmosphere": "Atmosfer Efekti",
+        "opaqueColors": "Opak Renkler"
+      }
+    },
+    "tabsOrder": {
+      "title": "Sekme Düzeni",
+      "brief": "Sekmelerin sırasını ve görünürlüğünü dilediğiniz gibi ayarlayın.",
+      "extra": {
+        "setHomeTab": "Uygulama açıldığında {{- name}} sekmesini getir.",
+        "showNavbar": "Alt Gezinme Çubuğunu Göster"
+      }
+    },
+    "minAlbumLength": {
+      "title": "Minimum Albüm Uzunluğu"
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "Sade",
+        "vinyl": "Plak",
+        "vinylOld": "Plak (Klasik)",
+        "none": "Hiçbiri",
+        "immersive": "Sürükleyici",
+        "alternativeInfoLayout": "Alternatif Bilgi Düzeni",
+        "standardVinylSpeed": "Standart Plak Hızı"
+      }
+    },
+    "seekbar": {
+      "title": "İlerleme Çubuğu",
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": "Ses Dalgası",
+        "waveformPurgeCache": "Dalga Formu Önbelleğini Temizle",
+        "waveformPurgeCacheBrief": "Çalınan parçaların ses dalgalarını sıfırdan hesaplamak için bellekte yer açar.",
+        "waveformPurgeCacheToast": "Dalga formu önbelleği temizlendi."
+      }
+    },
+    "language": {
+      "title": "Dil",
+      "extra": {
+        "contribute": "Çeviriye Katkıda Bulunun",
+        "useLTR": "Soldan sağa (LTR) düzeni kullan. (Yeniden başlatma gerekir)",
+        "translators": "Çevirmenler"
+      }
+    },
+    "backup": {
+      "title": "Yedekleme",
+      "description": "Verilerinizi `music_backup.json` dosyasıyla cihazlar arasında kolayca taşıyın.",
+      "extra": {
+        "export": "Dışa Aktar",
+        "exportSuccess": "Yedek başarıyla dışa aktarıldı.",
+        "import": "İçe Aktar",
+        "importSuccess": "Veriler başarıyla içe aktarıldı."
+      }
+    },
+    "insights": {
+      "title": "İstatistikler",
+      "extra": {
+        "cache": "Önbellek",
+        "database": "Veritabanı",
+        "images": "Görseller",
+        "other": "Diğer",
+        "total": "Toplam",
+        "totalDuration": "Toplam Süre"
+      }
+    },
+    "dbOptimization": {
+      "title": "Veritabanını İyileştir",
+      "brief": "Optimize edilebilecek {{count}} veri noktası var.",
+      "extra": {
+        "start": "İyileştiriliyor...",
+        "success": "Veritabanı başarıyla optimize edildi."
+      }
+    },
+    "recap": {
+      "title": "Özet",
+      "brief": "En çok dinlediğiniz parçalar, sanatçılar ve dinleme geçmişiniz.",
+      "extra": {
+        "recapTemplate": "{{- name}} $t(feat.recap.title)",
+        "playCount": "{{count}} dinleme",
+        "mostPlayed": "En Çok Dinlenen {{- name}}",
+        "top": "Zirvedeki {{- name}}",
+        "timeRange": "Zaman Aralığı",
+        "allTime": "Tüm Zamanlar",
+        "lastDays": "Son {{amount}} Gün",
+        "listeningTime": "Dinleme Süresi",
+        "totalListeningTime": "Toplam $t(feat.recap.extra.listeningTime)",
+        "totalPlays": "Toplam Çalma",
+        "uniqueTracks": "Farklı Parça",
+        "uniqueArtists": "Farklı Sanatçı"
+      }
+    },
+    "hiddenTracks": {
+      "title": "Gizlenen Parçalar",
+      "brief": "Uygulama içinde görünmeyen parçalar."
+    },
+    "saveErrors": {
+      "title": "Kayıt Hataları",
+      "brief": "Bazı parçaların neden kaydedilemediğini görün."
+    },
+    "playback": {
+      "title": "Çalma",
+      "extra": {
+        "delay": "Başlatma Gecikmesi",
+        "options": "Çalma Seçenekleri",
+        "pitch": "Ses Perdesi (Pitch)",
+        "speed": "Çalma Hızı",
+        "restoreVolume": "Uygulama Sesini Sıfırla",
+        "volume": "Uygulama İçi Ses Seviyesi"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": "Uygulama Kapatılsa Bile Çalmaya Devam Et",
+      "description": "Uygulamayı son kullanılanlar ekranından kaydırıp kapatsanız bile müzik susmaz. Tamamen durdurmak için uygulamayı durmaya zorlamanız gerekir."
+    },
+    "repeatOnSkip": {
+      "title": "Parça Atlandığında Tekrar Modunu Koru",
+      "brief": "Parçayı geçtiğinizde \"Tek Parçayı Tekrarla\" modundan çıkıp genel tekrara dönmez."
+    },
+    "reshuffleOnLaunch": {
+      "title": "Açılışta Listeyi Yeniden Karıştır",
+      "brief": "Karışık çalma açıksa, uygulama her başladığında çalma sırasını baştan karıştırır."
+    },
+    "restoreLastPosition": {
+      "title": "Kaldığı Yerden Devam Et"
+    },
+    "lyrics": {
+      "title": "Şarkı Sözleri",
+      "extra": {
+        "useEmbedded": "Dosyadaki Gömülü Sözleri Kullan",
+        "providers": "Şarkı Sözü Sağlayıcıları",
+        "source": null,
+        "cached": null,
+        "providersInstructions": {
+          "line1": "Yasal ve telif kaynaklı nedenlerle şarkı sözlerini çevrim içi olarak doğrudan sunamıyoruz. Bunun yerine, sözleri dilediğiniz kaynaktan çekebilmeniz için harici sağlayıcı altyapısını destekliyoruz.",
+          "line2": "Kendi sağlayıcınızı nasıl tanımlayabileceğinizi öğrenmek için dokunun."
+        }
+      }
+    },
+    "scanning": {
+      "title": "Tarama",
+      "extra": {
+        "useMediaStore": "🧪 MediaStore Tarayıcısını Kullan",
+        "useMediaStoreBrief": "Son derece hızlıdır ancak bazı detayları kaçırabilir. Android 11 ve üzerini gerektirir."
+      }
+    },
+    "rescan": {
+      "title": "Yeniden Tara",
+      "brief": "Yeni eklenen parçaları keşfet.",
+      "extra": {
+        "start": "Müzik arşivi taranıyor...",
+        "success": "Arşiv taraması tamamlandı.",
+        "fail": "Arşiv taranamadı."
+      }
+    },
+    "deepRescan": {
+      "title": "Derinlemesine Tarama",
+      "brief": "Normal taramayı hızlandıran basamakları es geçerek tüm dosyaları tepeden tırnağa inceler."
+    },
+    "optimizedImageSave": {
+      "title": "Optimize Kapak Resmi Depolama",
+      "brief": "Aynı albümdeki parçalar ortak kapak görselini kullanır.",
+      "description": {
+        "line1": "Bu özellik kapatıldığında kapaklar yerel olarak her parçaya ayrı ayrı kaydedileceğinden cihazınızda çok daha fazla yer kaplar ve tarama süresini uzatabilir.",
+        "line2": "Değişikliklerin geçerli olması için Derinlemesine Tarama yapılması gerekir."
+      }
+    },
+    "rescanOnLaunch": {
+      "title": "Açılışta Otomatik Tara",
+      "brief": "Kapalıysa; yeni, değiştirilen veya silinen parçaları görmek için Yeniden Tara özelliğini manuel olarak çalıştırmanız gerekir."
+    },
+    "listAllow": {
+      "title": "Taranacak Klasörler",
+      "description": "Müziklerin aranacağı özel konumları belirleyin. Boş bırakırsanız cihazın tamamı taranır."
+    },
+    "listBlock": {
+      "title": "Yoksayılacak Klasörler",
+      "description": "Burada belirlenen klasörler, taranacak yerler arasında olsa bile kesinlikle arşivinize dahil edilmez."
+    },
+    "minTrackDuration": {
+      "title": "Minimum Parça Süresi",
+      "description": "Bir ses dosyasının parça sayılması için gereken en kısa süre (saniye cinsinden)."
+    },
+    "separators": {
+      "title": "Çoklu Değer Ayraçları",
+      "description": {
+        "line1": "Yalnızca yeni taranan parçalara uygulanır. Mevcut parçaları güncellemek için Derinlemesine Tarama yapabilirsiniz.",
+        "line2": "Uyarı: Bazı parça etiketlerinin gereksiz yere birden fazla değere bölünmesine sebep olabilir. Elle düzenlediğiniz etiketleri etkilemez."
+      }
+    },
+    "experimental": {
+      "title": "Deneysel Özellikler"
+    },
+    "audioEffects": {
+      "title": "Ses Efektleri"
+    },
+    "equalizer": {
+      "title": "Ekolayzer",
+      "extra": {
+        "Custom": "Özel",
+        "Normal": "Normal",
+        "Classical": "Klasik",
+        "Dance": "Dans",
+        "Flat": "Düz",
+        "Folk": "Folk",
+        "Heavy Metal": "Heavy Metal",
+        "Hip Hop": "Hip Hop",
+        "Jazz": "Caz",
+        "Pop": "Pop",
+        "Rock": "Rock"
+      }
+    },
+    "replayGain": {
+      "title": "ReplayGain (Ses Dengeleme)",
+      "extra": {
+        "preAmp": "ReplayGain Ön Yükseltme (Pre-amp)",
+        "preAmpDescription": "ReplayGain açıkken temel ses çıkışını ayarlar. Bazı parçalarda seste bozulma veya patlamaya yol açabilir. Değişiklik sonraki parçada devreye girer.",
+        "adjustWithTags": "Etiketi Olan Parçaları Dengele",
+        "adjustWithoutTags": "Etiketi Olmayan Parçaları Dengele"
+      }
+    },
+    "sleepTimer": {
+      "title": "Uyku Zamanlayıcısı",
+      "description": "Belirttiğiniz süre dolduğunda müziği otomatik olarak durdurur.",
+      "extra": {
+        "start": "Başlat",
+        "stopTime": "Müzik {{- time}} itibarıyla durdurulacak.",
+        "extend": "Parça bitene kadar çalmaya devam et."
+      }
+    },
+    "code": {
+      "title": "GitHub Sayfası",
+      "brief": "Hata bildirin, koda katkı sağlayın veya yeni fikirler önerin."
+    },
+    "license": {
+      "title": "Lisans"
+    },
+    "privacy": {
+      "title": "Gizlilik Politikası"
+    },
+    "thirdParty": {
+      "title": "Açık Kaynak ve Lisanslar",
+      "brief": "Bu uygulamayı mümkün kılan harici kütüphaneler."
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": "Ayarları Yapılandır",
+        "startScan": "Parçaları Taramaya Başla",
+        "saveTracks": "Parçalar Kaydediliyor",
+        "saveImages": "Görseller Kaydediliyor"
+      }
+    },
+    "playedRecent": {
+      "title": "Son Çalınanlar",
+      "extra": {
+        "notFound": "Son {{amount}} günde hiçbir şey çalınmadı."
+      }
+    },
+    "search": {
+      "title": "Ara",
+      "extra": {
+        "searchMedia": "Arşivde ara"
+      }
+    },
+    "artwork": {
+      "title": "Kapak Resmi",
+      "extra": {
+        "change": "Kapak Resmini Değiştir",
+        "remove": "Kapak Resmini Kaldır",
+        "square": "Kare Görünüm"
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "Klasör Ekle",
+        "select": "Klasör Seç"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": "M3U Listesini İçe Aktar",
+        "m3uExport": "M3U Olarak Dışa Aktar",
+        "absolute": "Tam Yol (Absolute)",
+        "relative": "Bağıl Yol (Relative)",
+        "insertionOrder": null
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": "Parçanın uygulama içinde nasıl görüneceğini özelleştirin. Asıl dosya içeriğine dokunulmaz.",
+        "line2": "Not: Ses dosyasının kendisi değişirse buradaki düzenlemeler sıfırlanabilir."
+      },
+      "extra": {
+        "albumArtists": "Albüm Sanatçıları",
+        "disc": "Disk Numarası",
+        "name": "Parça Adı",
+        "trackNumber": "Parça No",
+        "year": "Yıl",
+        "overrideFields": "Aşağıdaki alanlara bir değer girmeniz halinde, albümdeki tüm parçaların bilgileri bu değerlerle topluca güncellenir."
+      }
+    },
+    "modalViewPreference": {
+      "title": "Görünüm Seçenekleri",
+      "extra": {
+        "layout": "Düzen",
+        "list": "Liste",
+        "grid": "Izgara",
+        "compactGrid": "Kompakt Izgara",
+        "columnSize": "Sütun Genişliği",
+        "columnCount": "Sütun Sayısı: {{count}}",
+        "sort": "Sıralama",
+        "asc": "Artan Sıralama (A-Z)",
+        "duration": "Süre",
+        "added": null,
+        "modified": "Son Değiştirilme",
+        "trackCount": "Parça Sayısı"
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "Bit Hızı (Bitrate)",
+        "filePath": "Dosya Yolu",
+        "sampleRate": "Örnekleme Hızı (Sample Rate)",
+        "size": "Boyut",
+        "trackQuickActions": "Hızlı Parça İşlemleri",
+        "addToPlaylist": "Çalma Listesine Ekle"
+      }
+    },
+    "miniplayer": {
+      "title": "Mini Oynatıcı",
+      "extra": {
+        "dragToDismiss": "Kapatmak İçin Kaydır",
+        "swipeControls": "Kaydırma Hareketleriyle Kontrol"
+      }
+    },
+    "nowPlaying": {
+      "title": "Şu An Çalınan",
+      "extra": {
+        "artworkPlaybackToggle": "Kapağa Dokunarak Çal / Duraklat"
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "Sıraya Ekle",
+        "playNext": "Sonra Çal",
+        "playLast": "Sıranın Sonuna Ekle",
+        "toast": "{{- name}} sıraya eklendi.",
+        "queueAwareNext": "Akıllı Sonra Çal",
+        "queueAwareNextBrief": "Parçayı, daha önce \"Sonra Çal\" diyerek eklediğiniz parçaların hemen arkasına yerleştirir."
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+# Generated during CI/local native builds — do not commit
+android/src/main/java/uniffi/
+android/src/main/jniLibs/
+android/build/

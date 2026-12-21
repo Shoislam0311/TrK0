@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.trk0core'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.trk0core"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // Required by UniFFI-generated Kotlin bindings.
+  implementation 'net.java.dev.jna:jna:5.14.0@aar'
+}

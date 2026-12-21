@@ -1,0 +1,492 @@
+{
+  "language": "हिंदी",
+  "term": {
+    "album": "एल्बम",
+    "albums": "एल्बम्स",
+    "artist": "कलाकार",
+    "artists": "कलाकार",
+    "folder": "फोल्डर",
+    "folders": "फोल्डर्स",
+    "genre": "शैली",
+    "genres": "शैलियाँ",
+    "playlist": "प्लेलिस्ट",
+    "playlists": "प्लेलिस्ट्स",
+    "track": "ट्रैक",
+    "tracks": "ट्रैक्स",
+    "play": "चलाएँ",
+    "pause": "रोकें",
+    "prev": "पिछला",
+    "next": "अगला",
+    "shuffle": "मिश्रित करें",
+    "repeat": "दोहराएँ",
+    "repeatOne": "एक दोहराएँ",
+    "favorite": "पसंदीदा",
+    "favorites": "पसंदीदा",
+    "unFavorite": "पसंदीदा हटाएँ",
+    "favoriteTracks": "पसंदीदा ट्रैक्स",
+    "all": "सभी",
+    "more": "और भी",
+    "home": "होम",
+    "settings": "सेटिंग्स",
+    "upcoming": "आगामी",
+    "playingFrom": "यहाँ से चल रहा है",
+    "library": null,
+    "instructions": null,
+    "disc": "डिस्क {{count}}",
+    "eps": null,
+    "singles": null,
+    "share": null,
+    "expand": null,
+    "minimize": null
+  },
+  "template": {
+    "entryAdd": "{{- name}} जोड़ें",
+    "entryAdded": "{{- name}} जोड़ा गया",
+    "entryRemove": "{{- name}} हटाएँ",
+    "entryRemoved": "{{- name}} हटा दिया गया",
+    "entryManage": "{{- name}} प्रबंधित करें",
+    "entrySeeMore": "{{- name}} के बारे में और देखें",
+    "notFound": "{{- name}} मौजूद नहीं है",
+    "entryMove": "{{- name}} स्थानांतरित करें",
+    "entryShow": "{{- name}} दिखाएँ",
+    "entryShowAll": null,
+    "entryHide": "{{- name}} छुपाएँ",
+    "entryEnable": "{{- name}} सक्षम करें",
+    "entryDisable": "{{- name}} अक्षम करें",
+    "countSelected": null,
+    "noContentFound": "कोई {{- name}} नहीं मिला"
+  },
+  "plural": {
+    "entry_one": "{{count}} प्रविष्टि",
+    "entry_other": "{{count}} प्रविष्टियाँ",
+    "second_one": "{{count}} सेकंड",
+    "second_other": "{{count}} सेकंड",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "परिवर्तन लागू करें",
+    "back": "वापस",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "unsaved": "आपके पास कुछ असहेजित परिवर्तन हो सकते हैं।",
+    "stay": "रहें",
+    "leave": "छोड़ें",
+    "close": null,
+    "create": "बनाएँ",
+    "delete": "हटाएं",
+    "edit": "संपादित करें",
+    "clear": "सब हटाएँ",
+    "reset": "रीसेट करें",
+    "validation": {
+      "unique": "अद्वितीय"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "कुछ गड़बड़ हो गई",
+        "brief": "आपको एक अप्रत्याशित त्रुटि का सामना करना पड़ा।"
+      },
+      "report": {
+        "title": "समस्या रिपोर्ट करें",
+        "brief": "इस स्क्रीन का स्क्रीनशॉट शामिल करें।"
+      }
+    },
+    "msg": {
+      "actionCancel": "कार्रवाई रद्द कर दी गई।",
+      "invalidStructure": "अमान्य संरचना।",
+      "noSelect": "कुछ भी चयनित नहीं है।",
+      "usedName": "यह नाम उपयोग नहीं किया जा सकता।",
+      "noContent": "कोई सामग्री नहीं मिली।",
+      "noErrors": "कोई त्रुटि नहीं मिली।",
+      "noResults": "कोई परिणाम नहीं मिला।",
+      "noAlbums": "कोई एल्बम नहीं मिला।",
+      "noArtists": "कोई कलाकार नहीं मिला।",
+      "noGenres": "कोई शैली नहीं मिली।",
+      "noPlaylists": "कोई प्लेलिस्ट नहीं मिली।",
+      "noTracks": "कोई ट्रैक नहीं मिला।",
+      "noHiddenTracks": "कोई छुपा हुआ ट्रैक नहीं मिला।",
+      "noLyrics": "कोई गीत का बोल नहीं मिला।"
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "ऐप अपडेट",
+      "brief": "एक नया अपडेट उपलब्ध है!",
+      "extra": {
+        "downloadAPK": "नवीनतम APK डाउनलोड करें",
+        "updateGoogle": "Play Store के माध्यम से अपडेट करें",
+        "version": "संस्करण",
+        "checkUpdates": "अपडेट जांचें",
+        "rcNotification": "प्री-रिलीज़ सूचना"
+      }
+    },
+    "appearance": {
+      "title": "दिखावट"
+    },
+    "font": {
+      "title": null,
+      "extra": {
+        "accent": "अक्षर शैली",
+        "primary": "मुख्य फ़ॉन्ट"
+      }
+    },
+    "theme": {
+      "title": "थीम",
+      "extra": {
+        "light": "हल्का",
+        "dark": "गहरा",
+        "system": "सिस्टम",
+        "atmosphere": null,
+        "opaqueColors": null
+      }
+    },
+    "tabsOrder": {
+      "title": "होम टैब्स क्रम",
+      "brief": "टैब्स के क्रम और दृश्यता को अनुकूलित करें।",
+      "extra": {
+        "setHomeTab": "ऐप लॉन्च पर {{- name}} टैब खोलें।",
+        "showNavbar": null
+      }
+    },
+    "minAlbumLength": {
+      "title": "न्यूनतम एल्बम लंबाई"
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "साधारण",
+        "vinyl": "विनाइल",
+        "vinylOld": "विनाइल (लीगेसी)",
+        "none": null,
+        "immersive": null,
+        "alternativeInfoLayout": null,
+        "standardVinylSpeed": null
+      }
+    },
+    "seekbar": {
+      "title": null,
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": "वेवफॉर्म",
+        "waveformPurgeCache": "कैश्ड वेवफॉर्म्स को हटाएँ",
+        "waveformPurgeCacheBrief": "यह स्टोरेज को मुक्त करता है ताकि खेले गए ट्रैकों के वेवफॉर्म्स को फिर से गणना किया जा सके।",
+        "waveformPurgeCacheToast": "वेवफॉर्म कैश साफ़ किया गया।"
+      }
+    },
+    "language": {
+      "title": "भाषा",
+      "extra": {
+        "contribute": "अनुवाद में योगदान दें",
+        "useLTR": "LTR लेआउट का उपयोग करें। पुनः प्रारंभ आवश्यक है।",
+        "translators": "अनुवादक"
+      }
+    },
+    "backup": {
+      "title": "बैकअप",
+      "description": "एक `music_backup.json` फ़ाइल के माध्यम से इस ऐप के डेटा को डिवाइस के बीच स्थानांतरित करें।",
+      "extra": {
+        "export": "निर्यात करें",
+        "exportSuccess": null,
+        "import": "आयात करें",
+        "importSuccess": null
+      }
+    },
+    "insights": {
+      "title": "अंतर्दृष्टि",
+      "extra": {
+        "cache": "कैश",
+        "database": "डेटाबेस",
+        "images": "छवियाँ",
+        "other": "अन्य",
+        "total": "कुल",
+        "totalDuration": "कुल अवधि"
+      }
+    },
+    "dbOptimization": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "start": null,
+        "success": null
+      }
+    },
+    "recap": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "recapTemplate": null,
+        "playCount": "{{count}} प्ले",
+        "mostPlayed": "सबसे ज्यादा चले {{- name}}",
+        "top": null,
+        "timeRange": null,
+        "allTime": null,
+        "lastDays": null,
+        "listeningTime": null,
+        "totalListeningTime": null,
+        "totalPlays": null,
+        "uniqueTracks": null,
+        "uniqueArtists": null
+      }
+    },
+    "hiddenTracks": {
+      "title": "छुपे हुए ट्रैक",
+      "brief": "ऐप में दिखाई न देने वाले ट्रैक।"
+    },
+    "saveErrors": {
+      "title": "त्रुटियाँ सहेजें",
+      "brief": "कुछ ट्रैक्स क्यों नहीं सहेजे गए, इसका कारण देखें।"
+    },
+    "playback": {
+      "title": "प्लेबैक",
+      "extra": {
+        "delay": "प्लेबैक विलंब",
+        "options": "प्लेबैक विकल्प",
+        "pitch": null,
+        "speed": "प्लेबैक गति",
+        "restoreVolume": null,
+        "volume": "ऐप वॉल्यूम"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": "बंद करने पर प्लेबैक जारी रखें",
+      "description": "जब आप ऐप को हाल की गतिविधियों से बंद करें तो संगीत प्लेबैक जारी रहे। प्लेबैक रोकने के लिए ऐप को फ़ोर्स स्टॉप करें।"
+    },
+    "repeatOnSkip": {
+      "title": "स्किप करने पर रिपीट मोड चालू रखें",
+      "brief": "स्किप करने पर मोड को \"रिपीट वन\" से \"रिपीट\" में न बदलें।"
+    },
+    "reshuffleOnLaunch": {
+      "title": null,
+      "brief": null
+    },
+    "restoreLastPosition": {
+      "title": "अंतिम प्ले किए गए स्थान से पुनर्स्थापित करें"
+    },
+    "lyrics": {
+      "title": "गीत के बोल",
+      "extra": {
+        "useEmbedded": null,
+        "providers": null,
+        "source": null,
+        "cached": null,
+        "providersInstructions": {
+          "line1": null,
+          "line2": null
+        }
+      }
+    },
+    "scanning": {
+      "title": "स्कैनिंग",
+      "extra": {
+        "useMediaStore": null,
+        "useMediaStoreBrief": null
+      }
+    },
+    "rescan": {
+      "title": "पुनः स्कैन करें",
+      "brief": "किसी भी नए मीडिया को खोजें।",
+      "extra": {
+        "start": "लाइब्रेरी को पुनः स्कैन किया जा रहा है...",
+        "success": "लाइब्रेरी को पुनः स्कैन करना पूरा हुआ।",
+        "fail": "लाइब्रेरी को पुनः स्कैन करने में विफल।"
+      }
+    },
+    "deepRescan": {
+      "title": "गहरा पुनः स्कैन",
+      "brief": "सामान्य पुनः स्कैन फीचर को तेज करने वाले किसी भी छोड़ने वाले उपायों को अनदेखा करता है।"
+    },
+    "optimizedImageSave": {
+      "title": null,
+      "brief": null,
+      "description": {
+        "line1": null,
+        "line2": null
+      }
+    },
+    "rescanOnLaunch": {
+      "title": "लॉन्च पर फिर से स्कैन करें",
+      "brief": "यदि अक्षम है, तो नए, अपडेट किए गए और हटाए गए ट्रैक का पता लगाने के लिए फिर से स्कैन फ़ीचर का उपयोग करें।"
+    },
+    "listAllow": {
+      "title": "अनुमति सूची",
+      "description": "निर्देशित करें कि ट्रैक कहाँ पाए जा सकते हैं।"
+    },
+    "listBlock": {
+      "title": "ब्लॉक सूची",
+      "description": "अनुमति सूची में प्रविष्टियों पर उच्च प्राथमिकता है।"
+    },
+    "minTrackDuration": {
+      "title": "छोटे ऑडियो को अनदेखा करें",
+      "description": "ऑडियो की अवधि (सेकंड में) जिसे हम सहेजना नहीं चाहते।"
+    },
+    "separators": {
+      "title": "मल्टी-वैल्यू सेपरेटर",
+      "description": {
+        "line1": "यह नए ट्रैकों पर लागू होता है। मौजूदा ट्रैकों को अपडेट करने के लिए डीप रिस्कैन फ़ीचर का उपयोग करें।",
+        "line2": "चेतावनी: इससे कुछ टैग्स को गलत तरीके से कई मानों वाले के रूप में पहचानने का परिणाम हो सकता है। यह उन ट्रैकों पर लागू नहीं होता जिन्हें आपने मैन्युअली संशोधित किया है।"
+      }
+    },
+    "experimental": {
+      "title": "प्रयोगात्मक फीचर"
+    },
+    "audioEffects": {
+      "title": null
+    },
+    "equalizer": {
+      "title": null,
+      "extra": {
+        "Custom": null,
+        "Normal": null,
+        "Classical": null,
+        "Dance": null,
+        "Flat": null,
+        "Folk": null,
+        "Heavy Metal": null,
+        "Hip Hop": null,
+        "Jazz": null,
+        "Pop": null,
+        "Rock": null
+      }
+    },
+    "replayGain": {
+      "title": null,
+      "extra": {
+        "preAmp": null,
+        "preAmpDescription": null,
+        "adjustWithTags": null,
+        "adjustWithoutTags": null
+      }
+    },
+    "sleepTimer": {
+      "title": "सोने का टाइमर",
+      "description": "निर्दिष्ट मिनटों के बाद ऑडियो चलाना रोकें।",
+      "extra": {
+        "start": "शुरू करें",
+        "stopTime": "ऑडियो {{- time}} पर रुक जाएगा।",
+        "extend": "ट्रैक खत्म होने तक टाइमर बढ़ाएँ।"
+      }
+    },
+    "code": {
+      "title": "GitHub रिपॉजिटरी",
+      "brief": "समस्याएँ रिपोर्ट करें, योगदान दें या नई विशेषताएँ अनुरोध करें।"
+    },
+    "license": {
+      "title": "लाइसेंस"
+    },
+    "privacy": {
+      "title": "गोपनीयता नीति"
+    },
+    "thirdParty": {
+      "title": "थर्ड-पार्टी सॉफ्टवेयर",
+      "brief": "ऐप को संभव बनाने वाला क्या है।"
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": "सेटिंग्स कॉन्फ़िगर करें",
+        "startScan": "ट्रैक स्कैन करना शुरू करें",
+        "saveTracks": "ट्रैक्स सहेज रहा है",
+        "saveImages": "छवियाँ सहेज रहा है"
+      }
+    },
+    "playedRecent": {
+      "title": "हाल ही में चलाए गए",
+      "extra": {
+        "notFound": "पिछले {{amount}} दिनों में कुछ भी नहीं खेला गया।"
+      }
+    },
+    "search": {
+      "title": "खोज",
+      "extra": {
+        "searchMedia": "मीडिया खोजें"
+      }
+    },
+    "artwork": {
+      "title": null,
+      "extra": {
+        "change": "आर्टवर्क बदलें",
+        "remove": "आर्टवर्क हटाएँ",
+        "square": null
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "डायरेक्टरी जोड़ें",
+        "select": "डायरेक्टरी चुनें"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": "M3U प्लेलिस्ट आयात करें",
+        "m3uExport": "M3U के रूप में निर्यात करें",
+        "absolute": "निरपेक्ष",
+        "relative": "सापेक्ष",
+        "insertionOrder": null
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": "इस ऐप में ट्रैक के दिखने का तरीका संपादित करें। यह फ़ाइल को स्वयं संशोधित नहीं करता है।",
+        "line2": "ध्यान दें: यदि यह फ़ाइल बदलती है तो आपके परिवर्तन रीसेट हो सकते हैं।"
+      },
+      "extra": {
+        "albumArtists": "एल्बम कलाकार",
+        "disc": "डिस्क",
+        "name": "नाम",
+        "trackNumber": "ट्रैक संख्या",
+        "year": "वर्ष",
+        "overrideFields": null
+      }
+    },
+    "modalViewPreference": {
+      "title": "स्क्रीन विकल्प",
+      "extra": {
+        "layout": "लेआउट",
+        "list": "सूची",
+        "grid": "ग्रिड",
+        "compactGrid": "संक्षिप्त ग्रिड",
+        "columnSize": null,
+        "columnCount": null,
+        "sort": "क्रम",
+        "asc": "आरोही क्रम",
+        "duration": "अवधि",
+        "added": null,
+        "modified": "अंतिम बदलाव",
+        "trackCount": "ट्रैक संख्या"
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "बिटरेट",
+        "filePath": "फ़ाइल पथ",
+        "sampleRate": "सैंपल रेट",
+        "size": "आकार",
+        "trackQuickActions": null,
+        "addToPlaylist": "प्लेलिस्ट में जोड़ें"
+      }
+    },
+    "miniplayer": {
+      "title": null,
+      "extra": {
+        "dragToDismiss": null,
+        "swipeControls": null
+      }
+    },
+    "nowPlaying": {
+      "title": null,
+      "extra": {
+        "artworkPlaybackToggle": null
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "कतार में जोड़ें",
+        "playNext": "अगला चलाएँ",
+        "playLast": "अंतिम चलाएँ",
+        "toast": "{{- name}} कतार में जोड़ा गया।",
+        "queueAwareNext": "क्यू-सजग अगला चलाएँ",
+        "queueAwareNextBrief": "अंतिम \"अगला चलाएँ\" ट्रैक के बाद ट्रैक जोड़ने का प्रयास करता है।"
+      }
+    }
+  }
+}

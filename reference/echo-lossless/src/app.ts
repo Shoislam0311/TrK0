@@ -1,0 +1,347 @@
+// Runtime-agnostic request handler built on the Web-standard Request/Response
+// API. It runs unchanged on Cloudflare Workers, Node.js, Vercel and Zoho.
+import { loadConfig, type Env } from "./config.js";
+import { homePage } from "./home.js";
+import { TtlCache } from "./cache.js";
+import { AppError, badRequest, notFound } from "./errors.js";
+import {
+  normalizeTrack,
+  streamResponse,
+  upstreamIdFromPublicId,
+} from "./normalize.js";
+import { createProvider, createSourceProvider } from "./providers/index.js";
+import { relayAudio, RelayError, type RelayOptions, DEFAULT_RELAY_OPTIONS } from "./relay.js";
+import type { QobuzProvider, QobuzStream, Quality, PublicTrack } from "./types.js";
+
+type Handler = (
+  query: URLSearchParams,
+  params: string[],
+  request: Request,
+) => Promise<Response>;
+interface Route {
+  pattern: RegExp;
+  handler: Handler;
+}
+
+/** Keeps background work alive after the response (Workers' ctx.waitUntil). */
+export type WaitUntil = (promise: Promise<unknown>) => void;
+
+export interface App {
+  fetch(request: Request, waitUntil?: WaitUntil): Promise<Response>;
+}
+
+// The waitUntil of the request being handled, for handlers that start
+// background work (the relay keeps filling its seek cache after a cancel).
+const backgroundFor = new WeakMap<Request, WaitUntil>();
+
+const manifests = {
+  root: { id: "com.echomusic.lossless", name: "Lossless", version: "1.0.0" },
+  qobuzdl: {
+    id: "com.EchoMusic.qobuz.qobuzdl",
+    name: "Qobuz-DL",
+    version: "1.0.0",
+  },
+  lastbabe: {
+    id: "com.EchoMusic.qobuz.lastbabe",
+    name: "LastBabe",
+    version: "1.0.0",
+  },
+  monochrome: {
+    id: "com.EchoMusic.qobuz.monochrome",
+    name: "Monochrome Lossless",
+    version: "1.0.0",
+  },
+  deezer: {
+    id: "com.EchoMusic.qobuz.deezer",
+    name: "Deezer Fallback",
+    version: "1.0.0",
+  },
+  eljohnzc: {
+    id: "com.EchoMusic.qobuz.eljohnzc",
+    name: "Eljohnzc Lossless",
+    version: "1.0.0",
+  },
+  instable: {
+    id: "com.EchoMusic.qobuz.instable",
+    name: "Instable Lossless",
+    version: "1.0.0",
+  },
+} as const;
+
+const SEARCH_CACHE = "public, max-age=30, s-maxage=300, stale-while-revalidate=600";
+
+const AUDIO_TYPES: Record<string, string> = {
+  flac: "audio/flac",
+  mp3: "audio/mpeg",
+  mpeg: "audio/mpeg",
+  m4a: "audio/mp4",
+  mp4: "audio/mp4",
+  aac: "audio/aac",
+  ogg: "audio/ogg",
+  opus: "audio/ogg",
+  wav: "audio/wav",
+};
+
+function respond(
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+): Response {
+  const isText = typeof body === "string";
+  return new Response(isText ? body : JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": isText
+        ? "text/html; charset=utf-8"
+        : "application/json; charset=utf-8",
+      ...headers,
+    },
+  });
+}
+
+export function parseQuality(value?: string): Quality {
+  const normalized = (value ?? "LOSSLESS").toUpperCase();
+  if (
+    normalized === "LOSSLESS" ||
+    normalized === "HIGH" ||
+    normalized === "LOW"
+  )
+    return normalized;
+  throw badRequest("quality must be LOSSLESS, HIGH, or LOW");
+}
+
+/**
+ * Build an app from an environment. On Workers the env comes from the `fetch`
+ * handler (bindings/vars/secrets); on Node it is `process.env`.
+ */
+export function createApp(env: Env): App {
+  const config = loadConfig(env);
+  const relayOptions: RelayOptions = {
+    ...DEFAULT_RELAY_OPTIONS,
+    parallel: config.streamParallel,
+    maxSubrequests: config.streamMaxSubrequests,
+  };
+  const routes: Route[] = [];
+  const get = (pattern: RegExp, handler: Handler): void => {
+    routes.push({ pattern, handler });
+  };
+
+  function registerAddon(
+    prefix: string,
+    provider: QobuzProvider,
+    manifest: { id: string; name: string; version: string },
+  ): void {
+    const searchCache = new TtlCache<PublicTrack[]>(config.cacheTtlMs);
+    // Resolved streams, so range requests during playback and seeking do not
+    // re-run the provider lookup.
+    const streamCache = new TtlCache<QobuzStream>(
+      Math.min(config.cacheTtlMs, 5 * 60 * 1000),
+      500,
+    );
+
+    async function resolveStream(rawId: string | undefined, quality: Quality, atmos: string): Promise<{ id: string; stream: QobuzStream }> {
+      let id: string;
+      try {
+        id = decodeURIComponent(rawId ?? "");
+      } catch {
+        throw notFound("track not found");
+      }
+      if (!/^qobuz_[A-Za-z0-9_-]{10,120}$/.test(id))
+        throw notFound("track not found");
+      const key = `${id}\u0000${quality}\u0000${atmos}`;
+      const cached = streamCache.get(key);
+      if (cached) return { id, stream: cached };
+      const upstreamId = upstreamIdFromPublicId(id, config.idSecret);
+      if (!upstreamId) throw notFound("track not available");
+      const stream = await provider.getStream(upstreamId, quality, atmos);
+      if (!stream) throw notFound("track not available");
+      let result: QobuzStream;
+      try {
+        result = streamResponse(stream, quality);
+      } catch {
+        throw notFound("track has no playable rendition");
+      }
+      streamCache.set(key, result);
+      return { id, stream: result };
+    }
+
+    const isProxied = (stream: QobuzStream): boolean => {
+      if (stream.manifest && stream.manifest !== "none") return false;
+      try {
+        // "*" relays every direct (non-manifest) stream. Android plays a
+        // direct upstream URL over one connection, and most provider CDNs
+        // pace a single connection below hi-res FLAC, so only relayed hosts
+        // (Monochrome by default) played reliably there.
+        if (config.streamProxyHosts.includes("*")) return true;
+        return config.streamProxyHosts.includes(new URL(stream.url).hostname.toLowerCase());
+      } catch {
+        return false;
+      }
+    };
+
+    get(new RegExp(`^${prefix}/manifest\\.json$`), async () =>
+      respond(
+        200,
+        {
+          ...manifest,
+          resources: ["search", "stream"],
+          allowDownloads: 0,
+          settings: [
+            {
+              key: "quality",
+              type: "select",
+              default: "lossless",
+              options: [
+                { label: "Lossless", value: "lossless" },
+                { label: "High", value: "high" },
+                { label: "Low", value: "low" },
+              ],
+            },
+          ],
+        },
+        { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
+      ),
+    );
+
+    get(new RegExp(`^${prefix}/search$`), async (params) => {
+      const query = params.get("q")?.trim();
+      if (!query) throw badRequest("q is required");
+      const quality = parseQuality(params.get("quality") ?? undefined);
+      const atmos = params.get("atmos") ?? "auto";
+      const key = `${query}\u0000${quality}\u0000${atmos}`;
+      const cached = searchCache.get(key);
+      if (cached)
+        return respond(200, { tracks: cached }, { "Cache-Control": SEARCH_CACHE });
+      try {
+        const tracks = (await provider.search(query, quality, atmos)).flatMap(
+          (track) => {
+            try {
+              return [normalizeTrack(track, config.idSecret)];
+            } catch {
+              return [];
+            }
+          },
+        );
+        searchCache.set(key, tracks);
+        return respond(200, { tracks }, { "Cache-Control": SEARCH_CACHE });
+      } catch (error) {
+        const stale = searchCache.getStale(key);
+        if (stale)
+          return respond(
+            200,
+            { tracks: stale, stale: true },
+            {
+              "Cache-Control":
+                "public, max-age=10, s-maxage=30, stale-while-revalidate=120",
+            },
+          );
+        // A failed upstream search is a gateway failure, not a bad request:
+        // a 401 or 404 from the backend means the backend is broken.
+        if (error instanceof AppError) throw error;
+        const status = (error as { status?: unknown }).status;
+        if (typeof status === "number" && status >= 500) throw error;
+        throw new AppError(502, "upstream service unavailable");
+      }
+    });
+
+    get(new RegExp(`^${prefix}/stream/([^/]+)$`), async (params, [rawId], request) => {
+      const quality = parseQuality(params.get("quality") ?? undefined);
+      const atmos = params.get("atmos") ?? "auto";
+      const { id, stream } = await resolveStream(rawId, quality, atmos);
+      if (!isProxied(stream)) return respond(200, stream);
+      // Point the player at our relay instead of the slow upstream host.
+      const play = new URL(
+        `${prefix}/play/${encodeURIComponent(id)}`,
+        config.publicBaseUrl ?? request.url,
+      );
+      play.searchParams.set("quality", quality.toLowerCase());
+      if (params.has("atmos")) play.searchParams.set("atmos", atmos);
+      return respond(200, { ...stream, url: play.toString() });
+    });
+
+    // Audio relay: downloads the file in parallel Range chunks and streams
+    // them in order (see relay.ts), because the upstream caps each
+    // connection below the bitrate of hi-res FLAC. Only hosts listed in
+    // STREAM_PROXY_HOSTS are relayed, and only for signed track IDs.
+    get(new RegExp(`^${prefix}/play/([^/]+)$`), async (params, [rawId], request) => {
+      const quality = parseQuality(params.get("quality") ?? undefined);
+      const atmos = params.get("atmos") ?? "auto";
+      const { stream } = await resolveStream(rawId, quality, atmos);
+      if (!isProxied(stream)) throw notFound("track not available");
+      const format = (stream.format ?? stream.container ?? "").toLowerCase();
+      try {
+        return await relayAudio(
+          stream.url,
+          request.headers.get("range"),
+          request.method,
+          AUDIO_TYPES[format] ?? "application/octet-stream",
+          relayOptions,
+          backgroundFor.get(request),
+        );
+      } catch (error) {
+        // 503 means "busy, try again": Echo Music then waits and pauses its
+        // prefetching instead of dropping the song.
+        if (error instanceof RelayError)
+          throw new AppError(
+            error.status === 404 ? 404 : error.status === 503 ? 503 : 502,
+            "audio upstream unavailable",
+          );
+        throw new AppError(502, "audio upstream unavailable");
+      }
+    });
+  }
+
+  get(/^\/$/, async () => respond(200, homePage));
+  get(/^\/health$/, async () => respond(200, { ok: true }));
+  get(/^\/favicon\.ico$/, async () =>
+    new Response(null, {
+      status: 204,
+      headers: { "Cache-Control": "public, max-age=86400" },
+    }),
+  );
+
+  registerAddon("", createProvider(config), manifests.root);
+  registerAddon("/a", createSourceProvider(config, "qobuzdl"), manifests.qobuzdl);
+  registerAddon("/b", createSourceProvider(config, "lastbabe"), manifests.lastbabe);
+  registerAddon("/c", createSourceProvider(config, "monochrome"), manifests.monochrome);
+  registerAddon("/d", createSourceProvider(config, "deezer"), manifests.deezer);
+  registerAddon("/e", createSourceProvider(config, "eljohnzc"), manifests.eljohnzc);
+  registerAddon("/f", createSourceProvider(config, "instable"), manifests.instable);
+
+  return {
+    async fetch(request: Request, waitUntil?: WaitUntil): Promise<Response> {
+      if (waitUntil) backgroundFor.set(request, waitUntil);
+      try {
+        if (request.method !== "GET" && request.method !== "HEAD")
+          return respond(405, { error: "method not allowed" });
+        const url = new URL(request.url);
+        for (const route of routes) {
+          const match = route.pattern.exec(url.pathname);
+          if (match)
+            return await route.handler(url.searchParams, match.slice(1), request);
+        }
+        return respond(404, { error: "not found" });
+      } catch (error) {
+        if (error instanceof AppError)
+          return respond(error.statusCode, { error: error.message });
+        const candidate = error as { statusCode?: unknown; status?: unknown };
+        const status =
+          typeof candidate.statusCode === "number"
+            ? candidate.statusCode
+            : typeof candidate.status === "number"
+              ? candidate.status
+              : 500;
+        console.error(
+          JSON.stringify({
+            level: "error",
+            msg: error instanceof Error ? error.message : String(error),
+          }),
+        );
+        return respond(status, {
+          error:
+            status >= 500 ? "upstream service unavailable" : "request failed",
+        });
+      }
+    },
+  };
+}

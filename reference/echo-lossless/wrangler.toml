@@ -1,0 +1,23 @@
+# Cloudflare Workers deployment.
+#   npm run deploy:cf            -> deploy
+#   npm run dev:cf               -> local dev on http://localhost:8787
+#   wrangler secret put QOBUZ_ID_SECRET   (required, one-time)
+name = "lossless-extension"
+main = "src/worker.ts"
+compatibility_date = "2025-09-01"
+# node:crypto (HMAC for signed track IDs) and Buffer need Node compat.
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[observability]
+enabled = true
+
+# Relay every provider through this worker, not only Monochrome: Echo Music on
+# Android streams a direct upstream URL over a single connection, which most
+# provider CDNs pace below hi-res FLAC. "" turns the relay off.
+[vars]
+STREAM_PROXY_HOSTS = "*"
+# Non-secret overrides (all optional - defaults live in src/config.ts).
+# QOBUZ_PROVIDER = "multi"
+# CACHE_TTL_SECONDS = "300"
+# REQUEST_TIMEOUT_MS = "6000"

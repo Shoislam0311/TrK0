@@ -1,0 +1,91 @@
+name: CI (cloud only)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust workspace tests + bindings smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust tests
+        run: cargo test --workspace
+      - name: Build UniFFI library + CLI
+        run: cargo build -p trk0-uniffi
+      - name: Generate Kotlin bindings (smoke)
+        run: |
+          cargo run -p trk0-uniffi --bin uniffi-bindgen -- generate \
+            --library target/debug/libtrk0_uniffi.so \
+            --language kotlin --out-dir target/bindings/kotlin
+          find target/bindings/kotlin -type f | head -20
+
+  android:
+    name: Android build (baseline + Rust bridge)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmake;3.31.6" "ndk;27.1.12297006"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+      - name: Build Rust for Android (arm64 + x86_64)
+        run: scripts/build-rust-android.sh debug arm64-v8a x86_64
+      - name: Build host library + generate Kotlin bindings
+        run: |
+          cargo build -p trk0-uniffi
+          cargo run -p trk0-uniffi --bin uniffi-bindgen -- generate \
+            --library target/debug/libtrk0_uniffi.so \
+            --language kotlin --out-dir target/bindings/kotlin
+          mkdir -p apps/mobile/modules/trk0-core/android/src/main/java
+          cp -r target/bindings/kotlin/uniffi apps/mobile/modules/trk0-core/android/src/main/java/
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: apps/mobile/.nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - name: Setup JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: 21
+          distribution: temurin
+      - name: Install app dependencies
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        working-directory: apps/mobile
+        run: pnpm typecheck
+      - name: Build debug APK
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: trk0-baseline-debug-apk
+          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

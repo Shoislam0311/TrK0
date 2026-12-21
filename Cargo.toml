@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/trk0-core",
+    "crates/trk0-sources",
+    "crates/trk0-crypto",
+    "crates/trk0-recognition",
+    "crates/trk0-uniffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "AGPL-3.0-only"
+repository = "https://github.com/trk0/trk0"
+authors = ["TrK0 contributors"]
+
+[workspace.dependencies]
+trk0-core = { path = "crates/trk0-core" }
+trk0-sources = { path = "crates/trk0-sources" }
+trk0-crypto = { path = "crates/trk0-crypto" }
+trk0-recognition = { path = "crates/trk0-recognition" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

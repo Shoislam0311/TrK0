@@ -1,0 +1,199 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { and, desc, eq, inArray, notExists, or, sql } from "drizzle-orm";
+
+import { db } from "~/db";
+import {
+  albums,
+  albumsToArtists,
+  artists,
+  tracks,
+  tracksPlayEvents,
+  tracksToArtists,
+  tracksToGenres,
+} from "~/db/schema";
+import { getArtistsWithArtwork } from "~/db/queries/artist";
+
+import { iAsc, iDesc, throwIfNoResults } from "~/_next/shared/utils/drizzle";
+import { Columns, formatDisplayAlbum, updateCategory } from "./_utils";
+import type { Connector, MediaItem } from "../../types";
+
+export const LocalMediaArtistConnector = {
+  //#region One
+  async get(id) {
+    //? 1. Get basic stored artist details. Throws an error if the artist doesn't exist.
+    const [artist] = await throwIfNoResults(
+      getArtistsWithArtwork().where(eq(artists.name, id)).limit(1),
+      `Failed to get data for artist "${id}".`,
+    );
+
+    //? 2. Get aggregated data related to its tracks. It's faster to do this rather than
+    //? deriving `totalDuration` from reducing `artistTopTracks`.
+    const [agg] = await throwIfNoResults(
+      db
+        .select(Columns.ListAggregation)
+        .from(tracksToArtists)
+        .where(eq(tracksToArtists.artistName, id))
+        .innerJoin(tracks, eq(tracksToArtists.trackId, tracks.id)),
+    );
+
+    //? 3. Get tracks, sorted by how many times we played them.
+    const artistTopTracks = await db
+      .select(Columns.DisplayTrack)
+      .from(tracksToArtists)
+      .where(eq(tracksToArtists.artistName, id))
+      .innerJoin(tracks, eq(tracksToArtists.trackId, tracks.id))
+      .leftJoin(albums, eq(tracks.albumId, albums.id))
+      .leftJoin(tracksPlayEvents, eq(tracks.id, tracksPlayEvents.trackId))
+      .groupBy(tracksToArtists.trackId)
+      .orderBy(
+        sql`coalesce(ceil(sum(${tracksPlayEvents.playTime}) / ${tracks.duration}), 0) DESC`,
+        iAsc(tracks.name),
+      );
+
+    //? 4. Get albums, EPs, and albums containing singles.
+    const artistAlbums = await db
+      .select({
+        ...Columns.DisplayAlbum,
+        isEP: albums.isEP,
+        numTracks: sql<number>`coalesce(count(${tracks.id}), 0)`,
+      })
+      .from(albumsToArtists)
+      .where(eq(albumsToArtists.artistName, id))
+      .innerJoin(albums, eq(albumsToArtists.albumId, albums.id))
+      .innerJoin(tracks, eq(albums.id, tracks.albumId))
+      .groupBy(albums.id)
+      .orderBy(
+        sql<number>`coalesce(max(${tracks.year}), -1) DESC`,
+        sql<number>`coalesce(min(${tracks.year}), -1) DESC`,
+        //? It's not that common for an artist to release multiple albums in the same
+        //? year. If they do, we assume they're variants and thus similarily named.
+        iDesc(albums.name),
+      );
+
+    const { singleAlbums, ...categorizedAlbums } = artistAlbums.reduce<
+      Record<"albums" | "eps" | "singleAlbums", MediaItem.DisplayAlbum[]>
+    >(
+      (prev, { isEP, numTracks, ...album }) => {
+        const formattedEntry = formatDisplayAlbum(album);
+        if (isEP) prev.eps.push(formattedEntry);
+        else if (numTracks > 1) prev.albums.push(formattedEntry);
+        else prev.singleAlbums.push(formattedEntry);
+        return prev;
+      },
+      { albums: [], eps: [], singleAlbums: [] },
+    );
+
+    const singleAlbumIds = singleAlbums.map(({ id }) => id);
+
+    //? 5. Get tracks with no albums, tracks in albums with a single track, and tracks in albums not by this artist.
+    const artistSingles = await db
+      .select(Columns.DisplayTrack)
+      .from(tracksToArtists)
+      .innerJoin(tracks, eq(tracksToArtists.trackId, tracks.id))
+      .leftJoin(albums, eq(tracks.albumId, albums.id))
+      .orderBy(
+        desc(tracks.year),
+        desc(tracks.modificationTime),
+        iAsc(tracks.name),
+      )
+      .where(
+        and(
+          eq(tracksToArtists.artistName, id),
+          or(
+            singleAlbumIds.length > 0
+              ? inArray(tracks.albumId, singleAlbumIds)
+              : undefined,
+            //* Handles tracks with no albums & tracks in albums not by this artist.
+            notExists(
+              db
+                .select()
+                .from(albumsToArtists)
+                .where(
+                  and(
+                    eq(albumsToArtists.albumId, tracks.albumId),
+                    eq(albumsToArtists.artistName, id),
+                  ),
+                ),
+            ),
+          ),
+        ),
+      );
+
+    //? 6. Get albums that the artist has also appeared on.
+    const albumAppearances = await db
+      .select(Columns.DisplayAlbum)
+      .from(tracksToArtists)
+      .innerJoin(tracks, eq(tracksToArtists.trackId, tracks.id))
+      .innerJoin(albums, eq(tracks.albumId, albums.id))
+      .where(
+        and(
+          eq(tracksToArtists.artistName, id),
+          notExists(
+            db
+              .select()
+              .from(albumsToArtists)
+              .where(
+                and(
+                  eq(albumsToArtists.albumId, albums.id),
+                  eq(albumsToArtists.artistName, id),
+                ),
+              ),
+          ),
+        ),
+      )
+      .groupBy(albums.id)
+      .orderBy(
+        sql<number>`coalesce(max(${tracks.year}), -1) DESC`,
+        sql<number>`coalesce(min(${tracks.year}), -1) DESC`,
+        iDesc(albums.name),
+      )
+      .then((results) => results.map(formatDisplayAlbum));
+
+    //? 7. Get the genres the artist has released music for.
+    const artistGenres = await db
+      .selectDistinct({ name: tracksToGenres.genreName })
+      .from(tracksToArtists)
+      .innerJoin(
+        tracksToGenres,
+        eq(tracksToArtists.trackId, tracksToGenres.trackId),
+      )
+      .where(eq(tracksToArtists.artistName, id))
+      .orderBy(iAsc(tracksToGenres.genreName));
+
+    return {
+      ...artist,
+      ...agg,
+      topTracks: artistTopTracks,
+      discography: {
+        ...categorizedAlbums,
+        singles: artistSingles,
+      },
+      related: {
+        albums: albumAppearances,
+        genres: artistGenres.map(({ name }) => name),
+      },
+    };
+  },
+
+  async getTrackIds(id) {
+    const results = await db
+      .select({ id: tracksToArtists.trackId })
+      .from(tracksToArtists)
+      .where(eq(tracksToArtists.artistName, id));
+    return results.map((t) => t.id);
+  },
+  //#endregion
+
+  //#region Mutations
+  /**
+   * Update artists & related relations.
+   *
+   * **Does not update album relations if `name` is changes due to the complexity.**
+   */
+  async update(id: string, values: Partial<typeof artists.$inferSelect>) {
+    return updateCategory(id, values, "artist");
+  },
+  //#endregion
+} as const satisfies Connector.Artist & Record<PropertyKey, unknown>;

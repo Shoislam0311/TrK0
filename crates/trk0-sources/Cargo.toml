@@ -1,0 +1,11 @@
+[package]
+name = "trk0-sources"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Built-in direct audio sources for TrK0: JioSaavn 320 kbps and multi-provider lossless"
+
+[dependencies]

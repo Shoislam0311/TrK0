@@ -1,0 +1,36 @@
+diff --git a/react-native.js b/react-native.js
+index af10db77da05c2d83874c90ab512332a165d2636..d385c18b0be9b17843f2adcfdb92637ea79daf4f 100644
+--- a/react-native.js
++++ b/react-native.js
+@@ -9014,6 +9014,13 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+     } : {}
+   };
+   const style = { ...StyleSheet.flatten(styleProp) };
++  const horizontalGapSource = columnWrapperStyle || contentContainerStyleBase;
++  const horizontalGap = horizontalGapSource == null ? 0 : horizontalGapSource.columnGap || horizontalGapSource.gap || 0;
++  if (numColumnsProp > 1 && typeof horizontalGap === "number" && horizontalGap !== 0) {
++    const horizontalGapPadding = horizontalGap / 2;
++    style.paddingLeft = getPadding(style, "Left") + horizontalGapPadding;
++    style.paddingRight = getPadding(style, "Right") + horizontalGapPadding;
++  }
+   const stylePaddingTopState = extractPadding(style, contentContainerStyle, "Top");
+   const stylePaddingBottomState = extractPadding(style, contentContainerStyle, "Bottom");
+   const stylePaddingLeftState = extractPadding(style, contentContainerStyle, "Left");
+diff --git a/react-native.mjs b/react-native.mjs
+index f662b799069ad5c63efc3ffb6a1bdd04034b157a..5440763b42bd4bd9c0a5f3e11cde64ed6c171287 100644
+--- a/react-native.mjs
++++ b/react-native.mjs
+@@ -8993,6 +8993,13 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+     } : {}
+   };
+   const style = { ...StyleSheet.flatten(styleProp) };
++  const horizontalGapSource = columnWrapperStyle || contentContainerStyleBase;
++  const horizontalGap = horizontalGapSource == null ? 0 : horizontalGapSource.columnGap || horizontalGapSource.gap || 0;
++  if (numColumnsProp > 1 && typeof horizontalGap === "number" && horizontalGap !== 0) {
++    const horizontalGapPadding = horizontalGap / 2;
++    style.paddingLeft = getPadding(style, "Left") + horizontalGapPadding;
++    style.paddingRight = getPadding(style, "Right") + horizontalGapPadding;
++  }
+   const stylePaddingTopState = extractPadding(style, contentContainerStyle, "Top");
+   const stylePaddingBottomState = extractPadding(style, contentContainerStyle, "Bottom");
+   const stylePaddingLeftState = extractPadding(style, contentContainerStyle, "Left");

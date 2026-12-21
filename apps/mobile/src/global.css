@@ -1,0 +1,223 @@
+/*
+  Copyright (C) 2024 - present, MissingCore
+  SPDX-License-Identifier: AGPL-3.0-only
+*/
+
+@import "tailwindcss";
+@import "uniwind";
+
+/** Define custom variants to prevent ESLint from throwing an error when these haven't been built. */
+@custom-variant custom (&:where(.custom, .custom *));
+@custom-variant atmosphere (&:where(.atmosphere, .atmosphere *));
+
+@theme {
+  /** Font Family */
+  --font-geist: "Geist-Regular";
+  --font-geistMedium: "Geist-Medium";
+  --font-geistMono: "GeistMono-Regular";
+  --font-geistMonoMedium: "GeistMono-Medium";
+  --font-ndot: "Ndot-77_JP_Extended";
+  --font-ntype: "NType82-Regular";
+  --font-ntypeHeadline: "NType82-Headline";
+
+  /** Border Radius */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+
+  /** Font Size */
+  --text-xxs: 0.625rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+
+  --text-largeTitle: 34px;
+  --text-largeTitle--line-height: 41px;
+  --text-title1: 24px;
+  --text-title1--line-height: 29px;
+  --text-title2: 20px;
+  --text-title2--line-height: 25px;
+  --text-body: 17px;
+  --text-body--line-height: 22px;
+  --text-callout: 15px;
+  --text-callout--line-height: 20px;
+  --text-footnote: 13px;
+  --text-footnote--line-height: 18px;
+  --text-caption1: 12px;
+  --text-caption1--line-height: 16px;
+  --text-caption2: 11px;
+  --text-caption2--line-height: 13px;
+}
+
+@layer theme {
+  /** Themes */
+  :root {
+    @variant light {
+      --color-primary: hsl(357 79% 47%);
+      --color-primaryDim: hsl(357 79% 43%);
+      --color-onPrimary: hsl(0 0% 100%);
+      --color-onPrimaryVariant: hsl(0 0% 89%);
+
+      --color-secondary: hsl(47 100% 50%);
+      --color-secondaryDim: hsl(47 100% 47%);
+      --color-onSecondary: hsl(0 0% 0%);
+      --color-onSecondaryVariant: hsl(0 0% 28%);
+
+      --color-error: hsl(350 85% 42%);
+      --color-errorDim: hsl(350 85% 39%);
+      --color-onError: hsl(0 0% 100%);
+      --color-onErrorVariant: hsl(0 0% 89%);
+
+      --color-surfaceDim: hsl(0 0% 78%);
+      --color-surface: hsl(0 0% 95%);
+      --color-surfaceBright: hsl(0 0% 95%);
+
+      --color-surfaceContainerLowest: hsl(0 0% 100%);
+      --color-surfaceContainerLow: hsl(0 0% 98%);
+      --color-surfaceContainer: hsl(0 0% 92%);
+      --color-surfaceContainerHigh: hsl(0 0% 85%);
+      --color-surfaceContainerHighest: hsl(0 0% 82%);
+
+      --color-onSurface: hsl(0 0% 0%);
+      --color-onSurfaceVariant: hsl(0 0% 38%);
+      --color-outline: hsl(0 0% 68%);
+      --color-outlineVariant: hsl(0 0% 85%);
+
+      --color-inverseSurface: hsl(0 0% 0%);
+      --color-inverseOnSurface: hsl(0 0% 100%);
+
+      --color-placeholder: hsl(0 0% 100%);
+      --color-androidNavbar: hsla(0 0% 95% / 0);
+    }
+
+    @variant dark {
+      --color-primary: hsl(357 79% 47%);
+      --color-primaryDim: hsl(357 79% 38%);
+      --color-onPrimary: hsl(0 0% 100%);
+      --color-onPrimaryVariant: hsl(0 0% 89%);
+
+      --color-secondary: hsl(47 100% 50%);
+      --color-secondaryDim: hsl(47 100% 45%);
+      --color-onSecondary: hsl(0 0% 0%);
+      --color-onSecondaryVariant: hsl(0 0% 28%);
+
+      --color-error: hsl(350 85% 42%);
+      --color-errorDim: hsl(350 85% 37%);
+      --color-onError: hsl(0 0% 100%);
+      --color-onErrorVariant: hsl(0 0% 89%);
+
+      --color-surfaceDim: hsl(0 0% 0%);
+      --color-surface: hsl(0 0% 0%);
+      --color-surfaceBright: hsl(0 0% 7%);
+
+      --color-surfaceContainerLowest: hsl(0 0% 11%);
+      --color-surfaceContainerLow: hsl(0 0% 13%);
+      --color-surfaceContainer: hsl(0 0% 16%);
+      --color-surfaceContainerHigh: hsl(0 0% 20%);
+      --color-surfaceContainerHighest: hsl(0 0% 23%);
+
+      --color-onSurface: hsl(0 0% 100%);
+      --color-onSurfaceVariant: hsl(0 0% 68%);
+      --color-outline: hsl(0 0% 38%);
+      --color-outlineVariant: hsl(0 0% 20%);
+
+      --color-inverseSurface: hsl(0 0% 100%);
+      --color-inverseOnSurface: hsl(0 0% 0%);
+
+      --color-placeholder: hsl(0 0% 100%);
+      --color-androidNavbar: hsla(0 0% 0% / 0);
+    }
+
+    @variant custom {
+      --color-primary: hsl(31 100% 35%);
+      --color-primaryDim: hsl(31 100% 28%);
+      --color-onPrimary: hsl(0 0% 100%);
+      --color-onPrimaryVariant: hsl(37 100% 94%);
+
+      --color-secondary: hsl(107 100% 24%);
+      --color-secondaryDim: hsl(108 100% 19%);
+      --color-onSecondary: hsl(0 0% 100%);
+      --color-onSecondaryVariant: hsl(120 100% 97%);
+
+      --color-error: hsl(349 100% 35%);
+      --color-errorDim: hsl(350 100% 28%);
+      --color-onError: hsl(0 0% 100%);
+      --color-onErrorVariant: hsl(0 100% 97%);
+
+      --color-surfaceDim: hsl(42 37% 64%);
+      --color-surface: hsl(44 67% 88%);
+      --color-surfaceBright: hsl(46 100% 94%);
+
+      --color-surfaceContainerLowest: hsl(45 60% 83%);
+      --color-surfaceContainerLow: hsl(47 54% 78%);
+      --color-surfaceContainer: hsl(47 49% 72%);
+      --color-surfaceContainerHigh: hsl(48 45% 66%);
+      --color-surfaceContainerHighest: hsl(48 43% 60%);
+
+      --color-onSurface: hsl(41 100% 9%);
+      --color-onSurfaceVariant: hsl(44 100% 18%);
+      --color-outline: hsl(41 53% 35%);
+      --color-outlineVariant: hsl(42 47% 56%);
+
+      --color-inverseSurface: hsl(41 100% 9%);
+      --color-inverseOnSurface: hsl(46 100% 94%);
+
+      --color-placeholder: hsl(0 0% 100%);
+      --color-androidNavbar: hsla(44 67% 88% / 0);
+    }
+
+    @variant atmosphere {
+      /* ? All "primary" colors are used. */
+      --color-primary: hsl(357 79% 47%);
+      --color-primaryDim: hsl(357 79% 38%);
+      --color-onPrimary: hsl(0 0% 100%);
+      --color-onPrimaryVariant: hsl(0 0% 89%);
+
+      /* ? All "secondary" colors are used. */
+      --color-secondary: hsl(47 100% 50%);
+      --color-secondaryDim: hsl(47 100% 45%);
+      --color-onSecondary: hsl(0 0% 100%);
+      --color-onSecondaryVariant: hsl(0 0% 89%);
+
+      --color-error: hsl(350 85% 42%);
+      --color-errorDim: hsl(350 85% 37%);
+      --color-onError: hsl(0 0% 100%);
+      --color-onErrorVariant: hsl(0 0% 89%);
+
+      --color-surfaceDim: hsl(0 0% 0%);
+      --color-surface: hsl(0 0% 0%);
+      --color-surfaceBright: hsl(0 0% 7%);
+
+      /* ? Used for most backgrounds. */
+      --color-surfaceContainerLowest: hsla(0 0% 100% / 0.15);
+      /* ? Used for "Upcoming Tracks" background in "tablet" mode. */
+      --color-surfaceContainerLow: hsla(0 0% 13% / 0.25);
+      --color-surfaceContainer: hsl(0 0% 16%);
+      /*
+        ? Used for "pause button". This is also used as the ripple background,
+        ? but since we want to force a "white" ripple, we set an alpha color
+        ? so that a special condition in `<Ripple />` is used.
+      */
+      --color-surfaceContainerHigh: hsla(0 0% 20% / 0.99);
+      /* ? Used for "pause button" ripple backgrounds. */
+      --color-surfaceContainerHighest: hsl(0 0% 23%);
+
+      --color-onSurface: hsl(0 0% 100%);
+      --color-onSurfaceVariant: hsl(0 0% 89%);
+      --color-outline: hsl(0 0% 38%);
+      --color-outlineVariant: hsl(0 0% 20%);
+
+      --color-inverseSurface: hsl(0 0% 100%);
+      --color-inverseOnSurface: hsl(0 0% 0%);
+
+      --color-placeholder: hsl(0 0% 100%);
+      --color-androidNavbar: hsla(0 0% 0% / 0);
+    }
+  }
+}

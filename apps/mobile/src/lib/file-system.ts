@@ -1,0 +1,148 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { Directory, File, Paths } from "expo-file-system";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import { launchImageLibraryAsync } from "expo-image-picker";
+import { shareAsync } from "expo-sharing";
+
+import { db } from "~/db";
+import { hashedImages } from "~/db/schema";
+
+import i18next from "~/modules/i18n";
+
+import { addTrailingSlash, removeLeadingSlash } from "~/utils/string";
+import type { Maybe } from "~/utils/types";
+
+/** Internal app directory where we store images. */
+export const ImageDirectory = Paths.join(Paths.document, "images");
+export const PlaceholderDirectory = Paths.join(Paths.document, "placeholders");
+export const PlaceholderImageFile = Paths.join(
+  PlaceholderDirectory,
+  "music-glyph.png",
+);
+
+/** Helper to delete an internal image file if it's defined. */
+export function deleteImage(uri: Maybe<string>) {
+  if (typeof uri !== "string" || !uri.startsWith(ImageDirectory)) return;
+  // Shouldn't throw an error as file should be in location that doesn't
+  // require special permissions.
+  const file = new File(uri);
+  if (file.exists) file.delete();
+}
+
+/** Helper to contruct an image URI from a hash. */
+export function getImageUri(uri: Maybe<string>) {
+  if (typeof uri !== "string") return null;
+  if (uri.startsWith("file://")) return uri;
+  return `${ImageDirectory}/${uri}.jpg`;
+}
+
+/** Easily join path components together to create a file. */
+export function joinPaths(dirPath: string, relativeFilePath: string) {
+  // Ensure `dirPath` starts with `file:///` and ends with a trailing slash.
+  let urlStart = removeLeadingSlash(addTrailingSlash(dirPath));
+  if (!urlStart.startsWith("file:///")) urlStart = `file:///${urlStart}`;
+  // We expect `relativeFilePath` to not start with a leading slash.
+  const baseUrl = new URL(relativeFilePath, urlStart);
+  // Undo any encoding caused when passing `path` with encodeable components.
+  return decodeURI(baseUrl.toString());
+}
+
+/** Returns selected directory if it exists. Throws error if nothing was selected. */
+export async function pickDirectory() {
+  try {
+    const dir = await Directory.pickDirectoryAsync();
+    if (!dir.exists) throw new Error();
+    return dir;
+  } catch {
+    // Throws error with more generic message that'll be caught by React Query and toasted.
+    throw new Error(i18next.t("err.msg.actionCancel"));
+  }
+}
+
+/** Returns selected file(s) if it exists. Throws error if nothing was selected. */
+export async function pickFile<TMultiple extends boolean | undefined = false>(
+  mimeTypes: string | string[],
+  multiple?: TMultiple,
+): Promise<TMultiple extends true ? File[] : File> {
+  const { canceled, result: files } = await File.pickFileAsync({
+    mimeTypes,
+    multipleFiles: (multiple ?? false) as true,
+  });
+  if (canceled) throw new Error(i18next.t("err.msg.actionCancel"));
+  const doesNotExist = Array.isArray(files)
+    ? files.some((file) => !file.exists)
+    : !(files as File).exists;
+  if (doesNotExist) throw new Error(i18next.t("err.msg.noSelect"));
+  return files as TMultiple extends true ? File[] : File;
+}
+
+/**
+ * Helper to open the image picker, allowing the user to pick 1 image,
+ * then saves that image to our file system, returning the file uri.
+ */
+export async function pickImage() {
+  // No permissions request is needed for launching the image library.
+  const result = await launchImageLibraryAsync();
+  if (result.canceled) throw new Error("Action cancelled.");
+  if (!result.assets[0]) throw new Error("Nothing selected.");
+  const cachedImg = new File(result.assets[0].uri);
+
+  //! We require a MD5 hash.
+  let pickedImgHash: string;
+  try {
+    pickedImgHash = await cachedImg.digest("MD5");
+  } catch {
+    return undefined;
+  }
+
+  //? Check to see if we've previously saved this image.
+  const storedHashedImg = await db.query.hashedImages.findFirst({
+    where: (fields, { eq }) => eq(fields.hash, pickedImgHash),
+  });
+  if (storedHashedImg) {
+    cachedImg.delete();
+    return storedHashedImg.hash;
+  }
+
+  //? Optimize & save image, then create `hashedImages` entry.
+  await saveImage({ hash: pickedImgHash, uri: cachedImg.uri });
+  await db
+    .insert(hashedImages)
+    .values({ hash: pickedImgHash, uri: getImageUri(pickedImgHash)! })
+    .onConflictDoNothing();
+  cachedImg.delete();
+  return pickedImgHash;
+}
+
+/**
+ * Helper to save image to device. `uri` can be an actual uri or a
+ * base64 image string.
+ */
+async function saveImage({ hash, uri }: { hash: string; uri: string }) {
+  // Apply any manipulations (we did none).
+  const img = await ImageManipulator.manipulate(uri, {
+    maxHeight: 2048,
+    maxWidth: 2048,
+  }).renderAsync();
+  // Saves image to cache directory.
+  const { uri: imgUri } = await img.saveAsync({
+    compress: 0.85, // Preserve 85% of original image quality.
+    format: SaveFormat.JPEG,
+  });
+  // Move cached image to final location.
+  const finalLocation = new File(imgUri);
+  await finalLocation.move(new Directory(ImageDirectory));
+  finalLocation.rename(`${hash}.jpg`);
+  return finalLocation.uri;
+}
+
+/** Opens action sheet showing apps we can share the file to. */
+export async function shareFile(uri: string) {
+  try {
+    await shareAsync(uri, { mimeType: "audio/*" });
+  } catch (err) {
+    console.log(err);
+  }
+}

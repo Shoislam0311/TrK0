@@ -1,0 +1,492 @@
+{
+  "language": "Italiano",
+  "term": {
+    "album": "Album",
+    "albums": "Album",
+    "artist": "Artista",
+    "artists": "Artisti",
+    "folder": "Cartella",
+    "folders": "Cartelle",
+    "genre": null,
+    "genres": null,
+    "playlist": "Playlist",
+    "playlists": "Playlist",
+    "track": "Brano",
+    "tracks": "Brani",
+    "play": "Riproduci",
+    "pause": "Pausa",
+    "prev": "Precedente",
+    "next": "Successivo",
+    "shuffle": "Casuale",
+    "repeat": "Ripeti",
+    "repeatOne": "Ripeti singolo",
+    "favorite": "Preferito",
+    "favorites": "Preferiti",
+    "unFavorite": "Rimuovi dai preferiti",
+    "favoriteTracks": "Brani preferiti",
+    "all": null,
+    "more": null,
+    "home": "Home",
+    "settings": "Impostazioni",
+    "upcoming": "Prossimamente",
+    "playingFrom": "Riproducendo da",
+    "library": null,
+    "instructions": null,
+    "disc": "Disco {{count}}",
+    "eps": null,
+    "singles": null,
+    "share": null,
+    "expand": null,
+    "minimize": null
+  },
+  "template": {
+    "entryAdd": null,
+    "entryAdded": "{{- name}} aggiunto",
+    "entryRemove": "Rimuovi {{- name}}",
+    "entryRemoved": "Rimosso {{- name}}",
+    "entryManage": null,
+    "entrySeeMore": "Vedi di più su {{- name}}",
+    "notFound": "{{- name}} non esiste",
+    "entryMove": null,
+    "entryShow": "Mostra {{- name}}",
+    "entryShowAll": null,
+    "entryHide": "Nascondi {{- name}}",
+    "entryEnable": "Attiva {{- name}}",
+    "entryDisable": "Disattiva {{- name}}",
+    "countSelected": null,
+    "noContentFound": null
+  },
+  "plural": {
+    "entry_one": "{{count}} voce",
+    "entry_other": "{{count}} voci",
+    "second_one": "{{count}} secondo",
+    "second_other": "{{count}} secondi",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "Applica modifiche",
+    "back": "Indietro",
+    "cancel": "Annulla",
+    "confirm": "Conferma",
+    "unsaved": "Potresti avere delle modifiche non salvate.",
+    "stay": "Aspetta",
+    "leave": "Esci",
+    "close": null,
+    "create": null,
+    "delete": null,
+    "edit": null,
+    "clear": "Cancella",
+    "reset": null,
+    "validation": {
+      "unique": "Unico"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "Qualcosa è andato storto",
+        "brief": "Si è verificato un errore imprevisto."
+      },
+      "report": {
+        "title": "Segnala problema",
+        "brief": "Includi uno screenshot di questa schermata."
+      }
+    },
+    "msg": {
+      "actionCancel": "Azione annullata.",
+      "invalidStructure": "Struttura non valida.",
+      "noSelect": "Selezione vuota.",
+      "usedName": "Quel nome non può essere utilizzato.",
+      "noContent": "Nessun contenuto trovato.",
+      "noErrors": "Nessun errore trovato.",
+      "noResults": "Nessun risultato trovato.",
+      "noAlbums": "Nessun $t(term.album) trovato.",
+      "noArtists": "Nessun $t(term.artist) trovato.",
+      "noGenres": null,
+      "noPlaylists": "Nessuna $t(term.playlist) trovata.",
+      "noTracks": "Nessun $t(term.track) trovato.",
+      "noHiddenTracks": null,
+      "noLyrics": null
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "Aggiornamento app",
+      "brief": "È disponibile un nuovo aggiornamento!",
+      "extra": {
+        "downloadAPK": "Scarica l'ultimo APK",
+        "updateGoogle": "Aggiorna tramite Play Store",
+        "version": "Versione",
+        "checkUpdates": null,
+        "rcNotification": null
+      }
+    },
+    "appearance": {
+      "title": "Aspetto"
+    },
+    "font": {
+      "title": null,
+      "extra": {
+        "accent": "Font con accento",
+        "primary": "Font primario"
+      }
+    },
+    "theme": {
+      "title": "Tema",
+      "extra": {
+        "light": "Chiaro",
+        "dark": "Scuro",
+        "system": "Sistema",
+        "atmosphere": null,
+        "opaqueColors": null
+      }
+    },
+    "tabsOrder": {
+      "title": "Ordine schede $t(term.home)",
+      "brief": "Personalizza l'ordine e la visibilità delle schede.",
+      "extra": {
+        "setHomeTab": null,
+        "showNavbar": null
+      }
+    },
+    "minAlbumLength": {
+      "title": null
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "Classico",
+        "vinyl": "Vinile",
+        "vinylOld": "Vinile (legacy)",
+        "none": null,
+        "immersive": null,
+        "alternativeInfoLayout": null,
+        "standardVinylSpeed": null
+      }
+    },
+    "seekbar": {
+      "title": null,
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": null,
+        "waveformPurgeCache": null,
+        "waveformPurgeCacheBrief": null,
+        "waveformPurgeCacheToast": null
+      }
+    },
+    "language": {
+      "title": "Lingua",
+      "extra": {
+        "contribute": "Contribuisci alle traduzioni",
+        "useLTR": null,
+        "translators": null
+      }
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Trasferisci dati da quest'app tra dispositivi utilizzando il file `music_backup.json`.",
+      "extra": {
+        "export": "Esporta",
+        "exportSuccess": null,
+        "import": "Importa",
+        "importSuccess": null
+      }
+    },
+    "insights": {
+      "title": "Analisi",
+      "extra": {
+        "cache": "Cache",
+        "database": "Database",
+        "images": "Immagini",
+        "other": "Altro",
+        "total": "Totale",
+        "totalDuration": "Durata totale"
+      }
+    },
+    "dbOptimization": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "start": null,
+        "success": null
+      }
+    },
+    "recap": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "recapTemplate": null,
+        "playCount": null,
+        "mostPlayed": null,
+        "top": null,
+        "timeRange": null,
+        "allTime": null,
+        "lastDays": null,
+        "listeningTime": null,
+        "totalListeningTime": null,
+        "totalPlays": null,
+        "uniqueTracks": null,
+        "uniqueArtists": null
+      }
+    },
+    "hiddenTracks": {
+      "title": null,
+      "brief": null
+    },
+    "saveErrors": {
+      "title": "Salva errori",
+      "brief": "Controlla perché alcuni $t(term.tracks) non sono stati salvati."
+    },
+    "playback": {
+      "title": "Riproduzione",
+      "extra": {
+        "delay": null,
+        "options": "Opzioni di riproduzione",
+        "pitch": null,
+        "speed": "Velocità di riproduzione",
+        "restoreVolume": null,
+        "volume": "Volume dell'app"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": null,
+      "description": null
+    },
+    "repeatOnSkip": {
+      "title": "Mantieni modalità \"$t(term.repeat)\" al cambio brano",
+      "brief": "Non cambiare a \"$t(term.repeat)\" da \"$t(term.repeatOne)\" quando salti un brano."
+    },
+    "reshuffleOnLaunch": {
+      "title": null,
+      "brief": null
+    },
+    "restoreLastPosition": {
+      "title": null
+    },
+    "lyrics": {
+      "title": null,
+      "extra": {
+        "useEmbedded": null,
+        "providers": null,
+        "source": null,
+        "cached": null,
+        "providersInstructions": {
+          "line1": null,
+          "line2": null
+        }
+      }
+    },
+    "scanning": {
+      "title": "Scansione in corso",
+      "extra": {
+        "useMediaStore": null,
+        "useMediaStoreBrief": null
+      }
+    },
+    "rescan": {
+      "title": "Ripeti scansione",
+      "brief": "Controlla per nuovi file.",
+      "extra": {
+        "start": "Scansione libreria in corso...",
+        "success": "Scansione libreria terminata.",
+        "fail": "Errore durante la scansione della libreria."
+      }
+    },
+    "deepRescan": {
+      "title": "Scansione profonda",
+      "brief": "Ignora qualsiasi funzionalità che rende più veloce le scansioni successive alla prima."
+    },
+    "optimizedImageSave": {
+      "title": null,
+      "brief": null,
+      "description": {
+        "line1": null,
+        "line2": null
+      }
+    },
+    "rescanOnLaunch": {
+      "title": null,
+      "brief": null
+    },
+    "listAllow": {
+      "title": null,
+      "description": null
+    },
+    "listBlock": {
+      "title": null,
+      "description": "Ha priorità maggiore rispetto alle voci nella \"$t(feat.listAllow.title)\"."
+    },
+    "minTrackDuration": {
+      "title": "Ignora audio corti",
+      "description": "Durata (in secondi) degli audio da non salvare."
+    },
+    "separators": {
+      "title": null,
+      "description": {
+        "line1": null,
+        "line2": null
+      }
+    },
+    "experimental": {
+      "title": null
+    },
+    "audioEffects": {
+      "title": null
+    },
+    "equalizer": {
+      "title": null,
+      "extra": {
+        "Custom": null,
+        "Normal": null,
+        "Classical": null,
+        "Dance": null,
+        "Flat": null,
+        "Folk": null,
+        "Heavy Metal": null,
+        "Hip Hop": null,
+        "Jazz": null,
+        "Pop": null,
+        "Rock": null
+      }
+    },
+    "replayGain": {
+      "title": null,
+      "extra": {
+        "preAmp": null,
+        "preAmpDescription": null,
+        "adjustWithTags": null,
+        "adjustWithoutTags": null
+      }
+    },
+    "sleepTimer": {
+      "title": null,
+      "description": null,
+      "extra": {
+        "start": null,
+        "stopTime": null,
+        "extend": null
+      }
+    },
+    "code": {
+      "title": "Repository GitHub",
+      "brief": "Segnala problemi, contribuisci, o richiedi nuove funzionalità."
+    },
+    "license": {
+      "title": "Licenza"
+    },
+    "privacy": {
+      "title": "Normativa sulla privacy"
+    },
+    "thirdParty": {
+      "title": "Software di terze parti",
+      "brief": "Ciò che rende quest'app possibile."
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": null,
+        "startScan": null,
+        "saveTracks": "Salvataggio $t(term.tracks) in corso",
+        "saveImages": "Salvataggio immagini in corso"
+      }
+    },
+    "playedRecent": {
+      "title": "Riprodotti di recente",
+      "extra": {
+        "notFound": null
+      }
+    },
+    "search": {
+      "title": "Ricerca",
+      "extra": {
+        "searchMedia": "Cerca file"
+      }
+    },
+    "artwork": {
+      "title": null,
+      "extra": {
+        "change": "Cambia copertina",
+        "remove": "Rimuovi copertina",
+        "square": null
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "Aggiungi cartella",
+        "select": "Seleziona cartella"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": null,
+        "m3uExport": null,
+        "absolute": null,
+        "relative": null,
+        "insertionOrder": null
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": null,
+        "line2": null
+      },
+      "extra": {
+        "albumArtists": null,
+        "disc": null,
+        "name": null,
+        "trackNumber": null,
+        "year": null,
+        "overrideFields": null
+      }
+    },
+    "modalViewPreference": {
+      "title": null,
+      "extra": {
+        "layout": null,
+        "list": null,
+        "grid": null,
+        "compactGrid": null,
+        "columnSize": null,
+        "columnCount": null,
+        "sort": "Ordine",
+        "asc": "Ordine ascendente",
+        "duration": null,
+        "added": null,
+        "modified": "Ultima modifica",
+        "trackCount": null
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "Bitrate",
+        "filePath": "Percorso file",
+        "sampleRate": "Frequenza di campionamento",
+        "size": "Dimensioni",
+        "trackQuickActions": null,
+        "addToPlaylist": "Aggiungi ad una $t(term.playlist)"
+      }
+    },
+    "miniplayer": {
+      "title": null,
+      "extra": {
+        "dragToDismiss": null,
+        "swipeControls": null
+      }
+    },
+    "nowPlaying": {
+      "title": null,
+      "extra": {
+        "artworkPlaybackToggle": null
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "Aggiungi alla coda",
+        "playNext": null,
+        "playLast": null,
+        "toast": "{{- name}} aggiunto alla coda.",
+        "queueAwareNext": null,
+        "queueAwareNextBrief": null
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { useMemo } from "react";
+import { useColorScheme } from "react-native";
+import { useCSSVariable } from "uniwind";
+
+import { usePreferenceStore } from "~/stores/Preference/store";
+
+import { isHexColor } from "~/utils/color";
+import type { AppColor, ColorRole, HexColor } from "./core/constants";
+import { Themes } from "./core/constants";
+
+/** Returns if we're using light or dark scheme. */
+export function useCurrentScheme() {
+  const deviceTheme = useColorScheme();
+  const savedTheme = usePreferenceStore((s) => s.theme);
+  //? `savedTheme` essentially will store the current color scheme.
+  return savedTheme === "system" ? (deviceTheme ?? "light") : savedTheme;
+}
+
+/** Returns if we're using light, dark, or custom theme. */
+export function useCurrentTheme() {
+  const scheme = useCurrentScheme();
+  const customTheme = usePreferenceStore((s) => s.activeCustomThemeId);
+  return customTheme ? "custom" : scheme;
+}
+
+/** Returns the dynamic colors determined by the current theme. */
+export function useTheme() {
+  const currentTheme = useCurrentTheme();
+  const customTheme = usePreferenceStore((s) => s.activeCustomTheme);
+
+  return useMemo(() => {
+    if (currentTheme !== "custom" || !customTheme) {
+      return Themes[currentTheme === "custom" ? "light" : currentTheme];
+    }
+    const { scheme, colors } = customTheme;
+    return { scheme, ...colors };
+  }, [currentTheme, customTheme]);
+}
+
+/** Returns a singular color. */
+export function useColor(
+  wantedColor: AppColor | undefined,
+  fallback: ColorRole,
+) {
+  // This represents a CSS color variable from either `wantedColor` or `fallback`.
+  const themeColor = useCSSVariable(
+    `--color-${isHexColor(wantedColor) ? fallback : wantedColor || fallback}`,
+  ) as HexColor;
+  return isHexColor(wantedColor) ? wantedColor : themeColor;
+}

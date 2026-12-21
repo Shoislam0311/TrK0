@@ -1,0 +1,25 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@missingcore/native-utils": ["./modules/native-utils"],
+      "@missingcore/native-utils/color": ["./modules/native-utils/src/color"],
+      "@missingcore/native-utils/media": ["./modules/native-utils/src/media"],
+      "@missingcore/ui/*": ["./modules/ui/*"],
+      "@trk0/core": ["./modules/trk0-core"],
+      "~/*": ["./src/*"]
+    },
+    "noUncheckedIndexedAccess": true,
+    "types": ["jest"]
+  },
+  "include": [
+    ".eslintrc.js",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.ts",
+    "**/*.tsx",
+    "uniwind-types.d.ts"
+  ],
+  "exclude": ["node_modules"]
+}

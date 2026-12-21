@@ -1,0 +1,492 @@
+{
+  "language": "Français",
+  "term": {
+    "album": "Album",
+    "albums": "Albums",
+    "artist": "Artiste",
+    "artists": "Artistes",
+    "folder": "Dossier",
+    "folders": "Dossiers",
+    "genre": "Genre",
+    "genres": "Genres",
+    "playlist": "Playlist",
+    "playlists": "Playlists",
+    "track": "Titre",
+    "tracks": "Titres",
+    "play": "Lecture",
+    "pause": "Pause",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "shuffle": "Aléatoire",
+    "repeat": "Répéter",
+    "repeatOne": "Répéter le titre",
+    "favorite": "Favori",
+    "favorites": "Favoris",
+    "unFavorite": "Retirer des favoris",
+    "favoriteTracks": "Titres favoris",
+    "all": "Tout",
+    "more": "Plus",
+    "home": "Accueil",
+    "settings": "Paramètres",
+    "upcoming": "À venir",
+    "playingFrom": "Joue depuis",
+    "library": "Bibliothèque",
+    "instructions": "Instructions",
+    "disc": "Disque {{count}}",
+    "eps": "EPs",
+    "singles": "Singles",
+    "share": "Partager",
+    "expand": "Développer",
+    "minimize": "Réduire"
+  },
+  "template": {
+    "entryAdd": "Ajouter {{- name}}",
+    "entryAdded": "{{- name}} ajouté",
+    "entryRemove": "Supprimer {{- name}}",
+    "entryRemoved": "{{- name}} supprimé",
+    "entryManage": "Gérer {{- name}}",
+    "entrySeeMore": "Voir plus sur {{- name}}",
+    "notFound": "{{- name}} n'existe pas",
+    "entryMove": "Déplacer {{- name}}",
+    "entryShow": "Afficher {{- name}}",
+    "entryShowAll": "Afficher tous les {{- name}}",
+    "entryHide": "Cacher {{- name}}",
+    "entryEnable": "Activer {{- name}}",
+    "entryDisable": "Désactiver {{- name}}",
+    "countSelected": "{{count}} sélectionnés",
+    "noContentFound": "Aucun {{- name}} trouvé"
+  },
+  "plural": {
+    "entry_one": "{{count}} entrée",
+    "entry_other": "{{count}} entrées",
+    "second_one": "{{count}} seconde",
+    "second_other": "{{count}} secondes",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "Appliquer les modifications",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "unsaved": "Vous avez des modifications non enregistrées.",
+    "stay": "Rester",
+    "leave": "Quitter",
+    "close": "Fermer",
+    "create": "Créer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "clear": "Effacer",
+    "reset": "Réinitialiser",
+    "validation": {
+      "unique": "Unique"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "Une erreur s'est produite",
+        "brief": "Une erreur inattendue s'est produite."
+      },
+      "report": {
+        "title": "Signaler un problème",
+        "brief": "Joignez une capture d'écran de cet écran."
+      }
+    },
+    "msg": {
+      "actionCancel": "Action annulée.",
+      "invalidStructure": "Structure invalide.",
+      "noSelect": "Aucun élément n'est sélectionné.",
+      "usedName": "Ce nom ne peut pas être utilisé.",
+      "noContent": "Aucun contenu trouvé.",
+      "noErrors": "Aucune erreur trouvée.",
+      "noResults": "Aucun résultat trouvé.",
+      "noAlbums": "Aucun album trouvé.",
+      "noArtists": "Aucun artiste trouvé.",
+      "noGenres": "Aucun genre trouvé.",
+      "noPlaylists": "Aucune playlist trouvée.",
+      "noTracks": "Aucun titre trouvé.",
+      "noHiddenTracks": "Aucun titre masqué trouvé.",
+      "noLyrics": "Aucune parole trouvée."
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "Mise à jour de l'application",
+      "brief": "Une nouvelle mise à jour est disponible !",
+      "extra": {
+        "downloadAPK": "Télécharger le dernier APK",
+        "updateGoogle": "Mettre à jour via le Play Store",
+        "version": "Version",
+        "checkUpdates": "Vérifier les mises à jour",
+        "rcNotification": "Notification de pré-version"
+      }
+    },
+    "appearance": {
+      "title": "Apparence"
+    },
+    "font": {
+      "title": "Polices d'écriture",
+      "extra": {
+        "accent": "Police accentuée",
+        "primary": "Police principale"
+      }
+    },
+    "theme": {
+      "title": "Thème",
+      "extra": {
+        "light": "Clair",
+        "dark": "Sombre",
+        "system": "Système",
+        "atmosphere": "Effet d'ambiance",
+        "opaqueColors": "Couleurs opaques"
+      }
+    },
+    "tabsOrder": {
+      "title": "Ordre des onglets",
+      "brief": "Personnalisez l'ordre et la visibilité des onglets.",
+      "extra": {
+        "setHomeTab": "Ouvrir l’onglet {{- name}} au lancement de l’application.",
+        "showNavbar": "Afficher la barre de navigation"
+      }
+    },
+    "minAlbumLength": {
+      "title": "Durée minimale d'un album"
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "Classique",
+        "vinyl": "Vinyle",
+        "vinylOld": "Vinyle (édition classique)",
+        "none": "Aucun",
+        "immersive": "Immersif",
+        "alternativeInfoLayout": "Autre présentation des informations",
+        "standardVinylSpeed": "Vitesse standard du vinyle"
+      }
+    },
+    "seekbar": {
+      "title": "Barre de recherche",
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": "Forme d'onde",
+        "waveformPurgeCache": "Vider la mémoire cache des formes d'onde",
+        "waveformPurgeCacheBrief": "Libère de l'espace de stockage pour recalculer les formes d'onde des morceaux en cours de lecture.",
+        "waveformPurgeCacheToast": "Cache de formes d'onde effacé."
+      }
+    },
+    "language": {
+      "title": "Langue",
+      "extra": {
+        "contribute": "Contribuer aux traductions",
+        "useLTR": "Utilisez la mise en page LTR. Un redémarrage est nécessaire.",
+        "translators": "Traducteurs"
+      }
+    },
+    "backup": {
+      "title": "Sauvegarde",
+      "description": "Transférez les données sélectionnées depuis cette application vers d'autres appareils à l'aide de plusieurs fichiers JSON.\n\nPour importer plusieurs fichiers, il faut appuyer longuement lors de la sélection des fichiers.",
+      "extra": {
+        "export": "Exporter",
+        "exportSuccess": "L'exportation s'est déroulée avec succès.",
+        "import": "Importer",
+        "importSuccess": "L'importation s'est déroulée avec succès."
+      }
+    },
+    "insights": {
+      "title": "Perspectives",
+      "extra": {
+        "cache": "Cache",
+        "database": "Base de données",
+        "images": "Images",
+        "other": "Autre",
+        "total": "Total",
+        "totalDuration": "Durée Totale"
+      }
+    },
+    "dbOptimization": {
+      "title": "Optimiser la base de données",
+      "brief": "Il y a {{count}} cibles d'optimisation disponibles.",
+      "extra": {
+        "start": "Optimisation en cours...",
+        "success": "Optimisations terminées."
+      }
+    },
+    "recap": {
+      "title": "Récapitulatif",
+      "brief": "Vos morceaux préférés, vos artistes préférés et votre historique d'écoute.",
+      "extra": {
+        "recapTemplate": "{{- name}} $t(feat.recap.title)",
+        "playCount": "{{count}} lus",
+        "mostPlayed": "Plus Écouté {{- name}}",
+        "top": "Top {{- name}}",
+        "timeRange": "Période",
+        "allTime": "De tous les temps",
+        "lastDays": "Il y a {{amount}} jours",
+        "listeningTime": "Durée d'écoute",
+        "totalListeningTime": "Total $t(feat.recap.extra.listeningTime)",
+        "totalPlays": "Nombre total de lectures",
+        "uniqueTracks": "Titres uniques",
+        "uniqueArtists": "Artistes uniques"
+      }
+    },
+    "hiddenTracks": {
+      "title": "Titres masqués",
+      "brief": "Titres non affichés dans l'application."
+    },
+    "saveErrors": {
+      "title": "Erreurs d'enregistrement",
+      "brief": "Voyez pourquoi certains titres n'ont pas été enregistrés."
+    },
+    "playback": {
+      "title": "Lecture",
+      "extra": {
+        "delay": "Délai de lecture",
+        "options": "Options de lecture",
+        "pitch": "Hauteur de lecture",
+        "speed": "Vitesse de lecture",
+        "restoreVolume": "Restaurer le volume de l'application",
+        "volume": "Volume de l'application"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": "Poursuivre la lecture après avoir fermé l'application",
+      "description": "La lecture musicale se poursuit lorsque vous fermez l'application depuis la liste des tâches récentes. Forcez l'arrêt de l'application pour interrompre la lecture."
+    },
+    "repeatOnSkip": {
+      "title": "Garder le mode « Répéter » lors du passage au titre suivant",
+      "brief": "Ne pas basculer en mode « Répéter » depuis « Répéter le titre » lors du saut."
+    },
+    "reshuffleOnLaunch": {
+      "title": "Réorganisation lors du lancement de l'application",
+      "brief": "Réorganise la file d'attente au lancement de l'application si le mode aléatoire est activé."
+    },
+    "restoreLastPosition": {
+      "title": "Restaurer à partir de la dernière position jouée"
+    },
+    "lyrics": {
+      "title": "Paroles",
+      "extra": {
+        "useEmbedded": "Utiliser les paroles intégrées",
+        "providers": "Fournisseurs de paroles",
+        "source": "Source des paroles",
+        "cached": "Paroles mises en cache",
+        "providersInstructions": {
+          "line1": "Pour des raisons juridiques, nous ne fournissons pas automatiquement de sources en ligne pour l'affichage des paroles, car nous ne disposons pas de licence à cet effet. En revanche, nous proposons une liste de fournisseurs que vous pouvez utiliser pour nous indiquer d'où nous pouvons extraire les paroles.",
+          "line2": "Découvrez comment créer un fournisseur de paroles."
+        }
+      }
+    },
+    "scanning": {
+      "title": "Recherche de musique",
+      "extra": {
+        "useMediaStore": "🧪 Utiliser MediaStore Scanner",
+        "useMediaStoreBrief": "Extrêmement rapide, mais peut-être moins précis. Nécessite Android 11 ou une version ultérieure."
+      }
+    },
+    "rescan": {
+      "title": "Relancer l'analyse",
+      "brief": "Recherchez tout nouveau média.",
+      "extra": {
+        "start": "Nouvelle analyse de la bibliothèque...",
+        "success": "La numérisation de la bibliothèque est terminée.",
+        "fail": "Échec de la nouvelle analyse de la bibliothèque."
+      }
+    },
+    "deepRescan": {
+      "title": "Analyse approfondie",
+      "brief": "Ignore les mesures à sauter, ce qui accélère le fonctionnement normal de la fonction de relecture."
+    },
+    "optimizedImageSave": {
+      "title": "Enregistrement optimisé des images",
+      "brief": "Les titres reprennent la même pochette que leur album.",
+      "description": {
+        "line1": "La désactivation de cette fonctionnalité entraînera une augmentation considérable de l'espace de stockage utilisé par l'application et pourra ralentir la numérisation, car les illustrations seront enregistrées localement.",
+        "line2": "Il est nécessaire d'utiliser la fonctionnalité « Analyse approfondie » pour appliquer les modifications."
+      }
+    },
+    "rescanOnLaunch": {
+      "title": "Réanalyser au démarrage",
+      "brief": "Si cette option est désactivée, utilisez la fonction « Relancer l'analyse » pour détecter les nouveaux titres, mis à jour ou supprimés."
+    },
+    "listAllow": {
+      "title": "Liste blanche",
+      "description": "Précisez où se trouvent les titres. Si ce champ est vide, la recherche s'effectuera partout."
+    },
+    "listBlock": {
+      "title": "Liste noire",
+      "description": "A une priorité plus élevée que les entrées figurant dans la liste blanche."
+    },
+    "minTrackDuration": {
+      "title": "Durée minimale d'un morceau",
+      "description": "Durée minimale, en secondes, qu'un morceau doit avoir pour pouvoir être enregistré."
+    },
+    "separators": {
+      "title": "Séparateurs de valeurs multiples",
+      "description": {
+        "line1": "S'applique aux nouveaux titres. Utilisez la fonction « Analyse approfondie » pour mettre à jour les titres existants.",
+        "line2": "Avertissement : cela peut entraîner l'identification erronée de certaines balises comme comportant plusieurs valeurs. Ne s'applique pas aux morceaux que vous avez modifiés manuellement."
+      }
+    },
+    "experimental": {
+      "title": "Fonctionnalités expérimentales"
+    },
+    "audioEffects": {
+      "title": "Effets audio"
+    },
+    "equalizer": {
+      "title": "Égaliseur",
+      "extra": {
+        "Custom": "Personnalisé",
+        "Normal": "Normal",
+        "Classical": "Classique",
+        "Dance": "Dance",
+        "Flat": "Plat",
+        "Folk": "Folk",
+        "Heavy Metal": "Heavy Metal",
+        "Hip Hop": "Hip-Hop",
+        "Jazz": "Jazz",
+        "Pop": "Pop",
+        "Rock": "Rock"
+      }
+    },
+    "replayGain": {
+      "title": "ReplayGain",
+      "extra": {
+        "preAmp": "Préamplificateur ReplayGain",
+        "preAmpDescription": "Règle le volume lorsque la fonction ReplayGain est activée. Cela peut entraîner des pics de volume sur certains morceaux. Les modifications s'appliquent au morceau suivant.",
+        "adjustWithTags": "Ajustement à l'aide de balises",
+        "adjustWithoutTags": "Ajustement sans balise"
+      }
+    },
+    "sleepTimer": {
+      "title": "Minuterie",
+      "description": "Arrêter la lecture audio au bout du nombre de minutes indiqué.",
+      "extra": {
+        "start": "Démarrer",
+        "stopTime": "La lecture s'arrêtera à {{- time}}.",
+        "extend": "Prolongez la minuterie jusqu'à la fin du morceau."
+      }
+    },
+    "code": {
+      "title": "Dépôt GitHub",
+      "brief": "Signaler des problèmes, apporter votre contribution ou proposer de nouvelles fonctionnalités."
+    },
+    "license": {
+      "title": "Licence"
+    },
+    "privacy": {
+      "title": "Politique de confidentialité"
+    },
+    "thirdParty": {
+      "title": "Logiciel tiers",
+      "brief": "Qu'est-ce qui rend cette application possible ?"
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": "Configurer les paramètres",
+        "startScan": "Lancer la recherche de titres",
+        "saveTracks": "Enregistrement des titres",
+        "saveImages": "Enregistrement d'images"
+      }
+    },
+    "playedRecent": {
+      "title": "Écouté récemment",
+      "extra": {
+        "notFound": "Rien n'a été joué au cours des derniers {{amount}} jours."
+      }
+    },
+    "search": {
+      "title": "Rechercher",
+      "extra": {
+        "searchMedia": "Rechercher dans les médias"
+      }
+    },
+    "artwork": {
+      "title": "Illustration",
+      "extra": {
+        "change": "Modifier l'illustration",
+        "remove": "Supprimer l'illustration",
+        "square": "Illustration carrée"
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "Ajouter un répertoire",
+        "select": "Sélectionner un répertoire"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": "Importer une playlist M3U",
+        "m3uExport": "Exporter au format M3U",
+        "absolute": "Absolu",
+        "relative": "Relatif",
+        "insertionOrder": "Insérer des morceaux à la fin de la playlist"
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": "Modifiez l'affichage du morceau dans cette application. Cela ne modifie pas le fichier lui-même.",
+        "line2": "Remarque : vos modifications risquent d'être réinitialisées si ce fichier est modifié."
+      },
+      "extra": {
+        "albumArtists": "Artistes de l'album",
+        "disc": "Disque",
+        "name": "Nom",
+        "trackNumber": "Numéro de piste",
+        "year": "Année",
+        "overrideFields": "Si vous attribuez une valeur aux champs suivants, cela remplacera les valeurs attribuées à toutes les pistes de l'album."
+      }
+    },
+    "modalViewPreference": {
+      "title": "Options d'affichage",
+      "extra": {
+        "layout": "Mise en page",
+        "list": "Liste",
+        "grid": "Grille",
+        "compactGrid": "Grille compacte",
+        "columnSize": "Taille de la colonne",
+        "columnCount": "Nombre de colonnes : {{count}}",
+        "sort": "Ordre de tri",
+        "asc": "Ordre croissant",
+        "duration": "Durée",
+        "added": "Date d'ajout",
+        "modified": "Dernière modification",
+        "trackCount": "Nombre de titres"
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "Débit binaire",
+        "filePath": "Chemin d'accès au fichier",
+        "sampleRate": "Taux d'échantillonnage",
+        "size": "Taille",
+        "trackQuickActions": "Suivi des actions rapides",
+        "addToPlaylist": "Ajouter à une playlist"
+      }
+    },
+    "miniplayer": {
+      "title": "Mini-lecteur",
+      "extra": {
+        "dragToDismiss": "Glisser pour fermer",
+        "swipeControls": "Commandes par glissement"
+      }
+    },
+    "nowPlaying": {
+      "title": "En cours de lecture",
+      "extra": {
+        "artworkPlaybackToggle": "Activer/désactiver l'affichage des illustrations"
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "Ajouter à la file d'attente",
+        "playNext": "Lire la piste suivante",
+        "playLast": "Lire en dernier",
+        "toast": "{{- name}} ajouté à la file d'attente.",
+        "queueAwareNext": "Lecture suivante en fonction de la file d'attente",
+        "queueAwareNextBrief": "Tente d'ajouter un titre après le dernier titre de la liste « Lire la piste suivante »."
+      }
+    }
+  }
+}

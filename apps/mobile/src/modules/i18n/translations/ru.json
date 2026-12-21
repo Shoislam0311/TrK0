@@ -1,0 +1,492 @@
+{
+  "language": "Русский",
+  "term": {
+    "album": "Альбом",
+    "albums": "Альбомы",
+    "artist": "Исполнитель",
+    "artists": "Исполнители",
+    "folder": "Папка",
+    "folders": "Папки",
+    "genre": "Жанр",
+    "genres": "Жанры",
+    "playlist": "Плейлист",
+    "playlists": "Плейлисты",
+    "track": "Трек",
+    "tracks": "Треки",
+    "play": "Воспроизведение",
+    "pause": "Пауза",
+    "prev": "Предыдущее",
+    "next": "Следующее",
+    "shuffle": "Перемешивание",
+    "repeat": "Повтор",
+    "repeatOne": "Повторять одну",
+    "favorite": "Добавить в любимые",
+    "favorites": "Любимые",
+    "unFavorite": "Убрать из любимых",
+    "favoriteTracks": "Любимые Треки",
+    "all": "Всё",
+    "more": "Ещё",
+    "home": "Главная",
+    "settings": "Настройки",
+    "upcoming": "Предстоящее",
+    "playingFrom": "Играет с",
+    "library": null,
+    "instructions": "Инструкция",
+    "disc": "Диск {{count}}",
+    "eps": null,
+    "singles": null,
+    "share": null,
+    "expand": null,
+    "minimize": null
+  },
+  "template": {
+    "entryAdd": "Добавить {{- name}}",
+    "entryAdded": "{{- name}} добавлен",
+    "entryRemove": "Удалить {{- name}}",
+    "entryRemoved": "{{- name}} удалён",
+    "entryManage": "Управлять {{- name}}",
+    "entrySeeMore": "Узнать больше о {{- name}}",
+    "notFound": "{{- name}} не существует",
+    "entryMove": "Переместить {{- name}}",
+    "entryShow": "Показать {{- name}}",
+    "entryShowAll": null,
+    "entryHide": "Скрыть {{- name}}",
+    "entryEnable": "Включить {{- name}}",
+    "entryDisable": "Отключить {{- name}}",
+    "countSelected": "{{count}} Выбрать",
+    "noContentFound": "{{- name}} не найдено"
+  },
+  "plural": {
+    "entry_one": "{{count}} запись",
+    "entry_other": "{{count}} записей",
+    "second_one": "{{count}} секунда",
+    "second_other": "{{count}} секунд",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "Применить изменения",
+    "back": "Назад",
+    "cancel": "Отменить",
+    "confirm": "Подтвердить",
+    "unsaved": "У вас могут быть несохраненные изменения.",
+    "stay": "Остаться",
+    "leave": "Выйти",
+    "close": "Закрыть",
+    "create": "Создать",
+    "delete": "Удалить",
+    "edit": "Редактировать",
+    "clear": "Очистить",
+    "reset": "Сброс",
+    "validation": {
+      "unique": "Уникальный"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "Что-то пошло не так",
+        "brief": "Вы столкнулись с неожиданной ошибкой."
+      },
+      "report": {
+        "title": "Сообщить о проблеме",
+        "brief": "Включить скриншот данного экрана."
+      }
+    },
+    "msg": {
+      "actionCancel": "Отменённое действие.",
+      "invalidStructure": "Неправильная структура.",
+      "noSelect": "Ничего не выбрано.",
+      "usedName": "Это имя не может быть использовано.",
+      "noContent": "Контент не найден.",
+      "noErrors": "Ошибки не найдены.",
+      "noResults": "Результаты не найдены.",
+      "noAlbums": "Альбомы не найдены.",
+      "noArtists": "Артисты не найдены.",
+      "noGenres": "Жанр не найден",
+      "noPlaylists": "Плейлисты не найдены.",
+      "noTracks": "Треки не найдены.",
+      "noHiddenTracks": "Нет скрытых треков.",
+      "noLyrics": "Текст песни не найден."
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "Обновление приложения",
+      "brief": "Новое обновление уже вышло!",
+      "extra": {
+        "downloadAPK": "Скачать последний APK",
+        "updateGoogle": "Обновить через Play Store",
+        "version": "Версия",
+        "checkUpdates": "Проверить обновление",
+        "rcNotification": "Предрелизные уведомления"
+      }
+    },
+    "appearance": {
+      "title": "Внешний вид"
+    },
+    "font": {
+      "title": "Шрифт",
+      "extra": {
+        "accent": "Шрифт",
+        "primary": "Основной шрифт"
+      }
+    },
+    "theme": {
+      "title": "Тема",
+      "extra": {
+        "light": "Светлая",
+        "dark": "Тёмная",
+        "system": "Системная",
+        "atmosphere": null,
+        "opaqueColors": null
+      }
+    },
+    "tabsOrder": {
+      "title": "Порядок вкладок домашней страницы",
+      "brief": "Настроить порядок и видимость вкладок.",
+      "extra": {
+        "setHomeTab": "Откройте вкладку {{- name}} при запуске.",
+        "showNavbar": "Показывать панель навигации"
+      }
+    },
+    "minAlbumLength": {
+      "title": "Минимальная длина альбома"
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "Обычный",
+        "vinyl": "Винил",
+        "vinylOld": "Винил (устаревший)",
+        "none": null,
+        "immersive": null,
+        "alternativeInfoLayout": null,
+        "standardVinylSpeed": null
+      }
+    },
+    "seekbar": {
+      "title": null,
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": "Аудиограммы",
+        "waveformPurgeCache": "Очистить кэш аудиограмм",
+        "waveformPurgeCacheBrief": "Освобождает место для пересчета аудиограмм воспроизведенных треков.",
+        "waveformPurgeCacheToast": "Кэш аудиограмм очищен."
+      }
+    },
+    "language": {
+      "title": "Язык",
+      "extra": {
+        "contribute": "Внести вклад в перевод",
+        "useLTR": "Использовать LTR-интерфейс. Требуется перезапуск.",
+        "translators": "Переводчики"
+      }
+    },
+    "backup": {
+      "title": "Резервная копия",
+      "description": "Передавать данные из этого приложения на другие устройства через файл music_backup.json.",
+      "extra": {
+        "export": "Экспорт",
+        "exportSuccess": "Экспорт выполнен успешно.",
+        "import": "Импорт",
+        "importSuccess": "Импорт выполнен успешно."
+      }
+    },
+    "insights": {
+      "title": "Аналитика",
+      "extra": {
+        "cache": "Кэш",
+        "database": "База данных",
+        "images": "Изображение",
+        "other": "Другое",
+        "total": "Полная",
+        "totalDuration": "Полная длительность"
+      }
+    },
+    "dbOptimization": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "start": null,
+        "success": null
+      }
+    },
+    "recap": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "recapTemplate": null,
+        "playCount": "Прослушиваний: {{count}}",
+        "mostPlayed": "Часто воспроизводимые {{- name}}",
+        "top": null,
+        "timeRange": null,
+        "allTime": null,
+        "lastDays": null,
+        "listeningTime": null,
+        "totalListeningTime": null,
+        "totalPlays": null,
+        "uniqueTracks": null,
+        "uniqueArtists": null
+      }
+    },
+    "hiddenTracks": {
+      "title": "Скрытые треки",
+      "brief": "Неотображаемые треки."
+    },
+    "saveErrors": {
+      "title": "Ошибки сохранения",
+      "brief": "Узнать причину, по которой некоторые треки не были сохранены."
+    },
+    "playback": {
+      "title": "Воспроизведение",
+      "extra": {
+        "delay": "Задержка воспроизведения",
+        "options": "Параметры воспроизведения",
+        "pitch": "Тон воспроизведения",
+        "speed": "Скорость воспроизведения",
+        "restoreVolume": "Восстановить громкость приложения",
+        "volume": "Громкость приложения"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": "Воспроизводить при свёртывании",
+      "description": "Музыка продолжит воспроизводиться, когда приложение закрыто. Полное закрытие остановить воспроизведение."
+    },
+    "repeatOnSkip": {
+      "title": "Не выключать режим повтора при пропуске",
+      "brief": "Не переключаться в режим \"Повтор\" с режима \"Повторять одну\" после пропуска."
+    },
+    "reshuffleOnLaunch": {
+      "title": null,
+      "brief": null
+    },
+    "restoreLastPosition": {
+      "title": "Сохранить на последнем остановившемся моменте"
+    },
+    "lyrics": {
+      "title": "Текст песни",
+      "extra": {
+        "useEmbedded": "Встроенный текст песни",
+        "providers": "Источники текстов песен",
+        "source": null,
+        "cached": null,
+        "providersInstructions": {
+          "line1": "По юридическим причинам мы не предоставляем автоматические онлайн-источники для отображения текстов песен, так как у нас нет на это лицензии. Вместо этого мы поддерживаем провайдеров (источники), которые вы можете указать, чтобы приложение могло загружать тексты песен.",
+          "line2": "Нажмите, чтобы узнать больше о том, как можно создать провайдера."
+        }
+      }
+    },
+    "scanning": {
+      "title": "Сканирование",
+      "extra": {
+        "useMediaStore": "🧪 Использовать сканер MediaStore",
+        "useMediaStoreBrief": "Очень быстро, но точность может быть ниже. Требуется Android 11+."
+      }
+    },
+    "rescan": {
+      "title": "Пересканирование",
+      "brief": "Искать любые новые медиафайлы.",
+      "extra": {
+        "start": "Повторное сканирование...",
+        "success": "Успешное завершение повторного сканирования.",
+        "fail": "Не удалось повторно просканировать."
+      }
+    },
+    "deepRescan": {
+      "title": "Глубокое пересканирование",
+      "brief": "Игнорирует любые средства пропуска, которые ускоряют нормальный процесс сканирования."
+    },
+    "optimizedImageSave": {
+      "title": "Оптимизация сохранения изображения",
+      "brief": "Треки используют обложку своего альбома.",
+      "description": {
+        "line1": "Отключение этой функции значительно увеличит объем занимаемой памяти и может замедлить сканирование, так как обложки сохраняются локально.",
+        "line2": "Для применения изменений требуется запустить глубокое сканирование."
+      }
+    },
+    "rescanOnLaunch": {
+      "title": "Сканировать при запуске",
+      "brief": "Если отключено, используйте функцию повторного сканирования для обнаружения новых, обновленных и удаленных треков."
+    },
+    "listAllow": {
+      "title": "Белый список",
+      "description": "Укажите, где треки могут быть найдены. Если оставить поле пустым, поиск будет выполняться везде."
+    },
+    "listBlock": {
+      "title": "Черный список",
+      "description": "Имеет более высокий приоритет по сравнению с записями в списке разрешенных."
+    },
+    "minTrackDuration": {
+      "title": "Игнорирование коротких аудио",
+      "description": "Длительность аудио в секундах, которую мы не сохраняем."
+    },
+    "separators": {
+      "title": "Разделители нескольких значений",
+      "description": {
+        "line1": "Применяется к новым трекам. Используйте функцию глубокого сканирования, чтобы обновить существующие треки.",
+        "line2": "Предупреждение: это может привести к неверному определению некоторых тегов как содержащих несколько значений. Настройка не применяется к трекам, измененным вручную."
+      }
+    },
+    "experimental": {
+      "title": "Экспериментальные функции"
+    },
+    "audioEffects": {
+      "title": "Аудиоэффекты"
+    },
+    "equalizer": {
+      "title": "Эквалайзер",
+      "extra": {
+        "Custom": "Пользовательское",
+        "Normal": "Обычный",
+        "Classical": "Классика",
+        "Dance": "Танцевальная",
+        "Flat": "Линейный",
+        "Folk": "Фолк",
+        "Heavy Metal": "Хэви-метал",
+        "Hip Hop": "Хип-хоп",
+        "Jazz": "Джаз",
+        "Pop": "Поп",
+        "Rock": "Рок"
+      }
+    },
+    "replayGain": {
+      "title": "Нормализация громкости",
+      "extra": {
+        "preAmp": "Предусилитель ReplayGain",
+        "preAmpDescription": "Регулирует громкость при включённом ReplayGain. Может вызвать перегруз на некоторых треках. Изменения применяются к следующему треку.",
+        "adjustWithTags": "При наличии тегов",
+        "adjustWithoutTags": "При отсутствии тегов"
+      }
+    },
+    "sleepTimer": {
+      "title": "Таймер сна",
+      "description": "Прекратить произведение музыки по истечении указанного количества минут.",
+      "extra": {
+        "start": "Начать",
+        "stopTime": "Музыка перестанет играть в {{- time}}.",
+        "extend": "Продлить таймер до завершения трека"
+      }
+    },
+    "code": {
+      "title": "Репозиторий GitHub",
+      "brief": "Сообщить о проблемах, внести свой вклад или запросить новые функции."
+    },
+    "license": {
+      "title": "Лицензия"
+    },
+    "privacy": {
+      "title": "Политика конфиденциальности"
+    },
+    "thirdParty": {
+      "title": "Программное обеспечение сторонних производителей",
+      "brief": "Что делает это приложение возможным."
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": "Настройки",
+        "startScan": "Начать сканирование треков",
+        "saveTracks": "Сохранённые треки",
+        "saveImages": "Сохранение изображений"
+      }
+    },
+    "playedRecent": {
+      "title": "Недавно сыграно",
+      "extra": {
+        "notFound": "Вы не во что не играли за последние {{amount}} дней."
+      }
+    },
+    "search": {
+      "title": "Поиск",
+      "extra": {
+        "searchMedia": "Поиск медиафайлов"
+      }
+    },
+    "artwork": {
+      "title": null,
+      "extra": {
+        "change": "Изменить обложку",
+        "remove": "Удалить обложку",
+        "square": "Квадратная обложка"
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "Добавить Директорию",
+        "select": "Выбрать Директорию"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": "Импорт M3U-плейлиста",
+        "m3uExport": "Экспорт в M3U",
+        "absolute": "Абсолютный",
+        "relative": "Относительно",
+        "insertionOrder": null
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": "Редактировать способ отображения трека для этого приложения. Это не изменяет сам файл.",
+        "line2": "Внимание! Ваши изменения могут быть сброшены при изменении файла."
+      },
+      "extra": {
+        "albumArtists": "Альбом исполнителя",
+        "disc": "Диск",
+        "name": "Имя",
+        "trackNumber": "Номер трека",
+        "year": "Год",
+        "overrideFields": null
+      }
+    },
+    "modalViewPreference": {
+      "title": "Параметры экрана",
+      "extra": {
+        "layout": "Макет",
+        "list": "Список",
+        "grid": "Сетка",
+        "compactGrid": "Компактная сетка",
+        "columnSize": null,
+        "columnCount": null,
+        "sort": "Порядок сортировки",
+        "asc": "По возрастанию",
+        "duration": "Длительность",
+        "added": null,
+        "modified": "Последнее изменение",
+        "trackCount": "Число треков"
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "Битрейт",
+        "filePath": "Путь к файлу",
+        "sampleRate": "Частота",
+        "size": "Размер",
+        "trackQuickActions": "Быстрые действия с треками",
+        "addToPlaylist": "Добавить в плейлист"
+      }
+    },
+    "miniplayer": {
+      "title": null,
+      "extra": {
+        "dragToDismiss": null,
+        "swipeControls": null
+      }
+    },
+    "nowPlaying": {
+      "title": null,
+      "extra": {
+        "artworkPlaybackToggle": null
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "Добавить в очередь",
+        "playNext": "Воспроизвести следующим",
+        "playLast": "Воспроизвести последним",
+        "toast": "{{- name}} добавлен в очередь.",
+        "queueAwareNext": "Учитывать очередь при воспроизведении следующим",
+        "queueAwareNextBrief": "Добавляет трек после последней песни, добавленной через «Воспроизвести следующим»."
+      }
+    }
+  }
+}

@@ -1,0 +1,492 @@
+{
+  "language": "Indonesia",
+  "term": {
+    "album": "Album",
+    "albums": "Album",
+    "artist": "Artis",
+    "artists": "Artis",
+    "folder": "Folder",
+    "folders": "Folder",
+    "genre": "Genre",
+    "genres": "Genre",
+    "playlist": "Daftar Putar",
+    "playlists": "Daftar Putar",
+    "track": "Trek",
+    "tracks": "Trek",
+    "play": "Putar",
+    "pause": "Jeda",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "shuffle": "Acak",
+    "repeat": "Ulangi",
+    "repeatOne": "Ulangi Sekali",
+    "favorite": "Sukai",
+    "favorites": "Difavoritkan",
+    "unFavorite": "Batal Sukai",
+    "favoriteTracks": "Trek Favorit",
+    "all": "Semua",
+    "more": "Selengkapnya",
+    "home": "Beranda",
+    "settings": "Pengaturan",
+    "upcoming": "Yang akan Datang",
+    "playingFrom": "Memutar Dari",
+    "library": null,
+    "instructions": "Instruksi",
+    "disc": "Disk {{count}}",
+    "eps": "EP",
+    "singles": "Single",
+    "share": "Bagikan",
+    "expand": "Perluas",
+    "minimize": "Minimalkan"
+  },
+  "template": {
+    "entryAdd": "Tambahkan {{- name}}",
+    "entryAdded": "{{- name}} telah ditambahkan",
+    "entryRemove": "{{- name}} Dihapus",
+    "entryRemoved": "{{- name}} Telah Dihapus",
+    "entryManage": "Kelola {{- name}}",
+    "entrySeeMore": "Lihat selengkapnya tentang {{- name}}",
+    "notFound": "{{- name}} tidak ditemukan",
+    "entryMove": "Pindahkan {{- name}}",
+    "entryShow": "Tampilkan {{- name}}",
+    "entryShowAll": "Tampilkan semua {{- name}}",
+    "entryHide": "Sembunyikan {{- name}}",
+    "entryEnable": "Aktifkan {{- name}}",
+    "entryDisable": "Nonaktifkan {{- name}}",
+    "countSelected": "{{count}} Dipilih",
+    "noContentFound": "{{- name}} tidak ditemukan"
+  },
+  "plural": {
+    "entry_one": "{{count}} entri",
+    "entry_other": "{{count}} entri",
+    "second_one": "{{count}} detik",
+    "second_other": "{{count}} detik",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "Terapkan Perubahan",
+    "back": "Kembali",
+    "cancel": "Batal",
+    "confirm": "Konfirmasi",
+    "unsaved": "Anda masih memiliki perubahan yang belum disimpan.",
+    "stay": "Tetap disini",
+    "leave": "Keluar",
+    "close": "Tutup",
+    "create": "Buat",
+    "delete": "Hapus",
+    "edit": "Sunting",
+    "clear": "Hapus",
+    "reset": "Atur ulang",
+    "validation": {
+      "unique": "Unik"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "Terjadi Kesalahan",
+        "brief": "Anda mengalami kesalahan yang tidak terduga."
+      },
+      "report": {
+        "title": "Laporkan Issue",
+        "brief": "Sertakan tangkapan layar ini."
+      }
+    },
+    "msg": {
+      "actionCancel": "Tindakan dibatalkan.",
+      "invalidStructure": "Struktur tidak valid.",
+      "noSelect": "Tidak ada yang dipilih.",
+      "usedName": "Nama ini tidak bisa digunakan.",
+      "noContent": "Tidak ada konten yang ditemukan.",
+      "noErrors": "Tidak ada masalah yang ditemukan.",
+      "noResults": "Tidak ada hasil yang ditemukan.",
+      "noAlbums": "Tidak ada album yang ditemukan.",
+      "noArtists": "Tidak ada artis yang ditemukan.",
+      "noGenres": "Tidak ada genre yang ditemukan.",
+      "noPlaylists": "Tidak ada daftar putar yang ditemukan.",
+      "noTracks": "Tidak ada trek yang ditemukan.",
+      "noHiddenTracks": "Tidak ada trek tersembunyi ditemukan.",
+      "noLyrics": "Lirik tidak ditemukan."
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "Pembaruan Aplikasi",
+      "brief": "Versi terbaru sudah tersedia!",
+      "extra": {
+        "downloadAPK": "Unduh APK saat ini",
+        "updateGoogle": "Perbarui melalui Play Store",
+        "version": "Versi",
+        "checkUpdates": "Periksa Pembaruan",
+        "rcNotification": "Pemberitahuan Pra-Rilis"
+      }
+    },
+    "appearance": {
+      "title": "Tampilan"
+    },
+    "font": {
+      "title": "Fon",
+      "extra": {
+        "accent": "Font Aksen",
+        "primary": "Font Primer"
+      }
+    },
+    "theme": {
+      "title": "Tema",
+      "extra": {
+        "light": "Terang",
+        "dark": "Gelap",
+        "system": "Sistem",
+        "atmosphere": "Efek Atmosfir",
+        "opaqueColors": "Waena Buram"
+      }
+    },
+    "tabsOrder": {
+      "title": "Urutan Tab",
+      "brief": "Kustomisasikan urutan dan visibilitas tab.",
+      "extra": {
+        "setHomeTab": "Buka tab {{- name}} saat aplikasi diluncurkan.",
+        "showNavbar": "Tampilkan Bilah Navigasi"
+      }
+    },
+    "minAlbumLength": {
+      "title": "Panjang Album Minimal"
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "Plain",
+        "vinyl": "Vinyl",
+        "vinylOld": "Vinyl (Lama)",
+        "none": "Tidak Ada",
+        "immersive": "Imersif",
+        "alternativeInfoLayout": "Tata Letak Info Alternative",
+        "standardVinylSpeed": "Kecepatan Vinyl Standar"
+      }
+    },
+    "seekbar": {
+      "title": "Bilah geser",
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": "Waveform",
+        "waveformPurgeCache": "Bersihkan Tembolok Waveform",
+        "waveformPurgeCacheBrief": "Bebaskan ruang penyimpanan untuk merekalkulasi waveform dari pemutaran trek.",
+        "waveformPurgeCacheToast": "Tembolok waveform dibersihkan."
+      }
+    },
+    "language": {
+      "title": "Bahasa",
+      "extra": {
+        "contribute": "Kontribusi Penerjemahan",
+        "useLTR": "Gunakan tata letak LTR. Mulai ulang diperlukan.",
+        "translators": "Penerjemah"
+      }
+    },
+    "backup": {
+      "title": "Cadangkan",
+      "description": "Transfer data dari aplikasi ini antar perangkat melalui berkas `music_backup.json`.",
+      "extra": {
+        "export": "Ekspor",
+        "exportSuccess": "Ekspor berhasil diselesaikan.",
+        "import": "Impor",
+        "importSuccess": "Impor berhasil diselesaikan."
+      }
+    },
+    "insights": {
+      "title": "Insight",
+      "extra": {
+        "cache": "Tembolok",
+        "database": "Database",
+        "images": "Gambar",
+        "other": "Lain-lain",
+        "total": "Total",
+        "totalDuration": "Durasi Total"
+      }
+    },
+    "dbOptimization": {
+      "title": "Optimalkan Database",
+      "brief": "Ada {{count}} target yang dioptimalkan tersedia.",
+      "extra": {
+        "start": "Mengoptimalkan...",
+        "success": "Selesai dioptimalkan."
+      }
+    },
+    "recap": {
+      "title": "Recap",
+      "brief": "Riwayat trek, artis dan pemutaran teratasmu.",
+      "extra": {
+        "recapTemplate": "{{- name}} $t(feat.recap.title)",
+        "playCount": "{{count}} pemutaran",
+        "mostPlayed": "Sering Diputar {{- name}}",
+        "top": "Top {{- name}}",
+        "timeRange": "Waktu Rentang",
+        "allTime": "Sepanjang Waktu",
+        "lastDays": "Terakhir dalam {{amount}} Hari",
+        "listeningTime": "Waktu Mendengarkan",
+        "totalListeningTime": "Total $t(feat.recap.extra.listeningTime)",
+        "totalPlays": "Total Diputar",
+        "uniqueTracks": "Trek Unik",
+        "uniqueArtists": "Artis Unik"
+      }
+    },
+    "hiddenTracks": {
+      "title": "Trek Tersembunyi",
+      "brief": "Trek tidak ditampilkan di aplikasi."
+    },
+    "saveErrors": {
+      "title": "Simpan Galat",
+      "brief": "Lihat mengapa beberapa trek tidak disimpan."
+    },
+    "playback": {
+      "title": "Pemutaran",
+      "extra": {
+        "delay": "Delay Pemutaran",
+        "options": "Opsi Pemutaran",
+        "pitch": "Pitch Pemutaran",
+        "speed": "Kecepatan Pemutaran",
+        "restoreVolume": "Pulihkan Volume Aplikasi",
+        "volume": "Volume Aplikasi"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": "Lanjutkan Pemutaran saat Ditutup",
+      "description": "Biarkan pemutaran musik berlanjutkan ketika kamu menutup aplikasi dari tugas baru-baru ini. Tutup paksa aplikasi saat pemutaran berhenti."
+    },
+    "repeatOnSkip": {
+      "title": "Tetap dalam Mode Mengulang saat Melewati",
+      "brief": "Jangan mengalihkan mode ke \"Ulangi\" dari \"Ulangi Sekali\" saat melewati."
+    },
+    "reshuffleOnLaunch": {
+      "title": "Mengacak saat App Dijalankan",
+      "brief": "Mengacak ulang antrean saat app diluncurkan jika fitur acak diaktifkan."
+    },
+    "restoreLastPosition": {
+      "title": "Pulihkan Dari Posisi Terakhir Diputar"
+    },
+    "lyrics": {
+      "title": "Lirik",
+      "extra": {
+        "useEmbedded": "Gunakan Lirik Tersemat",
+        "providers": "Penyedia Lirik",
+        "source": "Sumber Lirik",
+        "cached": "Lirik Tercache",
+        "providersInstructions": {
+          "line1": "Untuk alasan legal, kami tidak secara otomatis menyediakan sumber daring untuk menampilkan lirik karena kami tidak memiliki lisensi untuk melakukannya. Sebagai gantinya kami mendukung penyedia layanan, yang dapat Anda gunakan untuk menentukan dari mana kami dapat mengambil lirik.",
+          "line2": "Pelajari bagaimana cara membuat layanan lirik."
+        }
+      }
+    },
+    "scanning": {
+      "title": "Memindai",
+      "extra": {
+        "useMediaStore": "🧪 Gunakan Pemindai MediaStore",
+        "useMediaStoreBrief": "Kecepatan ekstrim, tetapi mungkin tidak akurat. Memerlukan Android 11+."
+      }
+    },
+    "rescan": {
+      "title": "Memindai Ulang",
+      "brief": "Cari untuk beberapa media baru.",
+      "extra": {
+        "start": "Memindai ulang pustaka...",
+        "success": "Selesai memindai ulang pustaka.",
+        "fail": "Gagal memindai ulang pustaka."
+      }
+    },
+    "deepRescan": {
+      "title": "Deep Rescan",
+      "brief": "Mengabaikan tindakan apa pun yang mempercepat fitur pemindaian ulang normal."
+    },
+    "optimizedImageSave": {
+      "title": "Optimalkan Penyimpanan Gambar",
+      "brief": "Trek yang dibagikan sama seperti gambar sebagai album mereka.",
+      "description": {
+        "line1": "Menonaktifkan fitur ini akan menyebabkan aplikasi menggunakan lebih banyak penyimpanan dan mungkin pemindaian akan melambat, karena sampul disimpan secara lokal.",
+        "line2": "Memerlukan penggunaan fitur Deep Rescan untuk menerapkan perubahan."
+      }
+    },
+    "rescanOnLaunch": {
+      "title": "Pindai Ulang saat Diluncurkan",
+      "brief": "Jika dinonaktifkan, gunakan fitur Pindai Ulang untuk mendeteksi baru, diperbaru, dan trek dihapus."
+    },
+    "listAllow": {
+      "title": "Diizinkan",
+      "description": "Tentukan dimana trek bisa ditemukan. Jika kosong, akan mencari dimana-mana."
+    },
+    "listBlock": {
+      "title": "Diblokir",
+      "description": "Memiliki prioritas lebih tinggi terhadap entri dalam daftar perizinan."
+    },
+    "minTrackDuration": {
+      "title": "Durasi Trek Minimal",
+      "description": "Durasi minimal dalam detik trek dibutuhkan untuk disimpan."
+    },
+    "separators": {
+      "title": "Pemisah Multi-Value",
+      "description": {
+        "line1": "Menerapkan ke trek baru. Gunakan fitur Deep Rescan untuk memperbarui trek yang sudah ada.",
+        "line2": "Peringatan: Hasil ini mungkin beberapa tag salah teridentifikasi saat memiliki beberapa value. Tidak berlaku untuk trek yang kamu ubah secara manual."
+      }
+    },
+    "experimental": {
+      "title": "Fitur Eksperimental"
+    },
+    "audioEffects": {
+      "title": "Efek Audio"
+    },
+    "equalizer": {
+      "title": "Equalizer",
+      "extra": {
+        "Custom": "Kustom",
+        "Normal": "Normal",
+        "Classical": "Klasik",
+        "Dance": "Dance",
+        "Flat": "Flat",
+        "Folk": "Folk",
+        "Heavy Metal": "Heavy Metal",
+        "Hip Hop": "Hip Hop",
+        "Jazz": "Jazz",
+        "Pop": "Pop",
+        "Rock": "Rock"
+      }
+    },
+    "replayGain": {
+      "title": "ReplayGain",
+      "extra": {
+        "preAmp": "ReplayGain Pre-amp",
+        "preAmpDescription": "Sesuaikan tingkat suara ketika ReplayGain diaktifkan. Dapat menyebabkan puncak pada beberapa trek. Perubahan diterapkan di trek berikutnya.",
+        "adjustWithTags": "Sesuaikan Dengan Tag",
+        "adjustWithoutTags": "Sesuaikan Tidak dengan Tag"
+      }
+    },
+    "sleepTimer": {
+      "title": "Pewaktu Tidur",
+      "description": "Hentikan pemutaran audio setelah pada waktu yang ditentukan.",
+      "extra": {
+        "start": "Mulai",
+        "stopTime": "Audio akan berhenti memutar di {{- time}}.",
+        "extend": "Tambah timer hingga trek berhenti."
+      }
+    },
+    "code": {
+      "title": "Repositori GitHub",
+      "brief": "Lapor issue, kontribusi, atau request fitur baru."
+    },
+    "license": {
+      "title": "Lisensi"
+    },
+    "privacy": {
+      "title": "Kebijakan Privasi"
+    },
+    "thirdParty": {
+      "title": "Perangkat Lunak Pihak Ketiga",
+      "brief": "Apa yang membuat aplikasi ini memungkinkan."
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": "Pengaturan Konfigurasi",
+        "startScan": "Mulai Pemindaian Trek",
+        "saveTracks": "Menyimpan Trek",
+        "saveImages": "Menyimpan Gambar"
+      }
+    },
+    "playedRecent": {
+      "title": "Baru Saja Diputar",
+      "extra": {
+        "notFound": "Tidak ada yang diputar dalam {{amount}} hari terakhir."
+      }
+    },
+    "search": {
+      "title": "Cari",
+      "extra": {
+        "searchMedia": "Cari Media"
+      }
+    },
+    "artwork": {
+      "title": "Sampul",
+      "extra": {
+        "change": "Ubah Karya Seni",
+        "remove": "Hapus Karya Seni",
+        "square": "Sampul Kotak"
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "Tambahkan Direktori",
+        "select": "Pilih Direktori"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": "Impor Daftar Putar M3U",
+        "m3uExport": "Ekspor sebagai M3U",
+        "absolute": "Absolut",
+        "relative": "Relatif",
+        "insertionOrder": null
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": "Sunting bagaimana trek muncul untuk aplikasi ini. Ini tidak mengubah file itu sendiri.",
+        "line2": "Catatan: Perubahan anda mungkin diatur ulang jika file ini diubah."
+      },
+      "extra": {
+        "albumArtists": "Artis Album",
+        "disc": "Disk",
+        "name": "Nama",
+        "trackNumber": "Nomer Trek",
+        "year": "Tahun",
+        "overrideFields": "Mengisi kolom berikut akan menimpa value yang telah ditetapkan pada semua trek di dalam album."
+      }
+    },
+    "modalViewPreference": {
+      "title": "Opsi Layar",
+      "extra": {
+        "layout": "Tata Letak",
+        "list": "Daftar",
+        "grid": "Ubin",
+        "compactGrid": "Ubin Kompak",
+        "columnSize": "Ukuran Kolom",
+        "columnCount": "Hitungan Kolom: {{count}}",
+        "sort": "urutan penyortiran",
+        "asc": "Urutan Naik",
+        "duration": "Durasi",
+        "added": null,
+        "modified": "Terakhir Diubah",
+        "trackCount": "Hitungan Trek"
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "Bitrate",
+        "filePath": "Lokasi Berkas",
+        "sampleRate": "Sample Rate",
+        "size": "Ukuran",
+        "trackQuickActions": "Tindakan Cepat Trek",
+        "addToPlaylist": "Tambahkan ke Daftar Putar"
+      }
+    },
+    "miniplayer": {
+      "title": "Pemutar Mini",
+      "extra": {
+        "dragToDismiss": "Seret untuk Menutup",
+        "swipeControls": "Usap Kontrol"
+      }
+    },
+    "nowPlaying": {
+      "title": "Sedang Diputar",
+      "extra": {
+        "artworkPlaybackToggle": "Tombol Sampul Pemutaran"
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "Tambahkan ke Antrian",
+        "playNext": "Putar Berikutnya",
+        "playLast": "Putar Terakhir",
+        "toast": "{{- name}} ditambahkan ke antrian.",
+        "queueAwareNext": "Putar Berikutnya dengan Mempertimbangkan Antrian",
+        "queueAwareNextBrief": "Upaya untuk menambahkan trek setelah akhir \"Putar Berikutnya\" trek."
+      }
+    }
+  }
+}

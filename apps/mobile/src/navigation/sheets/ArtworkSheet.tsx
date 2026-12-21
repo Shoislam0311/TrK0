@@ -1,0 +1,121 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useWindowDimensions } from "react-native";
+
+import { queries as q } from "~/data/keyStore";
+import { updatePlaylist } from "~/data/playlist/api";
+import { usePlaylist } from "~/data/playlist/queries";
+import { updateTrack } from "~/data/track/api";
+import { useTrack } from "~/data/track/queries";
+import { Resynchronize } from "~/stores/Playback/actions";
+
+import { pickImage } from "~/lib/file-system";
+import { clearAllQueries } from "~/lib/react-query";
+import { wait } from "~/utils/promise";
+import { DetachedSheet } from "~/components/Sheet";
+import { SheetButtonGroup } from "~/components/Sheet/SheetButtonGroup";
+import type { TrueSheetRef } from "~/components/Sheet/useSheetRef";
+import { MediaImage } from "~/modules/media/components/MediaImage";
+import type { MediaType } from "~/stores/Playback/types";
+
+type ArtworkSheetProps = { id: string; ref: TrueSheetRef };
+
+/** Sheet allowing us to change the artwork of a playlist. */
+export function PlaylistArtworkSheet({ id, ref }: ArtworkSheetProps) {
+  const qc = useQueryClient();
+  const { data } = usePlaylist(id);
+  return (
+    <DetachedSheet ref={ref} contentContainerClassName="items-center">
+      <BaseArtworkSheetContent
+        type="playlist"
+        imageSource={data?.artwork ?? null}
+        onUpdateArtwork={(artwork) => updatePlaylist(id, { artwork })}
+        onSuccess={() => {
+          qc.resetQueries({ queryKey: q.playlists._def });
+          qc.invalidateQueries({ queryKey: q.tracks._def });
+          qc.invalidateQueries({ queryKey: q.favorites.lists.queryKey });
+          qc.invalidateQueries({ queryKey: ["search"] });
+        }}
+      />
+    </DetachedSheet>
+  );
+}
+
+/** Sheet allowing us to change the artwork of a track. */
+export function TrackArtworkSheet({ id, ref }: ArtworkSheetProps) {
+  const { data } = useTrack(id);
+  return (
+    <DetachedSheet ref={ref} contentContainerClassName="items-center">
+      <BaseArtworkSheetContent
+        type="track"
+        imageSource={data?.artwork ?? null}
+        onUpdateArtwork={(altArtwork) => updateTrack(id, { altArtwork })}
+        onSuccess={async () => {
+          clearAllQueries();
+          await Resynchronize.onActiveTrack({ type: "track", id });
+        }}
+        disabled={data?.altArtwork === null}
+      />
+    </DetachedSheet>
+  );
+}
+
+/** Reusable sheet for changing the artwork of some media. */
+function BaseArtworkSheetContent(props: {
+  type: MediaType;
+  imageSource: MediaImage.ImageSource;
+  onUpdateArtwork: (artwork: string | null) => Promise<unknown>;
+  onSuccess: () => Promise<void> | void;
+  disabled?: boolean;
+}) {
+  const { height, width } = useWindowDimensions();
+  const [disabled, setDisabled] = useState(false);
+
+  const imageSize = Math.min(
+    384,
+    width - 96 > height - 256 ? height - 256 : width - 96,
+  );
+
+  const onSubmit = async (artwork: Promise<string | undefined> | null) => {
+    setDisabled(true);
+    try {
+      await wait(1);
+      const res = await artwork;
+      if (res !== undefined) {
+        await props.onUpdateArtwork(res);
+        await props.onSuccess();
+      }
+    } catch {}
+    setDisabled(false);
+  };
+
+  return (
+    <>
+      <MediaImage
+        type={props.type}
+        source={props.imageSource}
+        size={imageSize}
+        className="mx-4"
+      />
+      <SheetButtonGroup
+        leftButton={{
+          textKey: "feat.artwork.extra.remove",
+          onPress: () => onSubmit(null),
+          disabled:
+            props.disabled ||
+            disabled ||
+            props.imageSource === null ||
+            Array.isArray(props.imageSource),
+        }}
+        rightButton={{
+          textKey: "feat.artwork.extra.change",
+          onPress: () => onSubmit(pickImage()),
+          disabled,
+        }}
+      />
+    </>
+  );
+}

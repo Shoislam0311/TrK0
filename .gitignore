@@ -1,0 +1,45 @@
+# Dependencies and build output
+node_modules/
+target/
+dist/
+build/
+.expo/
+*.tsbuildinfo
+
+# Rust / mobile build artifacts
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+apps/mobile/android/build/
+apps/mobile/android/local.properties
+apps/mobile/ios/Pods/
+apps/mobile/ios/build/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+DerivedData/
+
+# Local toolchains / SDKs
+.android-sdk/
+.rustup/
+.cargo/
+.gradle/
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+*.tmp

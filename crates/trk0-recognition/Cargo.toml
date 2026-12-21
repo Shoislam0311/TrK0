@@ -1,0 +1,11 @@
+[package]
+name = "trk0-recognition"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "On-device audio fingerprinting & VAD for TrK0 Find (Android; iOS uses ShazamKit)"
+
+[dependencies]

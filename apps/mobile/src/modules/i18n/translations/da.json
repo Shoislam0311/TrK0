@@ -1,0 +1,492 @@
+{
+  "language": "Dansk",
+  "term": {
+    "album": "Album",
+    "albums": "Album",
+    "artist": "Kunstner",
+    "artists": "Kunstnere",
+    "folder": "Mappe",
+    "folders": "Mapper",
+    "genre": "Genre",
+    "genres": "Genrer",
+    "playlist": "Playliste",
+    "playlists": "Playlister",
+    "track": "Sang",
+    "tracks": "Sange",
+    "play": "Afspil",
+    "pause": "Sæt på pause",
+    "prev": "Forrige",
+    "next": "Næste",
+    "shuffle": "Shuffle",
+    "repeat": "Gentag",
+    "repeatOne": "Gentag én",
+    "favorite": "Favorisér",
+    "favorites": "Favoritter",
+    "unFavorite": "Favorisér ikke længere",
+    "favoriteTracks": "Yndlingssange",
+    "all": "Alle",
+    "more": "Mere",
+    "home": "Startside",
+    "settings": "Indstillinger",
+    "upcoming": "Næste sange",
+    "playingFrom": "Afspiller fra",
+    "library": null,
+    "instructions": null,
+    "disc": "Plade {{count}}",
+    "eps": null,
+    "singles": null,
+    "share": null,
+    "expand": null,
+    "minimize": null
+  },
+  "template": {
+    "entryAdd": "Tilføj {{- name}}",
+    "entryAdded": "{{- name}} blev tilføjet",
+    "entryRemove": "Fjern {{- name}}",
+    "entryRemoved": "{{- name}} blev fjernet",
+    "entryManage": "Administrér {{- name}}",
+    "entrySeeMore": "Se mere om {{- name}}",
+    "notFound": "{{- name}} findes ikke",
+    "entryMove": "Flyt {{- name}}",
+    "entryShow": "Vis {{- name}}",
+    "entryShowAll": null,
+    "entryHide": "Gem {{- name}}",
+    "entryEnable": "Aktivér {{- name}}",
+    "entryDisable": "Deaktivér {{- name}}",
+    "countSelected": null,
+    "noContentFound": "{{- name}} blev ikke fundet"
+  },
+  "plural": {
+    "entry_one": "{{count}} indlæg",
+    "entry_other": "{{count}} indlæg",
+    "second_one": "{{count}} sekund",
+    "second_other": "{{count}} sekunder",
+    "track_one": "{{count}} $t(term.track)",
+    "track_other": "{{count}} $t(term.tracks)"
+  },
+  "form": {
+    "apply": "Gem ændringer",
+    "back": "Tilbage",
+    "cancel": "Afbryd",
+    "confirm": "Bekræft",
+    "unsaved": "Du har muligvis ugemte ændringer.",
+    "stay": "Bliv her",
+    "leave": "Luk",
+    "close": null,
+    "create": "Opret",
+    "delete": "Slet",
+    "edit": "Redigér",
+    "clear": "Ryd",
+    "reset": "Nulstil",
+    "validation": {
+      "unique": "Navn er ikke blevet brugt"
+    }
+  },
+  "err": {
+    "flow": {
+      "generic": {
+        "title": "Noget gik galt",
+        "brief": "Du stødte på en uventet fejl."
+      },
+      "report": {
+        "title": "Anmeld et problem",
+        "brief": "Inkludér et skærmbillede."
+      }
+    },
+    "msg": {
+      "actionCancel": "Aktionen blev afbrudt.",
+      "invalidStructure": "Ugyldig struktur.",
+      "noSelect": "Intet valgt.",
+      "usedName": "Dette navn kan ikke bruges.",
+      "noContent": "Intet indhold fundet.",
+      "noErrors": "Ingen fejl fundet.",
+      "noResults": "Ingen resultater fundet.",
+      "noAlbums": "Intet album fundet.",
+      "noArtists": "Ingen kunstnere fundet.",
+      "noGenres": "Ingen genrer fundet.",
+      "noPlaylists": "Ingen playlister fundet.",
+      "noTracks": "Ingen sange fundet.",
+      "noHiddenTracks": "Ingen skjulte sange fundet.",
+      "noLyrics": "Ingen sangtekster fundet."
+    }
+  },
+  "feat": {
+    "appUpdate": {
+      "title": "Opdatér app",
+      "brief": "En ny opdatering er tilgængelig!",
+      "extra": {
+        "downloadAPK": "Download den nyeste APK",
+        "updateGoogle": "Opdatér via Play Store",
+        "version": "App-Version",
+        "checkUpdates": "Tjek for opdateringer",
+        "rcNotification": "Notifikation, når en ny forudversion udgives"
+      }
+    },
+    "appearance": {
+      "title": "Udseende"
+    },
+    "font": {
+      "title": null,
+      "extra": {
+        "accent": "Ekstra skrifttype",
+        "primary": "Primær skrifttype"
+      }
+    },
+    "theme": {
+      "title": "Farveskema",
+      "extra": {
+        "light": "Lys",
+        "dark": "Mørk",
+        "system": "System-standard",
+        "atmosphere": null,
+        "opaqueColors": null
+      }
+    },
+    "tabsOrder": {
+      "title": "Rækkefølge af faner",
+      "brief": "Tilpas rækkefølgen og synligheden af fanerne.",
+      "extra": {
+        "setHomeTab": "Åbn {{- name}}-fanen, når appen åbnes.",
+        "showNavbar": null
+      }
+    },
+    "minAlbumLength": {
+      "title": "Mindst mulige albumlængde"
+    },
+    "nowPlayingDesign": {
+      "extra": {
+        "plain": "Kun cover",
+        "vinyl": "Kun vinyl",
+        "vinylOld": "Vinyl og cover",
+        "none": null,
+        "immersive": null,
+        "alternativeInfoLayout": null,
+        "standardVinylSpeed": null
+      }
+    },
+    "seekbar": {
+      "title": null,
+      "extra": {
+        "normal": "$t(feat.equalizer.extra.Normal)",
+        "waveform": "Bølgeform",
+        "waveformPurgeCache": "Slet cachelagrede bølgeformer",
+        "waveformPurgeCacheBrief": "Frigør lagerplads for at genberegne bølgeformer af afspillede sange.",
+        "waveformPurgeCacheToast": "Bølgeform-cache ryddet."
+      }
+    },
+    "language": {
+      "title": "Sprog",
+      "extra": {
+        "contribute": "Bidrag oversættelser",
+        "useLTR": "Brug LTR-layout. Genstart påkrævet.",
+        "translators": "Oversættere"
+      }
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Overfør data fra denne app til andre enheder via en \"music_backup.json\" fil.",
+      "extra": {
+        "export": "Eksportér",
+        "exportSuccess": "Eksport gennemført.",
+        "import": "Importér",
+        "importSuccess": "Import gennemført."
+      }
+    },
+    "insights": {
+      "title": "Indsigter",
+      "extra": {
+        "cache": "Cache",
+        "database": "Database",
+        "images": "Billeder",
+        "other": "Andet",
+        "total": "I alt",
+        "totalDuration": "Varighed i alt"
+      }
+    },
+    "dbOptimization": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "start": null,
+        "success": null
+      }
+    },
+    "recap": {
+      "title": null,
+      "brief": null,
+      "extra": {
+        "recapTemplate": null,
+        "playCount": "Afspillet {{count}} gange",
+        "mostPlayed": "Hyppigst afspillede {{- name}}",
+        "top": null,
+        "timeRange": null,
+        "allTime": null,
+        "lastDays": null,
+        "listeningTime": null,
+        "totalListeningTime": null,
+        "totalPlays": null,
+        "uniqueTracks": null,
+        "uniqueArtists": null
+      }
+    },
+    "hiddenTracks": {
+      "title": "Skjulte sange",
+      "brief": "Sange, der ikke bliver vist i appen."
+    },
+    "saveErrors": {
+      "title": "Fejl under gemning",
+      "brief": "Se grunden til eventuelle fejl."
+    },
+    "playback": {
+      "title": "Afspilning",
+      "extra": {
+        "delay": "Pause mellem sange",
+        "options": "Ekstra optioner til afspilning",
+        "pitch": null,
+        "speed": "Afspilningshastighed",
+        "restoreVolume": null,
+        "volume": "Appens lydstyrke"
+      }
+    },
+    "continuePlaybackOnDismiss": {
+      "title": "Fortsæt afspilning",
+      "description": "Lad musikken fortsætte, når du fjerner appen fra seneste opgaver. Gennemtving standsning af appen for at stoppe afspilningen."
+    },
+    "repeatOnSkip": {
+      "title": "Behold gentagelsesindstilling ved næste sang",
+      "brief": "Ændr ikke gentagelsesindstillingen fra \"Gentag én\" til \"Gentag\", når der skiftes til næste sang."
+    },
+    "reshuffleOnLaunch": {
+      "title": null,
+      "brief": null
+    },
+    "restoreLastPosition": {
+      "title": "Fortsæt samme sted, når du åbner appen igen"
+    },
+    "lyrics": {
+      "title": "Sangtekster",
+      "extra": {
+        "useEmbedded": null,
+        "providers": null,
+        "source": null,
+        "cached": null,
+        "providersInstructions": {
+          "line1": null,
+          "line2": null
+        }
+      }
+    },
+    "scanning": {
+      "title": "Scanning",
+      "extra": {
+        "useMediaStore": null,
+        "useMediaStoreBrief": null
+      }
+    },
+    "rescan": {
+      "title": "Scan igen",
+      "brief": "Gennemse din enhed for nye musikfiler.",
+      "extra": {
+        "start": "Scanner enhed...",
+        "success": "Færdig med scanning af enhed.",
+        "fail": "Kunne ikke scanne enhed."
+      }
+    },
+    "deepRescan": {
+      "title": "Grundig scanning",
+      "brief": "Scanner alle filer på enheden. Kan tage længere tid end den normale scanning."
+    },
+    "optimizedImageSave": {
+      "title": null,
+      "brief": null,
+      "description": {
+        "line1": null,
+        "line2": null
+      }
+    },
+    "rescanOnLaunch": {
+      "title": "Scan efter sange hver gang, du åbner appen",
+      "brief": "Hvis deaktiveret, skal du bruge funktionen \"Scan igen\" for at appen opdager nye, opdaterede og slettede sange."
+    },
+    "listAllow": {
+      "title": "Tilladelsesliste",
+      "description": "Angiv, hvor sange kan findes."
+    },
+    "listBlock": {
+      "title": "Blokeringsliste",
+      "description": "Blokeringslisten har højere prioritet end Tilladelseslisten."
+    },
+    "minTrackDuration": {
+      "title": "Ignorér korte lydfiler",
+      "description": "Varighed i sekunder af lydfiler, der ikke skal gemmes."
+    },
+    "separators": {
+      "title": "Multi-value-separatorer",
+      "description": {
+        "line1": "Gælder kun for nye sange. Brug funktionen \"Grundig scanning\" til at opdatere eksisterende spor.",
+        "line2": "Advarsel: Dette kan resultere i, at nogle tags fejlagtigt identificeres som at have flere værdier. Gælder ikke for sange, du manuelt har ændret."
+      }
+    },
+    "experimental": {
+      "title": "Eksperimentelle Funktioner"
+    },
+    "audioEffects": {
+      "title": null
+    },
+    "equalizer": {
+      "title": "Equalizer",
+      "extra": {
+        "Custom": "Tilpasset",
+        "Normal": "Normal",
+        "Classical": "Klassisk",
+        "Dance": "Dance",
+        "Flat": "Flad",
+        "Folk": "Folk",
+        "Heavy Metal": "Heavy Metal",
+        "Hip Hop": "Hip Hop",
+        "Jazz": "Jazz",
+        "Pop": "Pop",
+        "Rock": "Rock"
+      }
+    },
+    "replayGain": {
+      "title": null,
+      "extra": {
+        "preAmp": null,
+        "preAmpDescription": null,
+        "adjustWithTags": null,
+        "adjustWithoutTags": null
+      }
+    },
+    "sleepTimer": {
+      "title": "Sleep timer",
+      "description": "Stopper med at afspille sange efter det angivne antal minutter.",
+      "extra": {
+        "start": "Start",
+        "stopTime": "Afspilning vil stoppe klokken {{- time}}.",
+        "extend": "Udvid timer, indtil igangværende sang er afsluttet."
+      }
+    },
+    "code": {
+      "title": "GitHub Repository",
+      "brief": "Anmeld problemer, bidrag kode eller anmod om nye funktioner."
+    },
+    "license": {
+      "title": "Licens"
+    },
+    "privacy": {
+      "title": "Politik om beskyttelse af personlige oplysninger"
+    },
+    "thirdParty": {
+      "title": "Tredjepartssoftware",
+      "brief": "Hvad der gør denne app muligt."
+    },
+    "onboarding": {
+      "extra": {
+        "configureSettings": "Konfigurér indstillinger",
+        "startScan": "Start scan",
+        "saveTracks": "Gemmer sange",
+        "saveImages": "Gemmer billeder"
+      }
+    },
+    "playedRecent": {
+      "title": "Nyligt afspillet",
+      "extra": {
+        "notFound": "Intet blev spillet i de seneste {{amount}} dage."
+      }
+    },
+    "search": {
+      "title": "Søg",
+      "extra": {
+        "searchMedia": "Søg i medier"
+      }
+    },
+    "artwork": {
+      "title": null,
+      "extra": {
+        "change": "Skift billede",
+        "remove": "Fjern billede",
+        "square": "Kvadratisk albumcover"
+      }
+    },
+    "directory": {
+      "extra": {
+        "add": "Tilføj mappe",
+        "select": "Vælg mappe"
+      }
+    },
+    "playlist": {
+      "extra": {
+        "m3uImport": "Importér M3U-playliste",
+        "m3uExport": "Eksportér som M3U-fil",
+        "absolute": "Absolut",
+        "relative": "Relativ",
+        "insertionOrder": null
+      }
+    },
+    "trackMetadata": {
+      "description": {
+        "line1": "Redigér hvordan sangen vises i denne app. Dette ændrer ikke selve filen.",
+        "line2": "Bemærk: Dine ændringer vil måske blive nulstillet, hvis filen ændres."
+      },
+      "extra": {
+        "albumArtists": "Albumkunstnere",
+        "disc": "Plade",
+        "name": "Navn",
+        "trackNumber": "Sangnummer",
+        "year": "Udgivelsesår",
+        "overrideFields": null
+      }
+    },
+    "modalViewPreference": {
+      "title": "Skærmindstillinger",
+      "extra": {
+        "layout": "Layout",
+        "list": "Liste",
+        "grid": "Gitter",
+        "compactGrid": "Kompakt gitter",
+        "columnSize": null,
+        "columnCount": null,
+        "sort": "Sortering",
+        "asc": "Stigende rækkefølge",
+        "duration": "Varighed",
+        "added": null,
+        "modified": "Senest gemt/ændret",
+        "trackCount": "Antal sange"
+      }
+    },
+    "modalTrack": {
+      "extra": {
+        "bitrate": "Bitrate",
+        "filePath": "Filens sti",
+        "sampleRate": "Samplingfrekvens",
+        "size": "Størrelse",
+        "trackQuickActions": null,
+        "addToPlaylist": "Tilføj til playliste"
+      }
+    },
+    "miniplayer": {
+      "title": null,
+      "extra": {
+        "dragToDismiss": null,
+        "swipeControls": null
+      }
+    },
+    "nowPlaying": {
+      "title": null,
+      "extra": {
+        "artworkPlaybackToggle": null
+      }
+    },
+    "queue": {
+      "extra": {
+        "add": "Tilføj til kø",
+        "playNext": "Afspil som næste",
+        "playLast": "Afspil sidst",
+        "toast": "{{- name}} tilføjet til kø.",
+        "queueAwareNext": "Kø-bevidst \"Afspil som næste\"",
+        "queueAwareNextBrief": "Forsøger at tilføje sang efter den sidste \"Afspil som næste\"-sang i køen."
+      }
+    }
+  }
+}

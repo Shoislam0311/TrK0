@@ -1,0 +1,13 @@
+[package]
+name = "trk0-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Shared Rust engine for TrK0 (innerTube, search, library, downloads, stats, Link)"
+
+[dependencies]
+trk0-sources.workspace = true
+trk0-crypto.workspace = true
