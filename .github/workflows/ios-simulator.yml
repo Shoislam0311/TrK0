@@ -1,14 +1,9 @@
 name: iOS Simulator build (skeleton)
 
 on:
+  # iOS is deferred for now; run manually when resuming iOS work so Android
+  # pushes don't spend macOS runner minutes.
   workflow_dispatch:
-  push:
-    paths:
-      - "apps/mobile/**"
-      - "crates/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/ios-simulator.yml"
 
 jobs:
   ios-simulator:
