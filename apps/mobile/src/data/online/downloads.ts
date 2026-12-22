@@ -44,7 +44,12 @@ export async function downloadOnlineTrack(trackId: string) {
 
   await db
     .update(tracks)
-    .set({ downloadPath: `file://${info.path}` })
+    .set({
+      downloadPath: `file://${info.path}`,
+      size: info.bytes,
+      format: stream.mimeType.split(";")[0]?.trim().toLowerCase() || null,
+      bitrate: stream.bitrateKbps ? stream.bitrateKbps * 1000 : null,
+    })
     .where(eq(tracks.id, trackId));
 
   return { trackId, path: info.path, bytes: info.bytes };
@@ -55,6 +60,7 @@ export function getDownloadedTracks() {
   return db.query.tracks.findMany({
     where: (fields, { and, eq, isNotNull }) =>
       and(eq(fields.source, "youtube"), isNotNull(fields.downloadPath)),
+    orderBy: (fields, { asc }) => asc(fields.name),
     columns: {
       id: true,
       externalId: true,
@@ -65,6 +71,8 @@ export function getDownloadedTracks() {
       duration: true,
       downloadPath: true,
       size: true,
+      format: true,
+      bitrate: true,
     },
   });
 }

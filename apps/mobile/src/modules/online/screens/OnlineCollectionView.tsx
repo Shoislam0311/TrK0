@@ -14,6 +14,7 @@ import {
   CurrentListSkeleton,
 } from "~/navigation/layouts/CurrentListLayout";
 import { useBottomActionsOffset } from "~/navigation/components/BottomActions/useBottomActions";
+import { ContentPlaceholder } from "~/navigation/components/Placeholder";
 
 import { FilledIconButton } from "~/components/Form/Button/Icon";
 import { PlayMediaListButton } from "~/modules/media/components/MediaListControls";
@@ -56,6 +57,9 @@ export default function OnlineCollection({
     isPending,
     trackSource,
     contentWidthDeduction: 0,
+    badges: data
+      ? Object.fromEntries(data.trackIds.map((id) => [id, "YouTube Music"]))
+      : undefined,
   });
 
   const downloadCollection = async () => {
@@ -78,8 +82,16 @@ export default function OnlineCollection({
     }
   };
 
-  if (isPending || error || !collection) {
-    return <CurrentListSkeleton pending={isPending} />;
+  if (error) {
+    return (
+      <View className="grow justify-center">
+        <ContentPlaceholder errMsg={t("err.msg.noOnline")} />
+      </View>
+    );
+  }
+
+  if (isPending || !collection) {
+    return <CurrentListSkeleton pending />;
   }
 
   return (

@@ -177,6 +177,15 @@ export function registerEvents() {
       if (!erroredTrackObj) {
         const currentTrack = playbackStore.getState().activeTrack;
         if (currentTrack?.source === "youtube") {
+          // Retry once with a freshly resolved URL; cached stream URLs expire.
+          const retryKey = `retry:${currentTrack.id}`;
+          if (!erroredTrackUris.has(retryKey)) {
+            erroredTrackUris.add(retryKey);
+            try {
+              AudioBrowser.load(await applyReplayGainToTrack(currentTrack));
+              return;
+            } catch {}
+          }
           toast.error(
             `Something went wrong when playing: ${currentTrack.name}.\n[${e.code}] ${e.message}`,
           );

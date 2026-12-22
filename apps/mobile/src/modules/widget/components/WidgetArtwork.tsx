@@ -34,7 +34,7 @@ export function WidgetArtwork({
   }
   return (
     <ImageWidget
-      // @ts-expect-error - We pass down a `file://` URI.
+      // @ts-expect-error - We pass a `file://` URI or a remote artwork URL.
       image={imgUri}
       imageHeight={imageSize}
       imageWidth={imageSize}

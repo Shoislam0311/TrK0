@@ -7,6 +7,7 @@ import type { Track as AddTrack } from "react-native-audio-browser";
 
 import type { Track } from "~/data/track/types";
 import { getArtistsString } from "~/data/artist/utils";
+import { recordStreamQuality } from "~/data/online/api";
 import { playbackStore } from "~/stores/Playback/store";
 
 import { getImageUri, PlaceholderImageFile } from "~/lib/file-system";
@@ -28,6 +29,14 @@ async function resolveTrackUri(track: Track) {
   }
   if (!track.externalId) throw new Error("Online track has no provider id.");
   const stream = await resolveStream(track.externalId);
+  // Cache codec/bitrate metadata for quality badges once resolved.
+  if (!track.format || !track.bitrate) {
+    void recordStreamQuality(
+      track.id,
+      stream.mimeType,
+      stream.bitrateKbps,
+    ).catch(() => {});
+  }
   return stream.url;
 }
 

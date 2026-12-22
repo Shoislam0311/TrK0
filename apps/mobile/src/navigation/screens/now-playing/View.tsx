@@ -28,6 +28,7 @@ import { useSheetRef } from "~/components/Sheet/useSheetRef";
 import { StyledText } from "~/components/Typography/StyledText";
 import { AtmosphereBackground } from "~/modules/customization/atmosphere/AtmosphereBackground";
 import { ArtistsLink } from "~/modules/media/components/ArtistsLink";
+import { TrackBadges } from "~/modules/media/components/TrackBadges";
 import {
   NextButton,
   PlayToggleButton,
@@ -138,6 +139,7 @@ function Metadata({ track }: { track: Track }) {
             )}
           </Marquee>
         ) : null}
+        <TrackBadges track={track} className="pt-0.5" />
       </View>
       <View className="flex-row items-center gap-1">
         {!alternativeLayout ? <FavoriteButton id={track.id} size="lg" /> : null}

@@ -3,6 +3,7 @@
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import {
   useTrackFavoriteStatus,
@@ -26,6 +27,7 @@ import { Pressable } from "~/components/Base/Pressable";
 import type { ButtonSize } from "~/components/Form/Button/Icon";
 import { IconButton } from "~/components/Form/Button/Icon";
 import { SearchResult } from "~/modules/search/components/SearchResult";
+import { StyledText } from "~/components/Typography/StyledText";
 import { ContentPlaceholder } from "~/navigation/components/Placeholder";
 import type { PlayFromSource } from "~/stores/Playback/types";
 import { arePlaybackSourceEqual } from "~/stores/Playback/utils";
@@ -43,6 +45,7 @@ export function Track({
   trackSource,
   showIndicator,
   Leading,
+  badge,
   ...props
 }: TrackProps) {
   const isMultiSelectEnabled = useTrackMultiSelectStore((s) => s.enabled);
@@ -73,17 +76,28 @@ export function Track({
   );
 
   return (
-    <SearchResult
-      type="track"
-      Leading={overriddenLeadingElement}
-      poppyLabel={showIndicator}
-      {...(isMultiSelectEnabled ? multiSelectActions : normalActions)}
-      {...props}
-      className={cn(props.className, {
-        "bg-surfaceContainerLowest": isSelected,
-        "pr-4": isMultiSelectEnabled,
-      })}
-    />
+    <View className="w-full">
+      <SearchResult
+        type="track"
+        Leading={overriddenLeadingElement}
+        poppyLabel={showIndicator}
+        {...(isMultiSelectEnabled ? multiSelectActions : normalActions)}
+        {...props}
+        className={cn(props.className, {
+          "bg-surfaceContainerLowest": isSelected,
+          "pr-4": isMultiSelectEnabled,
+        })}
+      />
+      {badge ? (
+        <StyledText
+          dim
+          numberOfLines={1}
+          className="-mt-1.5 pl-14 text-xxs"
+        >
+          {badge}
+        </StyledText>
+      ) : null}
+    </View>
   );
 }
 //#endregion
@@ -166,6 +180,8 @@ export function useTrackListPreset<TData extends TrackContent>(args: {
    * Defaults to `TABLET_SIDEBAR_WIDTH_RATIO`.
    */
   contentWidthDeduction?: number;
+  /** Optional map of track id → quality badge line. */
+  badges?: Record<string, string>;
 }) {
   const { count } = useListLayoutConfig({
     //? Defaults to the width of the "artwork + metadata" section on the
@@ -182,7 +198,12 @@ export function useTrackListPreset<TData extends TrackContent>(args: {
       data,
       keyExtractor: ({ id }) => id,
       renderItem: ({ item }) => (
-        <Track {...item} trackSource={args.trackSource} className="mx-1 mb-2" />
+        <Track
+          {...item}
+          trackSource={args.trackSource}
+          badge={args.badges?.[item.id]}
+          className="mx-1 mb-2"
+        />
       ),
       ListEmptyComponent: (
         <ContentPlaceholder

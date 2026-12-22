@@ -50,6 +50,22 @@ export function loadOnlineHome(
 export function loadOnlineCollection(browseId: string, limit = 100) {
   return browseCollection(browseId, limit);
 }
+
+/** Remember resolved stream quality on the track so UI can show badges. */
+export async function recordStreamQuality(
+  trackId: string,
+  mimeType: string,
+  bitrateKbps: number | null,
+) {
+  const format = mimeType.split(";")[0]?.trim().toLowerCase() || null;
+  await db
+    .update(tracks)
+    .set({
+      format,
+      bitrate: bitrateKbps ? bitrateKbps * 1000 : null,
+    })
+    .where(eq(tracks.id, trackId));
+}
 //#endregion
 
 //#region Track Persistence

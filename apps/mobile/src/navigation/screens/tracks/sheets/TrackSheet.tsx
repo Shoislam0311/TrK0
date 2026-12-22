@@ -168,6 +168,9 @@ function TrackMetadata({ data }: { data: Track }) {
           <StyledText className="text-xxs/tight">{data.uri}</StyledText>
         </Marquee>
         <View className="flex-row gap-2">
+          {data.source === "youtube" ? (
+            <Badge icon="home">{data.downloadPath ? "Downloaded" : "Stream"}</Badge>
+          ) : null}
           {data.format ? <Badge>{data.format.toUpperCase()}</Badge> : null}
           <Badge icon="schedule">{Seconds.toReadableTime(data.duration)}</Badge>
         </View>

@@ -17,5 +17,7 @@ export type TrackProps = Prettify<
     Leading?: React.JSX.Element;
     /** Note: Maps to `wrapperClassName` on `<SearchResult />`. */
     className?: string;
+    /** Optional quality/source badge line under the title. */
+    badge?: string;
   }
 >;
