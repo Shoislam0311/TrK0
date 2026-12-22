@@ -229,6 +229,25 @@ impl InnerTubeClient {
         Ok(response)
     }
 
+    /// Calls `/next` for the autoplay radio queue seeded by `video_id`.
+    pub fn next(&self, video_id: &str) -> CoreResult<Value> {
+        validate_video_id(video_id)?;
+        let session = self.session();
+        let fields = serde_json::json!({
+            "videoId": video_id,
+            "playlistId": format!("RDAMVM{video_id}"),
+            "isAudioOnly": true,
+            "enablePersistentPlaylistPanel": true,
+        });
+        let fields = fields
+            .as_object()
+            .cloned()
+            .ok_or_else(|| CoreError::Parse("next payload is not an object".into()))?;
+        let response = self.post_web("next", fields, &session)?;
+        self.remember_visitor_data(&response);
+        Ok(response)
+    }
+
     /// Resolves the best direct audio stream for a video id by trying the
     /// anonymous player clients that currently return playable URLs.
     pub fn resolve_stream(&self, video_id: &str) -> CoreResult<StreamInfo> {

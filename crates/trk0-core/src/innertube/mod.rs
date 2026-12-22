@@ -4,4 +4,6 @@ pub mod client;
 pub mod parse;
 
 pub use client::{validate_video_id, InnerTubeClient};
-pub use parse::{parse_browse, parse_home, parse_search, parse_stream, SearchFilter};
+pub use parse::{
+    parse_browse, parse_home, parse_related_tracks, parse_search, parse_stream, SearchFilter,
+};

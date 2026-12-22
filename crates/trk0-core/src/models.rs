@@ -103,6 +103,17 @@ pub struct StreamInfo {
     pub source: String,
 }
 
+/// Health snapshot for one built-in audio source provider.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceHealth {
+    pub name: String,
+    /// `320kbps` for JioSaavn, `lossless` for lossless providers.
+    pub kind: String,
+    pub available: bool,
+    pub failures: i64,
+    pub last_error: Option<String>,
+}
+
 /// Result of downloading a track to local storage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DownloadInfo {

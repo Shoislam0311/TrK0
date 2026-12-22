@@ -10,7 +10,7 @@ use trk0_core::{
     self as core, Album as CoreAlbum, Artist as CoreArtist, CoreError,
     DownloadInfo as CoreDownloadInfo, HomeFeed as CoreHomeFeed, HomeItem as CoreHomeItem,
     HomeSection as CoreHomeSection, OnlineCollection as CoreOnlineCollection,
-    Playlist as CorePlaylist, SearchResults as CoreSearchResults,
+    Playlist as CorePlaylist, SearchResults as CoreSearchResults, SourceHealth as CoreSourceHealth,
     StreamInfo as CoreStreamInfo, Track as CoreTrack,
 };
 
@@ -316,6 +316,29 @@ impl From<CoreDownloadInfo> for DownloadInfo {
     }
 }
 
+/// Health snapshot for one built-in audio source provider.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SourceHealth {
+    pub name: String,
+    /// `320kbps` for JioSaavn, `lossless` for lossless providers.
+    pub kind: String,
+    pub available: bool,
+    pub failures: i64,
+    pub last_error: Option<String>,
+}
+
+impl From<CoreSourceHealth> for SourceHealth {
+    fn from(health: CoreSourceHealth) -> Self {
+        Self {
+            name: health.name,
+            kind: health.kind,
+            available: health.available,
+            failures: health.failures,
+            last_error: health.last_error,
+        }
+    }
+}
+
 /// Stateful TrK0 engine exposed to Kotlin/Swift.
 #[derive(uniffi::Object)]
 pub struct Engine {
@@ -369,6 +392,46 @@ impl Engine {
     pub fn resolve_stream(&self, track_id: String) -> Result<StreamInfo, EngineError> {
         let stream = self.inner.resolve_stream(&track_id)?;
         Ok(StreamInfo::from(stream))
+    }
+
+    /// Resolves the best stream: lossless, then JioSaavn 320, then InnerTube.
+    pub fn resolve_best_stream(
+        &self,
+        track_id: String,
+        title: String,
+        artist: String,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+    ) -> Result<StreamInfo, EngineError> {
+        let stream = self.inner.resolve_best_stream(
+            &track_id,
+            &title,
+            &artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+        )?;
+        Ok(StreamInfo::from(stream))
+    }
+
+    /// Built-in source health (JioSaavn plus every lossless provider).
+    pub fn source_health(&self) -> Vec<SourceHealth> {
+        self.inner
+            .source_health()
+            .into_iter()
+            .map(SourceHealth::from)
+            .collect()
+    }
+
+    /// Related tracks (autoplay radio) for a track id.
+    pub fn related_tracks(
+        &self,
+        video_id: String,
+        limit: Option<u32>,
+    ) -> Result<Vec<Track>, EngineError> {
+        let tracks = self.inner.related_tracks(&video_id, limit)?;
+        Ok(tracks.into_iter().map(Track::from).collect())
     }
 
     pub fn download_track(&self, track_id: String, dest_path: String) -> Result<DownloadInfo, EngineError> {

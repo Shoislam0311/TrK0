@@ -3,21 +3,37 @@
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+use trk0_sources::lossless::{LosslessQuality, LosslessResolver, ProviderHealth};
+use trk0_sources::relay::RelayServer;
+use trk0_sources::saavn::SaavnClient;
+use trk0_sources::SourceError;
 
 use crate::cache::Cache;
 use crate::error::{CoreError, CoreResult};
 use crate::innertube::{
-    parse_browse, parse_home, parse_search, validate_video_id, InnerTubeClient, SearchFilter,
+    parse_browse, parse_home, parse_related_tracks, parse_search, validate_video_id, InnerTubeClient,
+    SearchFilter,
 };
-use crate::models::{DownloadInfo, HomeFeed, OnlineCollection, SearchResults, StreamInfo};
+use crate::models::{
+    DownloadInfo, HomeFeed, OnlineCollection, SearchResults, SourceHealth, StreamInfo, Track,
+};
 
 const SEARCH_TTL_SECS: i64 = 10 * 60;
 const HOME_TTL_SECS: i64 = 15 * 60;
 const DEFAULT_STREAM_TTL_SECS: i64 = 60 * 60;
+/// Resolved direct-source streams are short-lived compared to YouTube URLs.
+const SOURCE_STREAM_TTL_SECS: i64 = 240;
+const RELATED_TTL_SECS: i64 = 10 * 60;
 const MAX_SEARCH_LIMIT: usize = 100;
 const MAX_HOME_SECTIONS: usize = 40;
 const MAX_HOME_ITEMS: usize = 30;
+const MAX_RELATED_LIMIT: u32 = 50;
+/// Lossless stream hosts that throttle single connections, so playback must go
+/// through the on-device loopback relay.
+const RELAY_HOSTS: &[&str] = &["tracks.monochrome.st"];
 /// Upper bound for a single downloaded track (200 MiB).
 const MAX_DOWNLOAD_BYTES: u64 = 200 * 1024 * 1024;
 
@@ -27,6 +43,10 @@ pub struct Engine {
     cache: Cache,
     language: String,
     region: String,
+    saavn: SaavnClient,
+    sources: LosslessResolver,
+    /// Started on the first throttled-host stream request, never at open time.
+    relay: Mutex<Option<Arc<RelayServer>>>,
 }
 
 impl Engine {
@@ -51,6 +71,9 @@ impl Engine {
             cache,
             language: language.to_string(),
             region: region.to_string(),
+            saavn: SaavnClient::new().map_err(source_error_to_core)?,
+            sources: LosslessResolver::new().map_err(source_error_to_core)?,
+            relay: Mutex::new(None),
         })
     }
 
@@ -152,6 +175,172 @@ impl Engine {
         Ok(stream)
     }
 
+    /// Resolves the best available stream: lossless providers, then JioSaavn
+    /// 320 kbps, then the InnerTube fallback. Direct-source results are cached
+    /// per mode/locale for [`SOURCE_STREAM_TTL_SECS`].
+    pub fn resolve_best_stream(
+        &self,
+        track_id: &str,
+        title: &str,
+        artist: &str,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+    ) -> CoreResult<StreamInfo> {
+        let track_id = track_id.trim();
+        validate_video_id(track_id)?;
+
+        let mode = match (prefer_lossless, prefer_320) {
+            (true, true) => "lossless+320",
+            (true, false) => "lossless",
+            (false, true) => "320",
+            (false, false) => "fallback",
+        };
+        let cache_key = format!(
+            "source:{mode}:{}:{}:{track_id}",
+            self.language, self.region
+        );
+        if let Some(cached) = self.cache.get_json::<StreamInfo>(&cache_key)? {
+            return Ok(cached);
+        }
+
+        let duration_ms = duration_ms.filter(|ms| *ms > 0);
+        let mut errors: Vec<String> = Vec::new();
+
+        if prefer_lossless && !title.trim().is_empty() {
+            match self
+                .sources
+                .resolve_best(title, artist, duration_ms, LosslessQuality::Lossless)
+            {
+                Ok(resolved) => {
+                    let stream = self.lossless_stream(track_id, resolved)?;
+                    self.cache
+                        .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
+                    return Ok(stream);
+                }
+                Err(err) => errors.push(format!("lossless: {err}")),
+            }
+        }
+
+        if prefer_320 && !title.trim().is_empty() {
+            match self
+                .saavn
+                .resolve_by_metadata(title, artist, duration_ms, true)
+            {
+                Ok(resolved) => {
+                    let stream = StreamInfo {
+                        track_id: track_id.to_string(),
+                        url: resolved.url,
+                        mime_type: "audio/mp4".to_string(),
+                        bitrate_kbps: resolved.bitrate_kbps.map(i64::from),
+                        expires_in_seconds: Some(SOURCE_STREAM_TTL_SECS),
+                        source: "jiosaavn".to_string(),
+                    };
+                    self.cache
+                        .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
+                    return Ok(stream);
+                }
+                Err(err) => errors.push(format!("jiosaavn: {err}")),
+            }
+        }
+
+        match self.resolve_stream(track_id) {
+            Ok(stream) => {
+                self.cache
+                    .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
+                Ok(stream)
+            }
+            Err(err) => {
+                if errors.is_empty() {
+                    Err(err)
+                } else {
+                    Err(CoreError::Api(format!(
+                        "no stream for `{track_id}` ({}; innertube: {err})",
+                        errors.join("; ")
+                    )))
+                }
+            }
+        }
+    }
+
+    /// Snapshot of the built-in direct sources and lossless provider health.
+    pub fn source_health(&self) -> Vec<SourceHealth> {
+        let mut health = Vec::new();
+        health.extend(
+            self.sources
+                .health()
+                .into_iter()
+                .map(source_health_from_provider),
+        );
+        // JioSaavn has no breaker; report it as the always-attempted 320 source.
+        health.push(SourceHealth {
+            name: "jiosaavn".to_string(),
+            kind: "320kbps".to_string(),
+            available: true,
+            failures: 0,
+            last_error: None,
+        });
+        health
+    }
+
+    /// Loads related tracks (autoplay radio) for a track id, caching the list.
+    pub fn related_tracks(&self, video_id: &str, limit: Option<u32>) -> CoreResult<Vec<Track>> {
+        let video_id = video_id.trim();
+        validate_video_id(video_id)?;
+        let limit = limit
+            .unwrap_or(20)
+            .clamp(1, MAX_RELATED_LIMIT) as usize;
+        let cache_key = format!(
+            "related:{}:{}:{video_id}:{limit}",
+            self.language, self.region
+        );
+        if let Some(cached) = self.cache.get_json::<Vec<Track>>(&cache_key)? {
+            return Ok(cached);
+        }
+
+        let response = self.client.next(video_id)?;
+        let tracks = parse_related_tracks(video_id, &response, limit);
+        self.cache.put_json(&cache_key, &tracks, RELATED_TTL_SECS)?;
+        Ok(tracks)
+    }
+
+    /// Routes throttled lossless hosts through the on-device loopback relay.
+    fn lossless_stream(
+        &self,
+        track_id: &str,
+        resolved: trk0_sources::lossless::ResolvedLossless,
+    ) -> CoreResult<StreamInfo> {
+        let url = if needs_relay(&resolved.url) {
+            self.relay_url(&resolved.url)?
+        } else {
+            resolved.url
+        };
+        let format = resolved.format.as_deref().unwrap_or_default();
+        Ok(StreamInfo {
+            track_id: track_id.to_string(),
+            url,
+            mime_type: mime_for_format(format).to_string(),
+            bitrate_kbps: resolved.bitrate_kbps.map(i64::from),
+            expires_in_seconds: Some(SOURCE_STREAM_TTL_SECS),
+            source: format!("lossless:{}", resolved.provider),
+        })
+    }
+
+    fn relay_url(&self, target: &str) -> CoreResult<String> {
+        let mut guard = self
+            .relay
+            .lock()
+            .map_err(|_| CoreError::Api("relay lock poisoned".into()))?;
+        if guard.is_none() {
+            let server = RelayServer::start().map_err(source_error_to_core)?;
+            *guard = Some(server);
+        }
+        let server = guard
+            .as_ref()
+            .ok_or_else(|| CoreError::Api("relay did not start".into()))?;
+        Ok(server.relay_url(target))
+    }
+
     /// Downloads a track's resolved stream to `dest_path` atomically.
     pub fn download_track(&self, track_id: &str, dest_path: &str) -> CoreResult<DownloadInfo> {
         let track_id = track_id.trim();
@@ -246,6 +435,56 @@ impl Engine {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs() as i64)
             .unwrap_or(0)
+    }
+}
+
+fn source_error_to_core(error: SourceError) -> CoreError {
+    match error {
+        SourceError::NotFound => CoreError::NotFound("no matching source track".into()),
+        SourceError::Unavailable(message) => CoreError::Api(message),
+        SourceError::InvalidResponse(message) => CoreError::Parse(message),
+    }
+}
+
+fn source_health_from_provider(provider: ProviderHealth) -> SourceHealth {
+    SourceHealth {
+        name: provider.name,
+        kind: "lossless".to_string(),
+        available: provider.available,
+        failures: i64::from(provider.failures),
+        last_error: provider.last_error,
+    }
+}
+
+/// True when the URL's host is a throttle-limited lossless host.
+fn needs_relay(url: &str) -> bool {
+    let host = url
+        .split_once("://")
+        .map(|(_, rest)| rest)
+        .unwrap_or(url)
+        .split('/')
+        .next()
+        .unwrap_or_default();
+    let host = host
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    RELAY_HOSTS
+        .iter()
+        .any(|candidate| host.ends_with(candidate))
+}
+
+fn mime_for_format(format: &str) -> &'static str {
+    let format = format.to_ascii_lowercase();
+    if format.contains("flac") {
+        "audio/flac"
+    } else if format.contains("mp3") {
+        "audio/mpeg"
+    } else if format.contains("m4a") || format.contains("aac") {
+        "audio/mp4"
+    } else {
+        "application/octet-stream"
     }
 }
 
@@ -348,6 +587,82 @@ mod tests {
         results.tracks = vec![track.clone(), track];
         truncate_search_results(&mut results, 1);
         assert_eq!(results.tracks.len(), 1);
+    }
+
+    #[test]
+    fn source_health_lists_jiosaavn_and_lossless_providers() {
+        let dir = temp_dir("health");
+        let engine = Engine::open(&dir).unwrap();
+
+        let health = engine.source_health();
+        let saavn = health
+            .iter()
+            .find(|entry| entry.name == "jiosaavn")
+            .expect("jiosaavn entry");
+        assert_eq!(saavn.kind, "320kbps");
+        assert!(saavn.available);
+        assert_eq!(saavn.failures, 0);
+        assert!(saavn.last_error.is_none());
+
+        for provider in ["qobuzdl", "lastbabe", "monochrome", "deezer", "eljohnzc", "instable"] {
+            let entry = health
+                .iter()
+                .find(|entry| entry.name == provider)
+                .unwrap_or_else(|| panic!("missing provider {provider}"));
+            assert_eq!(entry.kind, "lossless");
+            assert!(entry.failures >= 0);
+        }
+
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn related_tracks_rejects_invalid_input() {
+        let dir = temp_dir("related-invalid");
+        let engine = Engine::open(&dir).unwrap();
+
+        assert!(matches!(
+            engine.related_tracks("../bad id", None),
+            Err(CoreError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            engine.related_tracks("   ", Some(5)),
+            Err(CoreError::InvalidInput(_))
+        ));
+
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn resolve_best_stream_rejects_invalid_input() {
+        let dir = temp_dir("best-invalid");
+        let engine = Engine::open(&dir).unwrap();
+
+        assert!(matches!(
+            engine.resolve_best_stream("bad id", "Title", "Artist", None, true, true),
+            Err(CoreError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            engine.resolve_best_stream("", "Title", "Artist", Some(1000), false, true),
+            Err(CoreError::InvalidInput(_))
+        ));
+
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn maps_relay_hosts_and_mime_types() {
+        assert!(needs_relay("https://tracks.monochrome.st/track/1"));
+        assert!(needs_relay("https://tracks.monochrome.st:443/track/1?x=1"));
+        assert!(!needs_relay("https://cdn.jiosaavn.com/a.mp4"));
+        assert!(!needs_relay("https://example.test/tracks.monochrome.st/x"));
+
+        assert_eq!(mime_for_format("flac"), "audio/flac");
+        assert_eq!(mime_for_format("FLAC"), "audio/flac");
+        assert_eq!(mime_for_format("mp3-320"), "audio/mpeg");
+        assert_eq!(mime_for_format("audio/m4a"), "audio/mp4");
+        assert_eq!(mime_for_format("aac"), "audio/mp4");
+        assert_eq!(mime_for_format("ogg"), "application/octet-stream");
     }
 
     #[test]

@@ -15,7 +15,7 @@ pub use engine::Engine;
 pub use error::{CoreError, CoreResult};
 pub use models::{
     Album, Artist, DownloadInfo, HomeFeed, HomeItem, HomeSection, OnlineCollection, Playlist,
-    SearchResults, StreamInfo, Track,
+    SearchResults, SourceHealth, StreamInfo, Track,
 };
 
 pub const ENGINE_NAME: &str = "trk0-core";

@@ -393,6 +393,67 @@ struct StreamCandidate {
     is_mp4: bool,
 }
 
+/// Parses a `/next` (radio) response into related tracks, skipping the seed
+/// track and duplicates.
+pub fn parse_related_tracks(seed_video_id: &str, response: &Value, limit: usize) -> Vec<Track> {
+    let limit = limit.clamp(1, 50);
+    if response.get("error").is_some() {
+        return Vec::new();
+    }
+
+    let mut renderers = Vec::new();
+    collect_renderers(
+        response,
+        "playlistPanelVideoRenderer",
+        &mut renderers,
+        limit.saturating_mul(4),
+    );
+
+    let mut tracks = Vec::with_capacity(renderers.len());
+    for renderer in renderers {
+        if tracks.len() >= limit {
+            break;
+        }
+        let Some(video_id) = renderer
+            .get("videoId")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+        else {
+            continue;
+        };
+        if video_id == seed_video_id {
+            continue;
+        }
+        if tracks.iter().any(|track: &Track| track.id == video_id) {
+            continue;
+        }
+        let Some(title) = renderer.get("title").and_then(text_from) else {
+            continue;
+        };
+        let artist = renderer
+            .get("longBylineText")
+            .and_then(text_from)
+            .or_else(|| renderer.get("shortBylineText").and_then(text_from))
+            .and_then(|text| text.split('•').map(str::trim).find(|part| !part.is_empty()).map(str::to_string))
+            .unwrap_or_default();
+        tracks.push(Track {
+            id: video_id.to_string(),
+            title,
+            artist,
+            album: None,
+            duration_ms: renderer
+                .get("lengthText")
+                .and_then(text_from)
+                .and_then(|text| parse_duration_token(&text)),
+            thumbnail_url: pick_thumbnail(renderer),
+            artist_id: None,
+            album_id: None,
+        });
+    }
+    tracks
+}
+
 fn check_api_error(response: &Value) -> CoreResult<()> {
     let Some(error) = response.get("error") else {
         return Ok(());
@@ -1393,6 +1454,74 @@ mod tests {
         assert_eq!(item.kind, "playlist");
         assert_eq!(item.id, "PLabc");
         assert_eq!(item.browse_id.as_deref(), Some("VLPLabc"));
+    }
+
+    #[test]
+    fn parses_related_tracks_and_skips_seed() {
+        let response = json!({
+            "contents": {
+                "singleColumnMusicWatchNextResultsRenderer": {
+                    "playlist": {
+                        "playlistPanelRenderer": {
+                            "contents": [
+                                {
+                                    "playlistPanelVideoRenderer": {
+                                        "videoId": "SEED0000000",
+                                        "title": { "simpleText": "Seed Track" },
+                                        "longBylineText": { "runs": [{ "text": "Seed Artist" }] },
+                                        "lengthText": { "simpleText": "3:00" }
+                                    }
+                                },
+                                {
+                                    "playlistPanelVideoRenderer": {
+                                        "videoId": "RELATED0011",
+                                        "title": { "runs": [{ "text": "Next Song" }] },
+                                        "longBylineText": { "runs": [{ "text": "Oasis" }] },
+                                        "lengthText": { "runs": [{ "text": "4:19" }] },
+                                        "thumbnail": {
+                                            "thumbnails": [
+                                                { "url": "https://img/s.jpg", "width": 60 },
+                                                { "url": "https://img/l.jpg", "width": 544 }
+                                            ]
+                                        }
+                                    }
+                                },
+                                {
+                                    "playlistPanelVideoRenderer": {
+                                        "videoId": "RELATED0022",
+                                        "title": { "simpleText": "Third Song" },
+                                        "shortBylineText": { "simpleText": "Blur" },
+                                        "lengthText": { "simpleText": "1:02:03" }
+                                    }
+                                },
+                                {
+                                    "playlistPanelVideoRenderer": {
+                                        "videoId": "RELATED0011",
+                                        "title": { "simpleText": "Duplicate" },
+                                        "longBylineText": { "simpleText": "Dup" }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        });
+
+        let tracks = parse_related_tracks("SEED0000000", &response, 10);
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].id, "RELATED0011");
+        assert_eq!(tracks[0].title, "Next Song");
+        assert_eq!(tracks[0].artist, "Oasis");
+        assert_eq!(tracks[0].duration_ms, Some(259_000));
+        assert_eq!(tracks[0].thumbnail_url.as_deref(), Some("https://img/l.jpg"));
+        assert_eq!(tracks[1].id, "RELATED0022");
+        assert_eq!(tracks[1].artist, "Blur");
+        assert_eq!(tracks[1].duration_ms, Some(3_723_000));
+
+        assert_eq!(parse_related_tracks("SEED0000000", &response, 1).len(), 1);
+        let errored = json!({ "error": { "status": "FAILED" } });
+        assert!(parse_related_tracks("SEED0000000", &errored, 10).is_empty());
     }
 
     #[test]
