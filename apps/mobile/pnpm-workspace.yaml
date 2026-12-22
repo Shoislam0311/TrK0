@@ -15,3 +15,4 @@ patchedDependencies:
   "@legendapp/list": patches/@legendapp__list.patch
   react-native-gesture-handler: patches/react-native-gesture-handler.patch
   react-native-material-palette: patches/react-native-material-palette.patch
+  react-native-audio-browser: patches/react-native-audio-browser.patch

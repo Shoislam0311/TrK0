@@ -1,0 +1,27 @@
+diff --git a/ios/HybridAudioBrowser.swift b/ios/HybridAudioBrowser.swift
+index 65043c2..dd0d747 100755
+--- a/ios/HybridAudioBrowser.swift
++++ b/ios/HybridAudioBrowser.swift
+@@ -596,6 +596,22 @@ public class HybridAudioBrowser: HybridAudioBrowserSpec, @unchecked Sendable {
+     onMainActor { Double(player?.rate ?? 1.0) }
+   }
+ 
++  public func setPitch(pitch _: Double) throws {
++    // No-op: pitch shifting is not implemented in the iOS AVPlayer backend yet.
++  }
++
++  public func getPitch() throws -> Double {
++    1.0
++  }
++
++  public func setReplayGainStatus(status _: Bool) throws {
++    // No-op: ReplayGain is not implemented in the iOS AVPlayer backend yet.
++  }
++
++  public func getReplayGainStatus() throws -> Bool {
++    false
++  }
++
+   public func getProgress() throws -> Progress {
+     onMainActor {
+       Progress(
