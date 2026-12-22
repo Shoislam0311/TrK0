@@ -1,6 +1,6 @@
 # v1.0 Parity Matrix
 
-> **Source of truth for release scope.** Public v1.0 ships only when every row below is checked and signed off. **Status:** M0 Foundation in progress — nothing is checked until verified with CI or device evidence.
+> **Source of truth for release scope.** Public v1.0 ships only when every row below is checked and signed off. **Status:** M0 foundation complete in cloud CI; M2 streaming core + targeted M3 player hardening shipped in early Android release `v0.2.0`. Rows stay unchecked until fully verified with device evidence; iOS is deferred.
 
 **Removed by design:** TrK0 Rooms / group listening, hosted add-on servers, and custom add-on server URLs. Platform constraints are documented, not cuts.
 

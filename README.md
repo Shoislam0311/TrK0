@@ -28,7 +28,7 @@
 <br>
 
 > [!IMPORTANT]
-> **Status — M0 · Foundation.** TrK0 is in active development and has **no public release yet**. Every push is compiled in the cloud: CI produces a debug Android APK and an unsigned iOS Simulator build. Public v1.0 ships only when every item in the [parity matrix](./docs/agency/parity-matrix.md) is complete.
+> **Status — M2 + M3 · Streaming & player (early Android release, `v0.2.0`).** The Rust streaming core, UniFFI bridge, and online streaming UI are live on Android: search, home, album/artist/playlist browsing, direct stream playback, and offline downloads. Player hardening (quality badges, downloads manager, stream error retry) has landed; the full v1.0 feature set still tracks the [parity matrix](./docs/agency/parity-matrix.md). Top-level CI is green (Rust tests, Kotlin bindings, Android APK); every release APK is built and signed in GitHub Actions. iOS work is deferred for now.
 
 TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. It is built to combine the exact frontend and player experience of [MissingCore/Music](https://github.com/MissingCore/Music) with a shared **Rust engine** and the complete [Echo Music](https://github.com/EchoMusicApp/Echo-Music) feature set.
 
@@ -82,10 +82,10 @@ All compilation and packaging runs in **GitHub Actions**; no local build toolcha
 
 | Phase | Scope | Status |
 |:--|:--|:--:|
-| **M0** | Foundation — monorepo, MissingCore fork, Rust workspace, UniFFI bridge, cloud CI | In progress |
-| **M1** | Identity + iOS shell — full TrK0 branding, iOS target boots with the MissingCore UI shell | Planned |
-| **M2** | Rust core v1 + streaming — InnerTube client, SQLite cache, downloads, native audio on both platforms | Planned |
-| **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless/crossfade, download manager | Planned |
+| **M0** | Foundation — monorepo, MissingCore fork, Rust workspace, UniFFI bridge, cloud CI | Done (device baseline pending) |
+| **M1** | Identity + iOS shell — full TrK0 branding, iOS target boots with the MissingCore UI shell | Branding done; iOS shell deferred |
+| **M2** | Rust core v1 + streaming — InnerTube client, SQLite cache, downloads, native audio | Done on Android (InnerTube streaming; direct 320 kbps/lossless land in M6); iOS deferred |
+| **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless/crossfade, download manager | In progress — quality badges, downloads manager, stream retry/hardening landed; lyrics/gapless/crossfade pending |
 | **M4** | Discovery + library — Home/Explore/Charts/Podcasts, TrK0 Find/Flow, stats + Rewind, metadata tools, themes, imports | Planned |
 | **M5** | Integrations + platform — scrobbling, Discord, sharing, widgets, Android Auto/CarPlay, TrK0 Link, Cast/AirPlay | Planned |
 | **M6** | Audio Lab + direct sources — 10-band EQ, spatial audio, 320 kbps + lossless direct playback, loopback relay | Planned |
@@ -107,11 +107,11 @@ TrK0's identity is a five-row dot-matrix wordmark and a 5×5 dot-matrix **0** ri
 ### Install
 
 > [!NOTE]
-> There is no public release yet. Test builds are available as CI artifacts while M0 is in progress.
+> Early Android releases (`v0.2.0` and later) are published as signed APKs on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). These are pre-v1.0 checkpoints: the full feature set ships with v1.0 once the parity matrix is complete. Debug builds remain available as CI artifacts.
 
-| Platform | Test build today | Public release plan |
+| Platform | Install today | Public release plan |
 |:--|:--|:--|
-| **Android** | Download the `trk0-baseline-debug-apk` artifact from the latest successful **CI (cloud only)** run, unzip it, then run `adb install -r app-debug.apk` or copy the APK to the phone and open it. Debug builds install as `com.trk0.music.dev`. | Signed APKs on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). No Google Play. |
+| **Android** | Download the latest `trk0-<version>-arm64-v8a.apk` from [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases) and open it on the phone (or `adb install -r <file>`). Installs as `com.trk0.music`. Prefer `x86_64` only for emulators. CI also publishes the `trk0-baseline-debug-apk` artifact (`com.trk0.music.dev`). | Signed APKs on GitHub Releases. No Google Play. |
 | **iOS** | Unsigned Simulator build from the **iOS Simulator build (skeleton)** workflow artifacts (Apple Silicon simulator; requires macOS + Xcode to install). | TestFlight and self-build once an Apple Developer account is configured. No App Store. |
 
 ### Build from source
@@ -131,6 +131,7 @@ cat docs/BUILD.md
 | Rust workspace tests + UniFFI bindings smoke | `ubuntu-latest` | `cargo test --workspace` |
 | App typecheck | Android + iOS jobs | `pnpm typecheck` in `apps/mobile` |
 | Android debug APK | `ubuntu-latest` | `./gradlew assembleDebug` after the Rust `.so` and bindings stages |
+| Android release APK | `ubuntu-latest` (tag `v*`) | `./gradlew assembleRelease` in `.github/workflows/release.yml`, attached to a GitHub Release |
 | iOS Simulator build | `macos-latest` | Expo prebuild → CocoaPods → `xcodebuild` (unsigned) |
 
 See [docs/BUILD.md](./docs/BUILD.md) for workflow details, tool versions, the React Native bridge, and scripts. Contributions are covered in [CONTRIBUTING.md](./CONTRIBUTING.md).

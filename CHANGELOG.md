@@ -2,6 +2,35 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [0.2.0] - 2026-12-22
+
+Early Android release (M2 + M3 checkpoint). First public APK; the full v1.0 feature set remains gated on the parity matrix.
+
+### Added
+
+- **M2 Rust core** (`crates/trk0-core`): anonymous InnerTube client for search, home, album/artist/playlist browse, and stream resolution; tolerant response parsers; SQLite cache with expiry/prune/clear; bounded HTTP retries; atomic size-limited downloads.
+- **Stream resolution**: `VISIONOS` → `ANDROID_VR` player fallback with `visitorData`, returning direct playable audio URLs; per-play resolution with cached stream qualities.
+- **UniFFI engine** (`crates/trk0-uniffi`): exported `Engine` object with typed records and flat `EngineError` mapping; generated Kotlin bindings wired into the Expo module.
+- **Android core bridge**: coroutine-based Expo module API for search, home, browse, stream resolve, downloads, cache, and version info.
+- **Online streaming UI**: Online Home, Online Search (songs/albums/artists/playlists), Online Collection (browse + play all + download collection), and Downloads manager with storage totals and delete confirmation.
+- **Online library persistence**: schema migration `0021_online_tracks.sql` adding track source/external ID/download path columns and `online_list` storage.
+- **Quality/source badges** on Now Playing, Track details, online collections, and downloads (codec, bitrate, Hi-Res, Stream/Downloaded).
+- **Release workflow** (`.github/workflows/release.yml`): builds Android release APKs (`arm64-v8a`, `x86_64`) on `v*` tags, signs with repository keystore secrets (debug-key fallback warning), and publishes a GitHub Release.
+
+### Changed
+
+- Stream playback resolves a fresh URL (or local download) right before loading; failed stream loads show a toast and retry once on playback error.
+- Gapless/preload guards stream-resolution failures; waveform analysis only runs on local files.
+- Now Playing metadata, played-from navigation, Android Auto, scanning/cleanup, and playback error handlers are safe for online tracks.
+- Local Tracks and local search lists exclude online tracks.
+- Downloaded files that were removed externally fall back to streaming.
+- Widget artwork passes through remote artwork URLs.
+
+### Fixed
+
+- Android Kotlin build: disambiguated zero-arg `Coroutine` overloads in the Expo module.
+- Downloads list sorts stably by name and handles collection download stop-on-error progress.
+
 ## [Unreleased]
 
 ### Added

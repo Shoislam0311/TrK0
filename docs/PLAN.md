@@ -1,7 +1,7 @@
 # Product & build plan
 
-> **Version:** 1.1 — Serverless · **Updated:** 2026-12-22
-> **Status:** Final and in execution — M0 Foundation in progress. No public release yet.
+> **Version:** 1.2 — Serverless · **Updated:** 2026-12-22
+> **Status:** Final and in execution — M0 foundation complete (cloud CI green), M2 streaming core and targeted M3 player hardening landed on Android; early Android release `v0.2.0` published. v1.0 still gated on M4–M8 and the parity matrix. iOS work deferred for now.
 
 | Field | Value |
 | --- | --- |
@@ -311,7 +311,14 @@ See [HOSTING.md](./HOSTING.md). Summary:
 
 ## 7. Milestones
 
-Internal build order — all remaining features ship in v1.0. Public release happens only after M8 and full parity sign-off.
+Internal build order — all remaining features ship in v1.0. Early Android checkpoints are published on GitHub Releases (starting with `v0.2.0`); full v1.0 release happens only after M8 and parity sign-off.
+
+**Progress (2026-12-22):**
+
+- **M0** — complete in the cloud: Rust workspace tests, UniFFI Kotlin bindings smoke, and Android debug APK build are green; on-phone baseline verification still pending.
+- **M1** — TrK0 branding complete (`com.trk0.music`, `trk0` scheme, icons, strings, links); iOS shell deferred and its CI workflow is manual-dispatch only.
+- **M2** — complete on Android: Rust InnerTube client (search, home, album/artist/playlist browse, stream resolve), SQLite cache, downloads, UniFFI `Engine`, Expo bridge, and online UI/playback integration. Direct 320 kbps/lossless sources remain M6; iOS native audio deferred.
+- **M3** — in progress: inherited MissingCore Now Playing/queue/background playback/sleep timer/widgets, plus quality badges, downloads manager polish, stream retry on playback error, and online-safe Android Auto/Now Playing/gapless handling. Lyrics providers, gapless/crossfade engine, and remaining player parity rows are still open.
 
 | # | Milestone | Key deliverables | Exit criteria | Size |
 | --- | --- | --- | --- | --- |

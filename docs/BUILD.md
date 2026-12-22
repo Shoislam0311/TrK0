@@ -2,7 +2,7 @@
 
 > **Cloud-only.** All compilation and packaging runs in GitHub Actions. Local work is limited to source editing, documentation, and lightweight static checks — no Gradle, Xcode, NDK, or Rust cross-builds on a local machine.
 
-TrK0 has two cloud workflows: one builds the Rust workspace and the Android debug APK, the other builds an unsigned iOS Simulator app. Both run on free public-repository runners.
+TrK0 has three cloud workflows: CI builds the Rust workspace and the Android debug APK, the release workflow builds signed Android release APKs on version tags, and the deferred iOS Simulator workflow builds an unsigned simulator app on manual dispatch. All run on free public-repository runners.
 
 ## Workflows
 
@@ -10,9 +10,10 @@ TrK0 has two cloud workflows: one builds the Rust workspace and the Android debu
 | --- | --- | --- |
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) → `rust` | `ubuntu-latest` | `cargo test --workspace`, builds `trk0-uniffi`, generates Kotlin bindings as a smoke test |
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) → `android` | `ubuntu-latest` | Builds Rust `.so` libraries for `arm64-v8a` + `x86_64`, generates Kotlin bindings into the Expo module, installs pnpm dependencies, runs `pnpm typecheck`, builds the debug APK with Gradle, uploads `trk0-baseline-debug-apk` |
-| [`.github/workflows/ios-simulator.yml`](../.github/workflows/ios-simulator.yml) | `macos-latest` | Installs pnpm dependencies, runs `pnpm typecheck`, runs `expo prebuild --platform ios`, installs CocoaPods, builds the unsigned iOS Simulator app with `xcodebuild` |
+| [`.github/workflows/release.yml`](../.github/workflows/release.yml) | `ubuntu-latest` | On a `v*` tag (or manual dispatch), builds Rust in release mode, typechecks, builds split release APKs (`arm64-v8a`, `x86_64`) signed with the repository keystore secrets, uploads `trk0-release-apk`, and publishes a GitHub Release |
+| [`.github/workflows/ios-simulator.yml`](../.github/workflows/ios-simulator.yml) | `macos-latest` | Manual dispatch only while iOS is deferred: `pnpm typecheck`, `expo prebuild --platform ios`, CocoaPods, unsigned Simulator `xcodebuild` |
 
-`ci.yml` runs on every push to `main` and on pull requests (with concurrency cancellation). `ios-simulator.yml` runs on `apps/mobile/**`, `crates/**`, `Cargo.*`, and its own workflow changes, plus manual dispatch.
+`ci.yml` runs on pushes to `main`, on pull requests, and on manual dispatch (with concurrency cancellation). Optionally dispatch `ci.yml` on a feature branch with `gh workflow run ci.yml --ref <branch>`.
 
 ### Android job steps
 
@@ -32,19 +33,48 @@ TrK0 has two cloud workflows: one builds the Rust workspace and the Android debu
 4. Run `pod install --repo-update` in `apps/mobile/ios`.
 5. Resolve the generated workspace directory and derive the scheme from its basename, then run `xcodebuild` for `generic/platform=iOS Simulator` with `CODE_SIGNING_ALLOWED=NO`.
 
-## Installing the Android test build
+### Release job steps
 
-There is no public release yet; CI artifacts are the test channel.
+1. Same Rust/Android toolchain setup as the CI Android job, then `scripts/build-rust-android.sh release arm64-v8a x86_64` and Kotlin bindings generation.
+2. `pnpm install --frozen-lockfile` and `pnpm typecheck`.
+3. Decode `keystore.jks` from the `RELEASE_KEYSTORE_BASE64` secret; if the secret is absent, fall back to an ephemeral debug keystore and emit a warning (do not publish such a build).
+4. `./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64` with the release signing Gradle properties.
+5. Copy the split APKs to `trk0-<tag>-arm64-v8a.apk` and `trk0-<tag>-x86_64.apk`, upload the `trk0-release-apk` artifact, and — only for `v*` tags — run `gh release create <tag>` with the APKs attached.
+6. Manual dispatch builds and uploads the artifact without creating a release (useful for validating the workflow before tagging).
+
+### Release signing secrets
+
+Configure these repository secrets before tagging (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| --- | --- |
+| `RELEASE_KEYSTORE_BASE64` | Base64 of the release JKS keystore (`base64 -w0 trk0-release.jks`) |
+| `RELEASE_KEYSTORE_PASSWORD` | Keystore password |
+| `RELEASE_KEY_ALIAS` | Key alias inside the keystore |
+| `RELEASE_KEY_PASSWORD` | Key password |
+
+Gradle reads them as `-PRELEASE_KEYSTORE_PASSWORD`, `-PRELEASE_KEY_ALIAS`, and `-PRELEASE_KEY_PASSWORD` (see `apps/mobile/android/app/build.gradle`). Keep an offline backup of the keystore: future APKs must be signed with the same key to update the installed app. Never commit signing material.
+
+## Installing the Android build
+
+### GitHub Releases (recommended)
+
+1. Open [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases) and download the APK for your device:
+   - `trk0-<version>-arm64-v8a.apk` — phones and tablets.
+   - `trk0-<version>-x86_64.apk` — Android emulators.
+2. Open the APK on the phone to install, or connect the phone with USB debugging enabled:
+
+   ```bash
+   adb install -r trk0-<version>-arm64-v8a.apk
+   ```
+
+Release builds install as `com.trk0.music`.
+
+### CI debug artifact
 
 1. Open the **CI (cloud only)** workflow run on GitHub.
 2. Download the `trk0-baseline-debug-apk` artifact and unzip it.
-3. Connect the Android phone with USB debugging enabled and run:
-
-   ```bash
-   adb install -r app-debug.apk
-   ```
-
-   Or copy the APK to the phone and open it. Debug builds install as `com.trk0.music.dev`, alongside a future release build (`com.trk0.music`).
+3. Install with `adb install -r app-debug.apk` or copy the APK to the phone. Debug builds install as `com.trk0.music.dev`, alongside release builds (`com.trk0.music`).
 4. Capture screenshots for `docs/agency/screenshots/` when verifying the baseline.
 
 ## Tool versions

@@ -13,9 +13,9 @@
 | 5 | Rust workspace | ☑ tested in CI | `trk0-core`, `trk0-sources`, `trk0-crypto`, `trk0-recognition`, `trk0-uniffi`; `cargo test --workspace` + UniFFI Kotlin bindings smoke green in CI |
 | 6 | React Native bridge module | ◐ code written + bindings generated in CI | `apps/mobile/modules/trk0-core` (Android Expo module + TS wrapper + UniFFI bindings generated in CI); on-device echo pending |
 | 7 | Brand identity + assets | ☑ done | TrK0 dot-matrix brand kit (`brand/`), icons, adaptive icons, splash/bootsplash, widget previews, notification icon, placeholder glyphs, regenerated icon font; `com.trk0.music` / `trk0`; upstream Play/Sentry/branding removed |
-| 8 | Cloud Android CI build | ◐ workflow active | `.github/workflows/ci.yml` → `android`: Rust `.so` + Kotlin bindings + `pnpm typecheck` pass; `./gradlew assembleDebug` in progress |
-| 9 | Cloud iOS Simulator CI skeleton | ◐ workflow active | `.github/workflows/ios-simulator.yml`: `pnpm typecheck` pass; prebuild + CocoaPods + unsigned `xcodebuild` in progress |
-| 10 | Baseline on Android phone | ☐ pending | Needs `trk0-baseline-debug-apk` artifact and the phone connected for `adb install`; no local build per project rule |
+| 8 | Cloud Android CI build | ☑ green in CI | `.github/workflows/ci.yml`: run `50984535825` — Rust tests, Kotlin bindings, `pnpm typecheck`, and `./gradlew assembleDebug` all passed; `trk0-baseline-debug-apk` uploaded |
+| 9 | Cloud iOS Simulator CI skeleton | ◐ deferred | `.github/workflows/ios-simulator.yml` is manual-dispatch only while iOS is deferred |
+| 10 | Baseline on Android phone | ☐ pending | Release APK `v0.2.0` is on GitHub Releases; device install/QA still pending (no phone connected) |
 | 11 | `deploy/` skeleton | N/A | Serverless decision — no servers to deploy (ADR 0003) |
 
 ## What is intentionally NOT done locally
