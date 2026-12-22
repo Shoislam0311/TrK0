@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { getR128Gain } from "@missingcore/react-native-metadata-retriever";
+import { resolveStream } from "@trk0/core";
 import type { Track as AddTrack } from "react-native-audio-browser";
 
 import type { Track } from "~/data/track/types";
@@ -15,19 +16,31 @@ import { isNumber } from "~/utils/validation";
 //! Only `applyReplayGainToTrack()` should be exported from this file to
 //! minimize the risk of circular dependencies.
 
+/** Returns a playable URI for a track: downloaded file or resolved stream. */
+async function resolveTrackUri(track: Track) {
+  if (track.source !== "youtube") return track.uri;
+  if (track.downloadPath) return track.downloadPath;
+  if (!track.externalId) throw new Error("Online track has no provider id.");
+  const stream = await resolveStream(track.externalId);
+  return stream.url;
+}
+
 /** Returns a formatted Track object that AudioBrowser uses. */
 export async function applyReplayGainToTrack(track: Track, apply = true) {
   const { preAmpWTags, preAmpWOTags } = playbackStore.getState();
+  const isStream = track.source === "youtube";
+  const src = await resolveTrackUri(track);
+
   let replayGain: number | null = null;
   try {
-    if (apply) replayGain = await getR128Gain(track.uri);
+    if (apply && !isStream) replayGain = await getR128Gain(src);
   } catch {}
   const finalDB = isNumber(replayGain)
     ? replayGain + preAmpWTags
     : preAmpWOTags;
 
   return {
-    src: getSafeUri(track.uri),
+    src: getSafeUri(src),
     artwork: getImageUri(track.artwork) || PlaceholderImageFile,
     title: track.name,
     artist: getArtistsString(track.artists, "No Artist"),

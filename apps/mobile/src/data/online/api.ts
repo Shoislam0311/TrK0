@@ -1,0 +1,178 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { eq, inArray } from "drizzle-orm";
+
+import {
+  browseCollection,
+  getHomeFeed,
+  searchMusic,
+  type Trk0HomeFeed,
+  type Trk0SearchFilter,
+  type Trk0Track,
+} from "@trk0/core";
+
+import { db } from "~/db";
+import { onlineLists, tracks } from "~/db/schema";
+
+import { getExcludedColumns } from "~/lib/drizzle";
+import type { CommonTrack } from "../types";
+import { commonTracksOrIds } from "../utils";
+import { commonTrackColumns, structuredTracksView } from "../views";
+
+/** Prefix reserved for online track ids so they never collide with local ids. */
+export const OnlineTrackPrefix = "yt-";
+
+export function onlineTrackId(videoId: string) {
+  return `${OnlineTrackPrefix}${videoId}`;
+}
+
+export function isOnlineTrackId(id: string) {
+  return id.startsWith(OnlineTrackPrefix);
+}
+
+//#region Catalog
+export function searchOnline(
+  query: string,
+  filter: Trk0SearchFilter = "songs",
+  limit = 20,
+) {
+  return searchMusic(query, filter, limit);
+}
+
+export function loadOnlineHome(
+  maxSections = 12,
+  maxItems = 12,
+): Promise<Trk0HomeFeed> {
+  return getHomeFeed(maxSections, maxItems);
+}
+
+export function loadOnlineCollection(browseId: string, limit = 100) {
+  return browseCollection(browseId, limit);
+}
+//#endregion
+
+//#region Track Persistence
+const UpsertFields = getExcludedColumns([
+  "name",
+  "onlineArtist",
+  "onlineAlbum",
+  "duration",
+  "altArtwork",
+]);
+
+/**
+ * Insert or update online tracks in the `tracks` table without creating local
+ * artist/album relations. Returns a map of provider id → app track id.
+ */
+export async function upsertOnlineTracks(entries: Trk0Track[]) {
+  if (entries.length === 0) return new Map<string, string>();
+
+  const now = Date.now();
+  const values = entries.map((track) => ({
+    id: onlineTrackId(track.id),
+    name: track.title,
+    externalId: track.id,
+    onlineArtist: track.artist || null,
+    onlineAlbum: track.album || null,
+    source: "youtube",
+    duration: Math.round((track.durationMs ?? 0) / 1000),
+    size: 0,
+    uri: `trk0://online/${track.id}`,
+    altArtwork: track.thumbnailUrl,
+    fetchedArt: true,
+    addedTime: now,
+    modificationTime: now,
+  }));
+
+  await db
+    .insert(tracks)
+    .values(values)
+    .onConflictDoUpdate({ target: tracks.id, set: UpsertFields });
+
+  return new Map(entries.map((track) => [track.id, onlineTrackId(track.id)]));
+}
+//#endregion
+
+//#region Online Lists
+/**
+ * Persist a list of provider track ids for playback and return the app track
+ * ids. Called when starting or resynchronizing an online list.
+ */
+export async function saveOnlineList(args: {
+  id: string;
+  name: string;
+  tracks: Trk0Track[];
+}) {
+  const id = args.id.slice(0, 240);
+  const idMap = await upsertOnlineTracks(args.tracks);
+  const trackIds = args.tracks
+    .map((track) => idMap.get(track.id))
+    .filter((id): id is string => !!id);
+
+  await db
+    .insert(onlineLists)
+    .values({
+      id,
+      name: args.name,
+      trackIds: JSON.stringify(trackIds),
+      updatedAt: Date.now(),
+    })
+    .onConflictDoUpdate({
+      target: onlineLists.id,
+      set: getExcludedColumns(["name", "trackIds", "updatedAt"]),
+    });
+
+  return { id, name: args.name, trackIds };
+}
+
+export async function getOnlineListTracks(listId: string) {
+  const list = await db.query.onlineLists.findFirst({
+    where: eq(onlineLists.id, listId),
+  });
+  if (!list) return [];
+
+  const trackIds = listId === "online:downloads"
+    ? (await db.query.tracks.findMany({
+        where: (fields, { and, eq, isNotNull }) =>
+          and(eq(fields.source, "youtube"), isNotNull(fields.downloadPath)),
+        columns: { id: true },
+      })).map((track) => track.id)
+    : parseTrackIds(list.trackIds);
+  if (trackIds.length === 0) return [];
+
+  // Preserve the saved order (SQLite `IN` does not).
+  const results = await db
+    .select(commonTrackColumns)
+    .from(structuredTracksView)
+    .where(inArray(structuredTracksView.id, trackIds));
+
+  const fetchedTracks = commonTracksOrIds<CommonTrack, false>(results, false);
+  const byId = new Map(fetchedTracks.map((t) => [t.id, t]));
+  return trackIds
+    .map((id) => byId.get(id))
+    .filter((t): t is CommonTrack => !!t);
+}
+
+export async function getOnlineListInfo(listId: string) {
+  const list = await db.query.onlineLists.findFirst({
+    where: eq(onlineLists.id, listId),
+  });
+  if (!list) return null;
+  return {
+    id: list.id,
+    name: list.name,
+    trackIds: parseTrackIds(list.trackIds),
+  };
+}
+
+function parseTrackIds(raw: string) {
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((v): v is string => typeof v === "string");
+    }
+  } catch {}
+  return [];
+}
+//#endregion

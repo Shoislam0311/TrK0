@@ -33,19 +33,22 @@ export const structuredTracksView = db
       string | null
     >`coalesce(${tracks.artwork}, ${albums.artwork})`.as("derived_artwork"),
     //? For some weird reason, using `albums.name` directly returns `tracks.name`.
-    albumName: sql<string | null>`${albums.name}`.as("album_name"),
+    albumName: sql<
+      string | null
+    >`coalesce(${albums.name}, ${tracks.onlineAlbum})`.as("album_name"),
     albumArtistsKey: albums.artistsKey,
     artistsName: sql<
       string | null
-    >`GROUP_CONCAT(${orderedTrackArtistsView.artistName}, ', ')`.as(
+    >`coalesce(GROUP_CONCAT(${orderedTrackArtistsView.artistName}, ', '), ${tracks.onlineArtist})`.as(
       "joined_artists_name",
     ),
     /** We need to unencode these fields. */
     artists: sql<
       string | null
-    >`NULLIF(json_group_array(${orderedTrackArtistsView.artistName}), '[null]')`.as(
-      "derived_artists",
-    ),
+    >`coalesce(
+      NULLIF(json_group_array(${orderedTrackArtistsView.artistName}), '[null]'),
+      CASE WHEN ${tracks.onlineArtist} IS NOT NULL THEN json_array(${tracks.onlineArtist}) END
+    )`.as("derived_artists"),
   })
   .from(tracks)
   .leftJoin(albums, eq(tracks.albumId, albums.id))

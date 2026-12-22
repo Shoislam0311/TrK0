@@ -1,8 +1,22 @@
 //! TrK0 shared engine.
 //!
-//! M0 scaffold: exposes an echo call used to prove the Rust ↔ UI bridge.
-//! Real modules (YouTube InnerTube client, library/database, downloads, lyrics
-//! aggregation, stats, recommendations, scrobbling, Link sync) land in M2+.
+//! M2: public YouTube Music InnerTube client (search, home, direct stream
+//! resolution), SQLite cache, and atomic track downloads. Higher-level
+//! features (library sync, lyrics, stats, scrobbling) land in later milestones.
+
+pub mod cache;
+pub mod engine;
+pub mod error;
+pub mod http;
+pub mod innertube;
+pub mod models;
+
+pub use engine::Engine;
+pub use error::{CoreError, CoreResult};
+pub use models::{
+    Album, Artist, DownloadInfo, HomeFeed, HomeItem, HomeSection, OnlineCollection, Playlist,
+    SearchResults, StreamInfo, Track,
+};
 
 pub const ENGINE_NAME: &str = "trk0-core";
 

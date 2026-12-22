@@ -95,6 +95,24 @@ export default function Settings() {
           />
         </SegmentedList>
 
+        <SegmentedList>
+          <SegmentedList.Item
+            labelText="feat.online.home"
+            onPress={() => navigation.navigate("OnlineHome")}
+            Leading={<Icon name="home" />}
+          />
+          <SegmentedList.Item
+            labelText="feat.online.search"
+            onPress={() => navigation.navigate("OnlineSearch")}
+            Leading={<Icon name="search" />}
+          />
+          <SegmentedList.Item
+            labelText="feat.online.downloads"
+            onPress={() => navigation.navigate("Downloads")}
+            Leading={<Icon name="mobile-arrow-down" />}
+          />
+        </SegmentedList>
+
         <SegmentedList.Item
           labelText="feat.experimental.title"
           onPress={() => navigation.navigate("ExperimentalSettings")}

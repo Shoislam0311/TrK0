@@ -1,7 +1,7 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { inArray, isNotNull, lt, notInArray } from "drizzle-orm";
+import { eq, inArray, isNotNull, lt, notInArray } from "drizzle-orm";
 import { Directory } from "expo-file-system";
 
 import { db } from "~/db";
@@ -57,6 +57,8 @@ export const AppCleanUp = {
     const usedUris = new Set<string>();
 
     for (const artworkKey of usedArtwork) {
+      // Remote artwork URLs (online tracks) aren't stored in ImageDirectory.
+      if (/^https?:\/\//.test(artworkKey)) continue;
       if (!artworkKey.startsWith("file://")) usedHashes.add(artworkKey);
       usedUris.add(getImageUri(artworkKey) || artworkKey);
     }
@@ -150,7 +152,7 @@ export const AppCleanUp = {
       await Promise.all([
         db.select({ id: hiddenTracks.id }).from(hiddenTracks),
         db.select({ id: invalidTracks.id }).from(invalidTracks),
-        db.select({ id: tracks.id }).from(tracks),
+        db.select({ id: tracks.id }).from(tracks).where(eq(tracks.source, "local")),
       ])
     )
       .flatMap((ids) => ids.map(({ id }) => id))

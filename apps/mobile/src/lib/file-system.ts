@@ -31,10 +31,11 @@ export function deleteImage(uri: Maybe<string>) {
   if (file.exists) file.delete();
 }
 
-/** Helper to contruct an image URI from a hash. */
+/** Helper to contruct an image URI from a hash, or pass through remote URLs. */
 export function getImageUri(uri: Maybe<string>) {
   if (typeof uri !== "string") return null;
   if (uri.startsWith("file://")) return uri;
+  if (uri.startsWith("https://") || uri.startsWith("http://")) return uri;
   return `${ImageDirectory}/${uri}.jpg`;
 }
 

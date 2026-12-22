@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { useNavigation } from "@react-navigation/native";
+
 import { AlbumArtistsKey } from "~/data/album/utils";
 import { getArtistsString } from "~/data/artist/utils";
 import type { CommonTrack } from "~/data/types";
@@ -47,6 +49,7 @@ export function SearchEngine<TScope extends SearchCategories>(
         isEmpty={query === ""}
         autoFocus={!props.forSheets}
       />
+      <OnlineSearchHint query={query} />
       <SearchResultsList {...props} query={query} />
     </View>
   );
@@ -209,6 +212,19 @@ function SearchFilters(props: {
 }
 
 //#region Helpers
+function OnlineSearchHint({ query }: { query: string }) {
+  const navigation = useNavigation();
+  if (!query.trim()) return null;
+  return (
+    <Button
+      onPress={() => navigation.navigate("OnlineSearch")}
+      className="mt-2 min-h-0 flex-row items-center justify-between py-2"
+    >
+      <TEm textKey="feat.online.search" />
+    </Button>
+  );
+}
+
 function getItemType(item: any) {
   if (typeof item === "string") return "label";
   return "row";

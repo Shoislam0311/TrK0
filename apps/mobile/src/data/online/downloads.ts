@@ -1,0 +1,85 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { Directory, File, Paths } from "expo-file-system";
+import { eq } from "drizzle-orm";
+
+import { downloadTrack, resolveStream } from "@trk0/core";
+
+import { db } from "~/db";
+import { tracks } from "~/db/schema";
+import { getTrack } from "~/data/track/api";
+
+export const DownloadDirectory = Paths.join(Paths.document, "downloads");
+
+const EXTENSIONS: Record<string, string> = {
+  "audio/webm": ".webm",
+  "audio/mp4": ".m4a",
+  "audio/mp3": ".mp3",
+  "audio/mpeg": ".mp3",
+};
+
+function extensionFor(mimeType: string) {
+  const base = mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+  return EXTENSIONS[base] ?? ".m4a";
+}
+
+/**
+ * Download an online track to app storage and remember the local file path.
+ * The downloaded file becomes the preferred source on future plays.
+ */
+export async function downloadOnlineTrack(trackId: string) {
+  const track = await getTrack(trackId);
+  if (!track?.externalId) {
+    throw new Error("Track is not downloadable.");
+  }
+
+  const dir = new Directory(DownloadDirectory);
+  if (!dir.exists) dir.create({ intermediates: true });
+
+  const stream = await resolveStream(track.externalId);
+  const safeId = track.externalId.replace(/[^a-zA-Z0-9_-]/g, "");
+  const destPath = `${DownloadDirectory}/${safeId}${extensionFor(stream.mimeType)}`;
+  const info = await downloadTrack(track.externalId, destPath);
+
+  await db
+    .update(tracks)
+    .set({ downloadPath: `file://${info.path}` })
+    .where(eq(tracks.id, trackId));
+
+  return { trackId, path: info.path, bytes: info.bytes };
+}
+
+/** Returns all downloaded online tracks. */
+export function getDownloadedTracks() {
+  return db.query.tracks.findMany({
+    where: (fields, { and, eq, isNotNull }) =>
+      and(eq(fields.source, "youtube"), isNotNull(fields.downloadPath)),
+    columns: {
+      id: true,
+      externalId: true,
+      name: true,
+      onlineArtist: true,
+      onlineAlbum: true,
+      altArtwork: true,
+      duration: true,
+      downloadPath: true,
+      size: true,
+    },
+  });
+}
+
+/** Remove the downloaded file and clear the local path for a track. */
+export async function deleteDownloadedTrack(trackId: string) {
+  const track = await getTrack(trackId);
+  if (track?.downloadPath) {
+    try {
+      const file = new File(track.downloadPath.replace(/^file:\/\//, ""));
+      if (file.exists) file.delete();
+    } catch {}
+  }
+  await db
+    .update(tracks)
+    .set({ downloadPath: null })
+    .where(eq(tracks.id, trackId));
+}

@@ -166,8 +166,18 @@ export function registerEvents() {
       const erroredTrackObj = await db.query.tracks.findFirst({
         where: (fields, { eq }) => eq(fields.uri, erroredTrackUri),
       });
-      // Reset if the track doesn't exist in the database.
-      if (!erroredTrackObj) return await playbackStore.getState().reset();
+      // Stream URLs are resolved per-play and may expire or fail; never
+      // delete or reset on a streaming playback error.
+      if (!erroredTrackObj) {
+        const currentTrack = playbackStore.getState().activeTrack;
+        if (currentTrack?.source === "youtube") {
+          toast.error(
+            `Something went wrong when playing: ${currentTrack.name}.\n[${e.code}] ${e.message}`,
+          );
+          return;
+        }
+        return await playbackStore.getState().reset();
+      }
 
       //? If the errored track was queued, we need to update the store.
       if (queuedTrack) {
@@ -179,7 +189,7 @@ export function registerEvents() {
       // Delete the track that caused the error from certain scenarios.
       //  - We've encountered no code when AudioBrowser naturally plays
       //  the next track that throws an error because it doesn't exist.
-      if (ValidErrors.includes(e.code)) {
+      if (ValidErrors.includes(e.code) && erroredTrackObj.source !== "youtube") {
         let errorMessage = "File not found.";
         if (e.code === "failed-runtime-check")
           errorMessage =

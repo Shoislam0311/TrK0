@@ -11,3 +11,7 @@ description = "Shared Rust engine for TrK0 (innerTube, search, library, download
 [dependencies]
 trk0-sources.workspace = true
 trk0-crypto.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

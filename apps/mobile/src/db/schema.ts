@@ -105,6 +105,16 @@ export const tracks = sqliteTable("tracks", {
   sampleRate: integer(),
   size: integer().notNull(),
   uri: text().notNull(),
+  /** `local` for scanned files, `youtube` for YouTube Music streams. */
+  source: text().notNull().default("local"),
+  /** Provider track id (YouTube video id) for online tracks. */
+  externalId: text(),
+  /** Display artist for online tracks (no local artist relation). */
+  onlineArtist: text(),
+  /** Display album for online tracks (no local album relation). */
+  onlineAlbum: text(),
+  /** Local file URI once an online track has been downloaded. */
+  downloadPath: text(),
   addedTime: integer().notNull().default(-1),
   modificationTime: integer().notNull(),
   // Artwork
@@ -241,6 +251,16 @@ export const fileNodesRelations = relations(fileNodes, ({ one }) => ({
     references: [fileNodes.path],
   }),
 }));
+//#endregion
+
+//#region Online Lists
+/** Saved track lists from online search/home (`PlayFromSource` type `online`). */
+export const onlineLists = sqliteTable("online_list", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  trackIds: text().notNull(),
+  updatedAt: integer().notNull(),
+});
 //#endregion
 
 //#region Recent List

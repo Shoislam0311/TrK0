@@ -61,6 +61,10 @@ import FontScreenGroup from "~/modules/customization/font/screens";
 import ThemeScreenGroup from "~/modules/customization/theme/screens";
 import InsightsScreenGroup from "~/modules/insights/screens";
 import LyricScreenGroup from "~/modules/lyric/screens";
+import Downloads from "~/modules/online/screens/DownloadsView";
+import OnlineCollection from "~/modules/online/screens/OnlineCollectionView";
+import OnlineHome from "~/modules/online/screens/OnlineHomeView";
+import OnlineSearch from "~/modules/online/screens/OnlineSearchView";
 import Search from "~/modules/search/screens/View";
 
 import { PlayFromProvider } from "~/_next/features/media/modules/play-from";
@@ -281,6 +285,19 @@ export const RootStack = createNativeStackNavigator({
       },
     },
     Search,
+    OnlineHome: {
+      screen: OnlineHome,
+      options: { title: "feat.online.title" },
+    },
+    OnlineSearch: {
+      screen: OnlineSearch,
+      options: { title: "feat.online.search" },
+    },
+    OnlineCollection,
+    Downloads: {
+      screen: Downloads,
+      options: { title: "feat.online.downloads" },
+    },
     Settings: {
       screen: Settings,
       options: { title: "term.settings" },

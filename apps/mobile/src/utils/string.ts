@@ -28,6 +28,8 @@ export function toLowerCase<T extends string>(str: T) {
 
 /** Returns a string that safely handles special characters such as "%", "?", and "#". */
 export function getSafeUri(uri: string) {
+  // Remote stream URLs are already percent-encoded; re-encoding breaks them.
+  if (uri.startsWith("https://") || uri.startsWith("http://")) return uri;
   // It's important to replace the "%" first as if we put it later on, it'll
   // break the decoding for "?" & "#".
   return uri

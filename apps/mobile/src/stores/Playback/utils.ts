@@ -6,6 +6,7 @@ import { getAlbumDetails, getAlbumTracks } from "~/data/album/api";
 import { getArtistTracks } from "~/data/artist/api";
 import { getSortedFolderTracks } from "~/data/folder/api";
 import { getGenreTracks } from "~/data/genre/api";
+import { getOnlineListInfo, getOnlineListTracks } from "~/data/online/api";
 import { getPlaylistTracks } from "~/data/playlist/api";
 import { getSortedTracks } from "~/data/track/api";
 import type { PlayFromSource } from "./types";
@@ -42,6 +43,10 @@ export async function getSourceName({ type, id }: PlayFromSource) {
       name = id;
       if (id === FavoritesPlaylistKey) name = i18next.t("term.favoriteTracks");
       else if (id === ReservedPlaylists.tracks) name = i18next.t("term.tracks");
+      else if (id.startsWith("online")) {
+        const list = await getOnlineListInfo(id);
+        if (list) name = list.name;
+      }
     } else if (type === "folder") {
       // FIXME: At `-2` index due to the folder path (in `id`) ending with
       // a trailing slash.
@@ -71,7 +76,9 @@ export async function getTrackIdsList({ type, id }: PlayFromSource) {
       trackIds = await getSortedFolderTracks(id, true);
     else if (type === "genre") trackIds = await getGenreTracks(id, true);
     else if (ReservedNames.has(id)) trackIds = await getSortedTracks(true);
-    else trackIds = await getPlaylistTracks(id, true);
+    else if (id.startsWith("online")) {
+      trackIds = await getOnlineListTracks(id);
+    } else trackIds = await getPlaylistTracks(id, true);
   } catch {}
 
   return trackIds.map((t) => t.id);
