@@ -2,6 +2,23 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.2.0] - 2026-12-22
+
+Online playback, lyrics, and feed improvements.
+
+### Fixed
+
+- **Online streaming**: playback now always resolves through the built-in direct sources (JioSaavn 320 kbps / lossless when enabled) before falling back to InnerTube, because YouTube's anonymous player endpoint is bot-gated ("Sign in to confirm you're not a bot"). Works out of the box; `Prefer 320 kbps` defaults on.
+- **Online downloads** now use the best available source (`download_best_track`).
+- **Lyrics on online tracks**: embedded/adjacent lyric lookups were throwing on `trk0://online/...` URIs and aborting lyric discovery — guarded so online provider search always runs.
+- **Lyrics coverage**: built-in providers now use LRCLIB's fuzzy `/api/search` (with array-candidate fallback) instead of strict `/api/get`, plus lyrics.ovh.
+
+### Added
+
+- **Word-by-word lyrics**: new built-in `LRCLIB (word-synced)` provider parses LRCLIB's `lyricsfile` word timings and renders per-word highlighting.
+- **Richer Online Home**: "Top songs" two-column grid from YouTube Music charts plus denser sections (up to 20 sections × 20 items).
+- **Faster startup**: for existing users the library scan now runs in the background instead of blocking the UI; the Online feed opens immediately. Onboarding still shows scan progress.
+
 ## [1.1.0] - 2026-12-22
 
 Online-first update and release-stability fix.

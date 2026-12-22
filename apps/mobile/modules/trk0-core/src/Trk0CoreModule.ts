@@ -145,6 +145,15 @@ declare class Trk0CoreModule extends NativeModule {
     limit: number | null,
   ): Promise<Trk0Track[]>;
   downloadTrack(trackId: string, destPath: string): Promise<Trk0DownloadInfo>;
+  downloadBestTrack(
+    trackId: string,
+    title: string,
+    artist: string,
+    durationMs: number | null,
+    preferLossless: boolean,
+    prefer320: boolean,
+    destPath: string,
+  ): Promise<Trk0DownloadInfo>;
   clearCache(): Promise<void>;
   pruneCache(): Promise<void>;
 }
@@ -276,6 +285,27 @@ export async function downloadTrack(
 ): Promise<Trk0DownloadInfo> {
   await initializeEngine();
   return getNativeModule().downloadTrack(trackId, destPath);
+}
+
+export async function downloadBestTrack(
+  trackId: string,
+  title: string,
+  artist: string,
+  durationMs: number | null,
+  preferLossless: boolean,
+  prefer320: boolean,
+  destPath: string,
+): Promise<Trk0DownloadInfo> {
+  await initializeEngine();
+  return getNativeModule().downloadBestTrack(
+    trackId,
+    title,
+    artist,
+    durationMs,
+    preferLossless,
+    prefer320,
+    destPath,
+  );
 }
 
 export async function clearEngineCache(): Promise<void> {

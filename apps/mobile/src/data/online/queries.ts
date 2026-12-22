@@ -38,7 +38,16 @@ export function useOnlineSearch(
 export function useOnlineHome() {
   return useQuery({
     queryKey: ["online", "home"],
-    queryFn: () => loadOnlineHome(8, 10),
+    queryFn: () => loadOnlineHome(20, 20),
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+/** Top songs from YouTube Music charts, used to fill the online feed. */
+export function useOnlineCharts() {
+  return useQuery({
+    queryKey: ["online", "charts"],
+    queryFn: () => loadOnlineCollection("FEmusic_charts", 30),
     staleTime: 10 * 60 * 1000,
   });
 }

@@ -26,15 +26,26 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
   if (!activeTrack || abortController.signal.aborted) return;
   try {
     let foundLyrics: string | null = null;
+    const isOnlineTrack = activeTrack.source === "youtube";
 
-    //? 1. Start by looking for embedded lyrics.
-    if (checkEmbedded) foundLyrics = await getLyric(activeTrack.uri);
+    //? 1. Start by looking for embedded lyrics (local files only).
+    if (checkEmbedded && !isOnlineTrack) {
+      try {
+        foundLyrics = await getLyric(activeTrack.uri);
+      } catch (err) {
+        console.log("[Lyrics] Embedded lyric lookup failed.", err);
+      }
+    }
 
-    //? 2. Check for adjacent lyric files (`.lrc`).
-    if (!foundLyrics?.trim()) {
-      const fileSlug = activeTrack.uri.split(".").slice(0, -1).join(".");
-      const adjacentLrcFile = new File(getSafeUri(`${fileSlug}.lrc`));
-      if (adjacentLrcFile.exists) foundLyrics = await adjacentLrcFile.text();
+    //? 2. Check for adjacent lyric files (`.lrc`) on local files.
+    if (!foundLyrics?.trim() && !isOnlineTrack) {
+      try {
+        const fileSlug = activeTrack.uri.split(".").slice(0, -1).join(".");
+        const adjacentLrcFile = new File(getSafeUri(`${fileSlug}.lrc`));
+        if (adjacentLrcFile.exists) foundLyrics = await adjacentLrcFile.text();
+      } catch (err) {
+        console.log("[Lyrics] Adjacent .lrc lookup failed.", err);
+      }
     }
 
     //? 3. Check for online lyrics.

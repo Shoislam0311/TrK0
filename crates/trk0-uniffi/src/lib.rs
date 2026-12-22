@@ -439,6 +439,30 @@ impl Engine {
         Ok(DownloadInfo::from(info))
     }
 
+    /// Downloads using the best available source (lossless / JioSaavn / InnerTube).
+    #[allow(clippy::too_many_arguments)]
+    pub fn download_best_track(
+        &self,
+        track_id: String,
+        title: String,
+        artist: String,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        dest_path: String,
+    ) -> Result<DownloadInfo, EngineError> {
+        let info = self.inner.download_best_track(
+            &track_id,
+            &title,
+            &artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            &dest_path,
+        )?;
+        Ok(DownloadInfo::from(info))
+    }
+
     pub fn clear_cache(&self) -> Result<(), EngineError> {
         self.inner.clear_cache()?;
         Ok(())

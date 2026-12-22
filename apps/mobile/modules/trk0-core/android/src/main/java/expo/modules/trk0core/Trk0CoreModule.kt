@@ -169,6 +169,30 @@ class Trk0CoreModule : Module() {
       }
     }
 
+    AsyncFunction("downloadBestTrack") Coroutine {
+        trackId: String,
+        title: String,
+        artist: String,
+        durationMs: Long?,
+        preferLossless: Boolean,
+        prefer320: Boolean,
+        destPath: String,
+      ->
+      withContext(Dispatchers.IO) {
+        downloadInfoToMap(
+          requireEngine().downloadBestTrack(
+            trackId,
+            title,
+            artist,
+            durationMs?.toLong(),
+            preferLossless,
+            prefer320,
+            destPath,
+          ),
+        )
+      }
+    }
+
     AsyncFunction("clearCache") Coroutine { ->
       withContext(Dispatchers.IO) { requireEngine().clearCache() }
     }

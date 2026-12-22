@@ -325,4 +325,34 @@ const MigrationFunctionMap: Record<
       };
     });
   },
+
+  //? v1.2.0 — online streaming uses the built-in 320 kbps source by default.
+  "prefer-320": async () => {
+    if (!preferenceStore.getState().prefer320) {
+      preferenceStore.setState({ prefer320: true });
+    }
+  },
+
+  //? v1.2.0 — upgrade built-in lyrics providers to fuzzy search + word-sync.
+  "lyric-providers": async () => {
+    const { lyricStore } = await import("~/modules/lyric/core/store");
+    const { DefaultLyricProviders } = await import(
+      "~/modules/lyric/core/constants"
+    );
+    const existing = lyricStore.getState().providers;
+    const updated = existing.map((provider) => {
+      if (!provider.id.startsWith("builtin-")) return provider;
+      const replacement = DefaultLyricProviders.find(
+        (p) => p.id === provider.id,
+      );
+      return replacement ? { ...provider, ...replacement } : provider;
+    });
+    const wordProvider = DefaultLyricProviders.find(
+      (p) => p.id === "builtin-lrclib-word",
+    );
+    if (wordProvider && !updated.some((p) => p.id === wordProvider.id)) {
+      updated.unshift(wordProvider);
+    }
+    lyricStore.setState({ providers: [...updated] });
+  },
 };

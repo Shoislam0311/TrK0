@@ -4,7 +4,9 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { eq } from "drizzle-orm";
 
-import { downloadTrack, resolveStream } from "@trk0/core";
+import { downloadBestTrack, resolveBestStream } from "@trk0/core";
+import { getArtistsString } from "~/data/artist/utils";
+import { preferenceStore } from "~/stores/Preference/store";
 
 import { db } from "~/db";
 import { tracks } from "~/db/schema";
@@ -37,10 +39,28 @@ export async function downloadOnlineTrack(trackId: string) {
   const dir = new Directory(DownloadDirectory);
   if (!dir.exists) dir.create({ intermediates: true });
 
-  const stream = await resolveStream(track.externalId);
+  const { preferLossless, prefer320 } = preferenceStore.getState();
+  const artist = getArtistsString(track.artists, "") || track.onlineArtist || "";
+  const durationMs = track.duration > 0 ? Math.round(track.duration * 1000) : null;
+  const stream = await resolveBestStream(
+    track.externalId,
+    track.name,
+    artist,
+    durationMs,
+    preferLossless,
+    prefer320,
+  );
   const safeId = track.externalId.replace(/[^a-zA-Z0-9_-]/g, "");
   const destPath = `${DownloadDirectory}/${safeId}${extensionFor(stream.mimeType)}`;
-  const info = await downloadTrack(track.externalId, destPath);
+  const info = await downloadBestTrack(
+    track.externalId,
+    track.name,
+    artist,
+    durationMs,
+    preferLossless,
+    prefer320,
+    destPath,
+  );
 
   await db
     .update(tracks)

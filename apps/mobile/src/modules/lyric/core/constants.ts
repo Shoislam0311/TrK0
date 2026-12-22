@@ -30,10 +30,19 @@ export interface LyricProvider {
  */
 export const DefaultLyricProviders: LyricProvider[] = [
   {
+    id: "builtin-lrclib-word",
+    name: "LRCLIB (word-synced)",
+    endpoint:
+      "https://lrclib.net/api/search?track_name=%name%&artist_name=%artistName%",
+    isJSONResponse: true,
+    headers: `User-Agent: TrK0 (${Links.GitHub})`,
+    traversedFields: ["lyricsfile"],
+  },
+  {
     id: "builtin-lrclib-synced",
     name: "LRCLIB (synced)",
     endpoint:
-      "https://lrclib.net/api/get?track_name=%name%&artist_name=%artistName%&album_name=%albumName%&duration=%duration%",
+      "https://lrclib.net/api/search?track_name=%name%&artist_name=%artistName%",
     isJSONResponse: true,
     headers: `User-Agent: TrK0 (${Links.GitHub})`,
     traversedFields: ["syncedLyrics"],
@@ -42,7 +51,7 @@ export const DefaultLyricProviders: LyricProvider[] = [
     id: "builtin-lrclib-plain",
     name: "LRCLIB (plain)",
     endpoint:
-      "https://lrclib.net/api/get?track_name=%name%&artist_name=%artistName%&album_name=%albumName%&duration=%duration%",
+      "https://lrclib.net/api/search?track_name=%name%&artist_name=%artistName%",
     isJSONResponse: true,
     headers: `User-Agent: TrK0 (${Links.GitHub})`,
     traversedFields: ["plainLyrics"],

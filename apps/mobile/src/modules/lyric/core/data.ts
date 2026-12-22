@@ -48,17 +48,21 @@ export async function fetchLyricFromProvider(
   if (!isJSONResponse) return data || null;
 
   try {
-    // Expected to be an object.
-    let traversalObj = Array.isArray(data) ? data[0] : data;
-
-    // Traverse the object based on the keys. If we end up with an array,
-    // return the 1st item (we expect it to be an object).
-    for (const fieldName of traversedFields) {
-      traversalObj = traversalObj[fieldName];
-      if (Array.isArray(traversalObj)) traversalObj = traversalObj[0];
+    // Search endpoints return an array of candidates; try each until one has
+    // the requested field (e.g. LRCLIB search where the first hit has no
+    // word-synced file but a later one does).
+    const candidates = Array.isArray(data) ? data : [data];
+    for (const candidate of candidates) {
+      let traversalObj = candidate;
+      for (const fieldName of traversedFields) {
+        traversalObj = traversalObj[fieldName];
+        if (Array.isArray(traversalObj)) traversalObj = traversalObj[0];
+      }
+      if (typeof traversalObj === "string" && traversalObj.trim()) {
+        return traversalObj;
+      }
     }
-
-    return typeof traversalObj === "string" ? traversalObj : null;
+    return null;
   } catch (err) {
     console.log(err);
     return null;

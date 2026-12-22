@@ -5,7 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { useOnlineHome } from "~/data/online/queries";
+import { useOnlineCharts, useOnlineHome } from "~/data/online/queries";
 import { playOnlineTrack } from "../actions";
 
 import { ContentPlaceholder } from "~/navigation/components/Placeholder";
@@ -20,6 +20,8 @@ export default function OnlineHome() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { isPending, error, data } = useOnlineHome();
+  const charts = useOnlineCharts();
+  const chartTracks = charts.data?.tracks.slice(0, 12) ?? [];
 
   return (
     <View className="shrink grow gap-2">
@@ -31,7 +33,37 @@ export default function OnlineHome() {
           onPress={() => navigation.navigate("OnlineSearch")}
         />
       </View>
-      <ScrollView contentContainerClassName="grow gap-6 p-4 pb-safe-offset-4">
+      <ScrollView contentContainerClassName="grow gap-5 p-3 pb-safe-offset-4">
+        {chartTracks.length > 0 ? (
+          <View className="gap-2">
+            <Em>Top songs</Em>
+            <View className="flex-row flex-wrap justify-between gap-y-2">
+              {chartTracks.map((track) => (
+                <Ripple
+                  key={track.id}
+                  className="w-[48.5%] flex-row items-center gap-2 bg-transparent p-0"
+                  onPress={() => void playOnlineTrack(track)}
+                >
+                  <MediaImage
+                    type="track"
+                    size={48}
+                    source={track.thumbnailUrl}
+                    className="rounded-md"
+                  />
+                  <View className="shrink grow">
+                    <StyledText numberOfLines={1} className="text-sm">
+                      {track.title}
+                    </StyledText>
+                    <StyledText numberOfLines={1} dim className="text-xs">
+                      {track.artist}
+                    </StyledText>
+                  </View>
+                </Ripple>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         {isPending || error ? (
           <ContentPlaceholder
             isPending={isPending}
@@ -46,12 +78,12 @@ export default function OnlineHome() {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerClassName="gap-3"
+                contentContainerClassName="gap-2"
               >
                 {section.items.map((item) => (
                   <Ripple
                     key={`${item.kind}-${item.id}`}
-                    className="w-32 items-start gap-1 bg-transparent p-0"
+                    className="w-24 items-start gap-1 bg-transparent p-0"
                     onPress={() => {
                       if (item.kind === "track") {
                         void playOnlineTrack({
@@ -73,14 +105,14 @@ export default function OnlineHome() {
                   >
                     <MediaImage
                       type="playlist"
-                      size={128}
+                      size={96}
                       source={item.thumbnailUrl}
                       className="rounded-md"
                     />
-                    <StyledText numberOfLines={1} className="text-sm">
+                    <StyledText numberOfLines={1} className="text-xs">
                       {item.title}
                     </StyledText>
-                    <StyledText numberOfLines={1} dim className="text-xs">
+                    <StyledText numberOfLines={1} dim className="text-[11px]">
                       {item.subtitle}
                     </StyledText>
                   </Ripple>

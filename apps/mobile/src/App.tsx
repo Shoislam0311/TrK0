@@ -1,7 +1,7 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import Bootsplash from "react-native-bootsplash";
 import Animated, {
@@ -12,7 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { usePreferenceStore } from "~/stores/Preference/store";
+import { preferenceStore, usePreferenceStore } from "~/stores/Preference/store";
 import { useStartup } from "~/modules/startup/useStartup";
 import { useScanning } from "~/modules/startup/scanning/useScanning";
 
@@ -30,6 +30,19 @@ export default function App() {
   const { completed, error: scanningError } = useScanning(
     completedStartup && completedOnboarding,
   );
+
+  // Track whether this user had already onboarded before this session. For
+  // existing users, the library scan runs in the background so the app (and
+  // the online feed) opens immediately instead of waiting on the scan.
+  const wasOnboardedRef = useRef<boolean | null>(null);
+  if (completedStartup && wasOnboardedRef.current === null) {
+    wasOnboardedRef.current = preferenceStore.getState().completedOnboarding;
+  }
+  const alreadyOnboarded = wasOnboardedRef.current === true;
+  const appReady =
+    completedStartup &&
+    completedOnboarding &&
+    (alreadyOnboarded || completed);
 
   const OnboardingScreen = useMemo(() => {
     // Prevent flashing in `OnboardingConfiguration` when we're waiting for hydration.
@@ -50,9 +63,9 @@ export default function App() {
     <AppProvider>
       <ErrorBoundary>
         <View ref={handleAppLifeCycle} />
-        {completed && <NavigationContainer />}
+        {appReady && <NavigationContainer />}
 
-        <FakeLayoutTransition unmount={completed}>
+        <FakeLayoutTransition unmount={appReady}>
           <OnboardingScreen />
         </FakeLayoutTransition>
       </ErrorBoundary>

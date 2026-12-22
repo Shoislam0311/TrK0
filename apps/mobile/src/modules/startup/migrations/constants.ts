@@ -12,7 +12,9 @@ export type MigrationOption =
   | "geist-font"
   | "insane-play-event-time"
   | "populate-added-time"
-  | "online-first";
+  | "online-first"
+  | "prefer-320"
+  | "lyric-providers";
 
 /**
  * History of data migrations due to "breaking" changes.
@@ -49,5 +51,9 @@ export const MigrationHistory: Record<
   8: {
     version: "v1.1.0",
     changes: ["online-first"],
+  },
+  9: {
+    version: "v1.2.0",
+    changes: ["prefer-320", "lyric-providers"],
   },
 };

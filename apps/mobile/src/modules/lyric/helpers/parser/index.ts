@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { parseLRC } from "./parseLRC";
+import { parseLyricsFile } from "./parseLyricsFile";
 import { parseTTML } from "./parseTTML";
 import type { SynchronizedLine } from "./utils";
 
@@ -9,6 +10,12 @@ import type { SynchronizedLine } from "./utils";
 export function parseLyrics(lyrics: string): string | SynchronizedLine[] {
   if (lyrics.includes("http://www.w3.org/ns/ttml")) {
     const results = parseTTML(lyrics);
+    if (results.length > 0) return results;
+  }
+
+  //* LRCLIB word-synced `lyricsfile` YAML document.
+  if (/^version:\s*'?1\./.test(lyrics) && /\nlines:/.test(lyrics)) {
+    const results = parseLyricsFile(lyrics);
     if (results.length > 0) return results;
   }
 

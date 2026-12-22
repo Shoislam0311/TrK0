@@ -32,19 +32,19 @@ async function resolveTrackUri(track: Track) {
   const trackId = track.externalId;
   const { preferLossless, prefer320 } = preferenceStore.getState();
   let stream;
-  if (preferLossless || prefer320) {
-    try {
-      stream = await resolveBestStream(
-        trackId,
-        track.name,
-        getArtistsString(track.artists, ""),
-        isNumber(track.duration) ? Math.round(track.duration * 1000) : null,
-        preferLossless,
-        prefer320,
-      );
-    } catch {
-      // Providers may all be down; fall back to InnerTube so playback works.
-    }
+  try {
+    // Built-in direct sources are always tried first: YouTube's anonymous
+    // player endpoint is frequently bot-gated.
+    stream = await resolveBestStream(
+      trackId,
+      track.name,
+      getArtistsString(track.artists, ""),
+      isNumber(track.duration) ? Math.round(track.duration * 1000) : null,
+      preferLossless,
+      prefer320,
+    );
+  } catch {
+    // Providers may all be down; fall back to InnerTube so playback works.
   }
   stream ??= await resolveStream(trackId);
   // Cache codec/bitrate metadata for quality badges once resolved.

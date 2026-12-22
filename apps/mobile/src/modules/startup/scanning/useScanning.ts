@@ -11,6 +11,7 @@ import { findAndSaveArtwork } from "./core/artwork";
 import { findAndSaveAudio } from "./core/audio";
 import { AppCleanUp } from "./core/cleanup";
 
+import { clearAllQueries } from "~/lib/react-query";
 import { Stopwatch } from "~/utils/debug";
 
 /**
@@ -55,6 +56,9 @@ export function useScanning(canStart: boolean) {
     }
     await AppCleanUp.images();
 
+    // The scan can run in the background after launch; refresh any lists that
+    // were already mounted with the pre-scan data.
+    clearAllQueries();
     console.log(`Finished overall in ${stopwatch.stop()}.`);
     setStatus("complete");
   }, [permissionResponse, requestPermission]);

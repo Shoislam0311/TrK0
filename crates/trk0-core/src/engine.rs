@@ -222,10 +222,12 @@ impl Engine {
             }
         }
 
-        if prefer_320 && !title.trim().is_empty() {
+        // Built-in JioSaavn is always attempted (InnerTube's anonymous player
+        // is frequently bot-gated); `prefer_320` only picks the 320-tier cap.
+        if !title.trim().is_empty() {
             match self
                 .saavn
-                .resolve_by_metadata(title, artist, duration_ms, true)
+                .resolve_by_metadata(title, artist, duration_ms, prefer_320)
             {
                 Ok(resolved) => {
                     let stream = StreamInfo {
@@ -343,6 +345,39 @@ impl Engine {
 
     /// Downloads a track's resolved stream to `dest_path` atomically.
     pub fn download_track(&self, track_id: &str, dest_path: &str) -> CoreResult<DownloadInfo> {
+        let stream = self.resolve_stream(track_id.trim())?;
+        self.download_stream(track_id, &stream, dest_path)
+    }
+
+    /// Downloads using the best available source (lossless / JioSaavn / InnerTube).
+    #[allow(clippy::too_many_arguments)]
+    pub fn download_best_track(
+        &self,
+        track_id: &str,
+        title: &str,
+        artist: &str,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        dest_path: &str,
+    ) -> CoreResult<DownloadInfo> {
+        let stream = self.resolve_best_stream(
+            track_id,
+            title,
+            artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+        )?;
+        self.download_stream(track_id, &stream, dest_path)
+    }
+
+    fn download_stream(
+        &self,
+        track_id: &str,
+        stream: &StreamInfo,
+        dest_path: &str,
+    ) -> CoreResult<DownloadInfo> {
         let track_id = track_id.trim();
         validate_video_id(track_id)?;
         if dest_path.trim().is_empty() {
@@ -358,7 +393,6 @@ impl Engine {
             }
         }
 
-        let stream = self.resolve_stream(track_id)?;
         let partial = partial_path(&destination);
         let _ = fs::remove_file(&partial);
 
@@ -415,7 +449,7 @@ impl Engine {
             track_id: track_id.to_string(),
             path: destination.to_string_lossy().into_owned(),
             bytes,
-            source: stream.source,
+            source: stream.source.clone(),
         })
     }
 
