@@ -1,57 +1,54 @@
-# TrK0 — Hosting Specification (v2.0 — Serverless)
+# Hosting
 
-> **Status:** No hosting required · **Date:** 2026-12-21
-> **Decision:** TrK0 ships with **no TrK0-operated server of any kind**. The Vertex Proxmox KVM box is **not needed**.
+> **Decision:** TrK0 is **100% serverless**. There is no TrK0-operated server of any kind, and no hosting is required.
 
----
-
-## 1. Summary
+## Summary
 
 | Topic | Decision |
-|---|---|
+| --- | --- |
 | Servers / VPS / relay | **None** |
-| Rooms relay | **Removed** — no group listening feature |
-| 320 kbps add-on server | **Not used** — built directly into the app (`trk0-sources` in Rust) |
-| Lossless add-on server | **Not used** — built directly into the app (`trk0-sources` in Rust) |
-| Domain / DNS / TLS / Caddy | Not required for TrK0 |
-| Docker / Docker Hub / container images | Not required for TrK0 |
-| Vertex box (2 vCores / 4 GB / 50 GB / IPv6-only) | **Unused** — no dependency |
-| Bandwidth / monthly traffic | **Zero TrK0 bandwidth** — audio goes directly between the phone and the audio source |
-| `QOBUZ_ID_SECRET` deployment secret | Not needed — ID signing (if used) is internal to the app |
-| Static/CI infrastructure | GitHub repo, Releases, optional Pages, Actions (free); cloud macOS CI for iOS builds |
+| Rooms relay | **Removed** — no group-listening feature |
+| 320 kbps add-on server | **Not used** — built into the app (`crates/trk0-sources`) |
+| Lossless add-on server | **Not used** — built into the app (`crates/trk0-sources`) |
+| Domain / DNS / TLS / reverse proxy | Not required |
+| Docker / container images | Not required |
+| Bandwidth / monthly traffic | Zero TrK0 bandwidth — audio flows directly between the device and the source |
+| `QOBUZ_ID_SECRET` deployment secret | Not needed — any ID signing is internal to the app |
+| Static / CI infrastructure | GitHub repository, Releases, optional Pages, and GitHub Actions (free for public repos, including macOS runners) |
 
----
-
-## 2. How audio is fetched without a server
+## How audio is fetched without a server
 
 ### 320 kbps
-- `crates/trk0-sources` calls JioSaavn's public web API directly from the device (no key, no server), resolves the highest available AAC link (up to 320 kbps), and the native player fetches audio straight from JioSaavn's CDN.
+
+`crates/trk0-sources` calls JioSaavn's public web API directly from the device (no key, no server), resolves the highest available AAC link (up to 320 kbps), and hands it to the native player, which fetches audio straight from the CDN.
 
 ### Lossless
-- `crates/trk0-sources` ports the six public providers from Echo's lossless add-on (Qobuz-DL, LastBabe, Monochrome, Deezer, Eljohnzc, Instable) into Rust and races them directly from the device.
-- For hosts that throttle a single connection (e.g. `tracks.monochrome.st`), the app runs a **loopback-only HTTP relay on the phone** (`127.0.0.1`, random port, app-process only) that downloads parallel Range chunks and feeds the native player in order. It is unreachable from the network and is not an internet relay.
 
-### No server fallback
-- If a direct provider is unreachable (endpoint change, rate limit, IPv4-only provider on an IPv6-only network), the source engine races/falls back across the other providers and built-in YouTube Music streaming. Fixes ship as app updates via GitHub Releases.
-- There is no TrK0 server to manage, patch, expose, pay for, or keep awake.
+`crates/trk0-sources` ports the six public providers from Echo's lossless add-on (Qobuz-DL, LastBabe, Monochrome, Deezer, Eljohnzc, Instable) into Rust and races them directly from the device.
+
+For hosts that throttle a single connection (for example `tracks.monochrome.st`), the app runs a **loopback-only HTTP relay on the device**: `127.0.0.1`, random ephemeral port, app-process only, random per-session token. It downloads parallel range chunks and feeds the native player in order. It is unreachable from the network and is not an internet relay.
+
+### Fallback
+
+If a direct provider is unreachable (endpoint change, rate limit, IPv4-only provider on an IPv6-only network), the source engine races and falls back across the other providers and normal YouTube Music playback. Fixes ship as app releases via GitHub Releases. There is no TrK0 server to manage, patch, pay for, or keep awake.
+
+## What lives outside the app
+
+Everything else is free, third-party infrastructure used directly by the app or the device OS:
+
+| Item | Purpose |
+| --- | --- |
+| GitHub repository + Releases | Source, signed APKs, update checks |
+| GitHub Actions | Android and iOS cloud builds |
+| GitHub Pages (optional) | Static landing or policy pages — not required for the app |
+| Third-party APIs | YouTube/InnerTube, JioSaavn, lossless providers, lyrics providers, Odesli/song.link, Wikipedia, and optional integrations (Last.fm, ListenBrainz, Discord, Spotify, Genius, Cast) |
+
+## Archived designs
+
+The earlier Vertex IPv6-only Docker/Caddy/Rooms/add-on hosting design is intentionally dropped and remains only in git history. There is no domain, Docker Hub account, TLS setup, `server.json`, or IPv6 administration associated with TrK0.
 
 ---
 
-## 3. What still lives outside the app (all free, third-party)
+`See also`
 
-| Item | Purpose | Notes |
-|---|---|---|
-| GitHub repository + Releases | Source, signed APK, iOS build artifacts, app self-update checks | Public repo (AGPL-3.0) |
-| GitHub Actions | Android build + cloud macOS CI for iOS Simulator builds | macOS runners included for public repos |
-| GitHub Pages (optional) | Landing page, privacy/disclaimer docs | Static only; not required for the app to work |
-| Third-party APIs | YouTube InnerTube, JioSaavn, lossless providers, lyrics providers, Odesli, Wikipedia, optional Last.fm/ListenBrainz/Discord/Spotify/Genius/Cast | Used directly by the app (or by native OS frameworks); optional integrations require user-supplied keys |
-
----
-
-## 4. Old hosting plan — archived in git history only
-
-The earlier Vertex IPv6-only Docker/Caddy/Rooms/extension hosting design is intentionally dropped. It is no longer part of the architecture, milestones, M0 tasks, or release gates. No domain, Docker Hub account, TLS setup, `server.json`, or IPv6 administration is needed.
-
----
-
-*Last updated: 2026-12-21. Supersedes the Vertex hosting draft (v1.1) and the Oracle/GCP draft (v1.0).*
+[README](../README.md) · [Sources](./SOURCES.md) · [Plan](./PLAN.md) · [ADR 0003](./agency/adr/0003-serverless-direct-sources.md)

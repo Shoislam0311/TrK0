@@ -11,7 +11,7 @@ The original plan hosted a Rooms WebSocket relay and two add-on servers (320 kbp
 - The lossless helper is a client-side racing resolver over six public providers (no private server secret).
 - The only server-like piece (parallel range relay for throttled lossless hosts) can run inside the app on localhost.
 - Hosting introduced avoidable operational cost: IPv6-only reachability, Docker/registry quirks, bandwidth caps, TLS/domain setup, and admin access problems.
-- The user decided to remove TrK0 Rooms entirely and to use built-in direct sources only.
+- Project decision: remove TrK0 Rooms entirely and use built-in direct sources only.
 
 ## Decision
 

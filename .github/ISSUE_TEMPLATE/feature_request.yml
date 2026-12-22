@@ -1,0 +1,44 @@
+name: Feature request
+description: Suggest an improvement or a missing parity feature
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [parity matrix](https://github.com/Shoislam0311/TrK0/blob/main/docs/agency/parity-matrix.md) first — most planned features are already tracked there. TrK0 Rooms / group listening and hosted add-on servers are intentionally out of scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or missing feature
+      description: What are you trying to do, and what is missing or awkward today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the ideal behavior or UI. Keep MissingCore player parity and the serverless boundary in mind.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Playback / player
+        - Library / metadata
+        - Lyrics
+        - Discovery / streaming
+        - Sources / audio quality
+        - Integrations / platform
+        - Branding / docs
+        - Other
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false

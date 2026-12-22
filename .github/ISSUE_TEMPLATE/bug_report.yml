@@ -1,0 +1,80 @@
+name: Bug report
+description: Report broken behavior in a TrK0 build
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Search existing issues first, and do **not** use this form for security vulnerabilities — see [SECURITY.md](https://github.com/Shoislam0311/TrK0/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: TrK0 version or commit
+      description: Release version (e.g. v0.1.0) or the commit/CI run you installed.
+      placeholder: "22b887a / debug APK from CI run ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android device
+        - Android emulator
+        - iOS Simulator
+        - iOS device
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS version
+      placeholder: "Pixel 7, Android 15 / iPhone 15 Simulator, iOS 18"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, screenshots, or screen recording
+      description: Paste relevant log excerpts or attach media. Remove personal data and tokens.
+      render: text
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Playback / player
+        - Library / metadata
+        - Lyrics
+        - Sources / audio quality
+        - UI / navigation
+        - Widgets / Android Auto
+        - Build / installation
+        - Other
+    validations:
+      required: false

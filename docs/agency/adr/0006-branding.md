@@ -20,5 +20,5 @@ The project was previously nicknamed "Type0" and is built on MissingCore/Music a
 ## Consequences
 
 - Rebranding touches `app.config.ts`, Android project namespace/applicationId, assets, strings, deep links, widget labels, and docs.
-- M0 keeps the upstream build unmodified as a baseline; renaming happens in M1.
+- The initial rebrand (identity, identifiers, icons, splash, strings, links, and removal of upstream store/Sentry/branding assets) was executed during M0; remaining visual/string parity checks continue in M1.
 - Upstream sync diffs become slightly larger around branding files; keep brand changes in isolated files where possible.

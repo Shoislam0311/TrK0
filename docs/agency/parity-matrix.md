@@ -1,8 +1,10 @@
-# TrK0 — v1.0 Parity Matrix
+# v1.0 Parity Matrix
 
-> Source of truth for release scope. Public v1.0 ships only when every row is checked and signed off. Removed by decision: TrK0 Rooms / group listening, hosted add-on servers, and custom add-on server URLs. Platform constraints are documented, not cuts.
+> **Source of truth for release scope.** Public v1.0 ships only when every row below is checked and signed off. **Status:** M0 Foundation in progress — nothing is checked until verified with CI or device evidence.
 
-**Legend:** ☐ not started · ◐ in progress · ☑ done + verified · N/A platform-equivalent documented
+**Removed by design:** TrK0 Rooms / group listening, hosted add-on servers, and custom add-on server URLs. Platform constraints are documented, not cuts.
+
+**Legend:** ☐ not started · ◐ in progress · ☑ done + verified · N/A documented platform equivalent
 
 ## A. Playback & streaming
 
@@ -33,7 +35,7 @@
 - [ ] Exact MissingCore Now Playing screen and controls
 - [ ] Vinyl-record seekbar on Now Playing (24 s per rotation; optional 1.8 s "Standard Vinyl Speed" toggle)
 - [ ] Dotted seekbar, dotted dividers, play/pause ring, transitions, haptics
-- [ ] Artwork-based ambient background + dynamic color (opt-in)
+- [ ] Artwork-based ambient background + dynamic colour (opt-in)
 - [ ] Up Next / queue sheet with drag reorder
 - [ ] Hide player thumbnail; crop album art
 - [ ] Multi-provider synced lyrics (LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison) with provider manager
@@ -50,14 +52,14 @@
 - [ ] Per-entity artwork customization (album, artist, genre, playlist, track)
 - [ ] Hidden tracks + blocked artists
 - [ ] Custom themes: create, import/export JSON, light/dark/system, live previews
-- [ ] Custom fonts upload (.ttf/.otf, single-weight handling)
+- [ ] Custom fonts upload (`.ttf`/`.otf`, single-weight handling)
 - [ ] ReplayGain
 - [ ] M3U import/export
 - [ ] CSV import + backup & restore
 - [ ] Spotify playlist import
 - [ ] Listening stats + TrK0 Rewind + share card (9:16 PNG/GIF)
 - [ ] UI density, high refresh rate, hide thumbnails/videos/shorts
-- [ ] Home-screen widgets: 4 widget variants + monochrome media widget + Pulse visualiser (Android: existing stack rebranded; iOS WidgetKit)
+- [ ] Home-screen widgets: 4 widget variants + monochrome media widget + Pulse visualiser (Android: existing stack rebranded; iOS: WidgetKit)
 - [ ] iOS Live Activities / Dynamic Island / Lock Screen controls (iOS platform equivalent)
 
 ## D. Discovery
@@ -76,7 +78,7 @@
 ## E. Audio Lab & built-in direct sources
 
 - [ ] Built-in 320 kbps direct source (JioSaavn client in Rust; highest available AAC bitrate up to 320 kbps; track matching + cache)
-- [ ] Built-in Lossless direct sources (6 public providers; parallel racing; circuit breaker; provider priority/health/fallback)
+- [ ] Built-in lossless direct sources (6 public providers; parallel racing; circuit breaker; provider priority/health/fallback)
 - [ ] On-device loopback range relay for throttled lossless hosts (localhost only, token-authenticated)
 - [ ] Sources settings: enable/disable 320 kbps and Lossless, quality preference, provider priority, health display (no server URLs)
 - [ ] 10-band EQ with presets + AutoEq profiles (MissingCore-style UI extended)
@@ -92,7 +94,7 @@
 - [ ] TrK0 Link LAN pairing (6-digit code), library/playlist/preference sync, playback handoff/remote; mDNS `_trk0._tcp`; mobile-to-mobile, protocol ready for future desktop
 - [ ] Community translations / i18n
 - [ ] Open-source licenses & credits screen
-- [ ] Optional Firebase analytics/crash reporting
+- [ ] Optional Firebase analytics/crash reporting (off by default)
 
 ## G. Shell, identity & DX
 
@@ -101,7 +103,13 @@
 - [ ] Echo feature audit (row-by-row sign-off)
 - [ ] Settings with live preview cards, diagnostics, storage manager, source status
 
-## Removed by user decision (not release gates)
+## Removed by design (not release gates)
 
-- TrK0 Rooms / Listen Together and its relay — removed.
-- Self-hosted 320 kbps / lossless extension servers, add-on server URL manager, `server.json`, Vertex hosting — removed; replaced by built-in direct sources (§E).
+- TrK0 Rooms / Listen Together and its relay.
+- Self-hosted 320 kbps / lossless extension servers, add-on server URL manager, `server.json`, and hosted infrastructure. Replaced by the built-in direct sources in §E.
+
+---
+
+`See also`
+
+[README](../../README.md) · [Plan](../PLAN.md) · [Sources](../SOURCES.md) · [M0 status](./m0-status.md)

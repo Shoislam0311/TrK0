@@ -5,7 +5,7 @@
 
 ## Context
 
-Forking MissingCore/Music (AGPL-3.0-only) requires TrK0 to be distributed under AGPL-3.0-only. Echo Music is GPL-3.0, which is compatible with AGPL-3.0 for the combined work. AGPL conflicts with App Store / Play Store distribution terms and DRM, and the user explicitly chose no stores and no monetization.
+Forking MissingCore/Music (AGPL-3.0-only) requires TrK0 to be distributed under AGPL-3.0-only. Echo Music is GPL-3.0, which is compatible with AGPL-3.0 for the combined work. AGPL conflicts with App Store / Play Store distribution terms and DRM. Project decision: no stores and no monetization.
 
 ## Decision
 

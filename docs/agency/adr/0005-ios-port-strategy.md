@@ -5,7 +5,7 @@
 
 ## Context
 
-MissingCore/Music supports Android only. TrK0 needs iOS with the same UI shell and full native capabilities. The user currently has no Apple ID and no Mac.
+MissingCore/Music supports Android only. TrK0 needs iOS with the same UI shell and full native capabilities. There is currently no Apple ID or local Mac available; iOS builds run on cloud macOS runners.
 
 ## Decision
 

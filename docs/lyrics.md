@@ -1,115 +1,88 @@
 # Lyrics
 
-TrK0 supports displaying lyrics that are user-owned, locally stored, or served by a provider that explicitly grants the necessary rights. You are responsible for ensuring the provider permits use to third-party apps. That being said, here are the methods we use to "accept" lyrics:
+TrK0 displays lyrics that are user-owned, locally stored, or served by a provider that explicitly grants the necessary rights. You are responsible for ensuring a provider permits use in third-party apps.
 
-1. Filling out a form, either by writing out the lyrics or importing a `.lrc` or `.txt` file containing the lyrics.
-2. "Automatically" while on the "Now Playing" screen with "Lyrics" enabled.
+## How lyrics are found
 
-For the "automatic" flow, we go through the following methods:
+Lyrics can be attached in two ways:
 
-1.  Checking for embedded lyrics.
-2.  Checking for adjacent `.lrc` files with the same name as the playing track (excluding the extension).
-    - `.txt` files do not work due to security reasons (would be bad if an app can arbitrarily read `.txt` files on your device).
-3.  Through **user-provided** lyrics providers.
+1. **Manually** — by writing out the lyrics or importing a `.lrc` or `.txt` file containing the lyrics.
+2. **Automatically** — while on the Now Playing screen with lyrics enabled, in this order:
+   1. Embedded lyrics in the audio file.
+   2. An adjacent `.lrc` file with the same name as the playing track (excluding the extension). `.txt` files are not read automatically for security reasons.
+   3. **User-provided** lyrics providers.
 
-If you allows lyrics to be displayed and see a "Manage Lyrics" button, it means that no lyrics were found via the "automatic" flow.
+If lyrics are enabled and a "Manage Lyrics" button appears, none of the automatic methods found lyrics.
 
-On the "Now Playing" screen, when you have defined lyric providers, you can select a specific provider to display lyrics from. If no lyrics are found, the cached lyrics are displayed instead.
+When one or more lyric providers are defined, you can choose which provider to use on the Now Playing screen. If a provider finds nothing, cached lyrics are shown instead.
 
 ## [🧪 Experimental] Lyrics Providers
 
-Lyrics providers are the only means of displaying lyrics from online sources. **It's important to note that it may take some time to display lyrics from the online source.**
+Lyrics providers are the only way to display lyrics from online sources. Fetching from an online source can take a moment.
 
 > [!IMPORTANT]
-> For legal reasons, we do not automatically provide online sources for displaying lyrics as we do not have a license for doing so.
+> For legal reasons, TrK0 does not ship preconfigured online lyric sources. You add providers you are licensed or permitted to query.
 
-### Creating a Lyrics Provider
+### Adding a lyrics provider
 
-Given you have a license to an API that distributes lyrics which can be displayed in this app, here are the components you need to provide to the form found in `Settings > Experimental Features > Lyrics Providers > +`.
+Open `Settings > Experimental Features > Lyrics Providers > +` and fill in:
 
-- `Name`: A name for the lyric provider entry.
-- `Endpoint`: The URL to the API endpoint. For the query parameters in the API endpoint, use the supported placeholder values (`%name%`, `%artistName%`, `%albumName%`, `%duration%`) as the value.
+| Field | Description |
+| --- | --- |
+| `Name` | A label for the provider entry. |
+| `Endpoint` | The API URL. Use the supported placeholders (`%name%`, `%artistName%`, `%albumName%`, `%duration%`) as query parameter values. |
+| `isJSONResponse` | Whether the response is JSON (an array or object). If `false`, the response body is treated as a lyrics string. |
+| `Headers` | A list of `Key: Value` pairs sent with the query, for example `Authorization: Bearer ...` or `X-API-Key: ...`. |
+| `Traversed Fields` | The object properties to follow to reach the lyrics, in order. Leave empty when `isJSONResponse` is `false`. |
 
-  ```
-  https://www.example.com/api/get?artist_name=%artistName%&track_name=%name%&album_name=%albumName%&duration=%duration%
-  ```
+Example endpoint:
 
-- `isJSONResponse`: Whether the response from the API endpoint is an array or object. If set to "false", then we assume the response is a string.
-- `Headers`: A list of `Key: Value` pairs that needs to be attached to the query. For example:
+```text
+https://www.example.com/api/get?artist_name=%artistName%&track_name=%name%&album_name=%albumName%&duration=%duration%
+```
 
-  ```
-  Authorization: Bearer ...
-  X-API-Key: ...
-  ```
+Example traversed fields for a response shaped like:
 
-- `Traversed Fields`: The list of object properties we need to go through to return lyrics. For example:
-
-  ```
-  // If the endpoint returned the following:
-  [
-    {
-      "id": 123456,
-      "name": "Track name",
-      "trackName": "Track name",
-      "artistName": "Artist name",
-      "albumName": "Album name",
-      "duration": 123,
-      "lyrics": {
-        "plain": "...",
-        "synced": "..."
-      }
+```json
+[
+  {
+    "id": 123456,
+    "name": "Track name",
+    "artistName": "Artist name",
+    "albumName": "Album name",
+    "duration": 123,
+    "lyrics": {
+      "plain": "...",
+      "synced": "..."
     }
-  ]
+  }
+]
+```
+enter, in exact order:
 
-  // To get the lyrics, we would write down 2 entries in this exact order:
-  lyrics
-  synced
-  ```
+```text
+lyrics
+synced
+```
 
-  - If `isJSONResponse` is "false", then this should be left empty as the response should be the lyrics themselves.
+If `isJSONResponse` is `false`, leave traversed fields empty because the response should be the lyrics themselves.
 
-## Supported Lyric Formats
+## Supported lyric formats
 
-Unless we support the provided lyrics format, they will be rendered as a static string. In addition, if the lyrics are identified as synchronized, clicking on a line will **seek to the start of the line (we do not support seeking to a specific word)**.
+Unless a provided format is supported, lyrics render as a static string. For synchronized lyrics, clicking a line seeks to the start of that line — seeking to a specific word is not supported.
 
-<table>
-  <thead>
-    <tr>
-      <th>Format</th>
-      <th>Notes</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>LRC</code></td>
-      <td>
-        <ul>
-          <li>Every line starts with <code>[mm:ss.ms]</code> or <code>[mm:ss]</code>.</li>
-          <li>Tags at the start of the lyrics that follow a similar format (ie: <code>[ti:]</code>) will be ignored.</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td><code>LRC A2</code></td>
-      <td>
-        <b>In addition to the <code>LRC</code> notes:</b>
-        <ul>
-          <li>We support word/syllable timestamps with square or angle brackets (ie: <code>[mm:ss.ms]</code>, <code>&lt;mm:ss.ms&gt;</code>).</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td><code>TTML</code></td>
-      <td>
-        <ul>
-          <li>We do not support/take advantage of every feature provided by the <code>TTML</code> lyrics format.</li>
-          <li>For example, inline assistant content (ie: background vocals) will be rendered as a separate line.</li>
-        </ul>
-      </td>
-    </tr>
-  </tbody>
-</table>
+| Format | Notes |
+| --- | --- |
+| `LRC` | Every line starts with `[mm:ss.ms]` or `[mm:ss]`. Tags at the start of the lyrics with a similar format (for example `[ti:]`) are ignored. |
+| `LRC A2` | In addition to `LRC`: supports word/syllable timestamps with square or angle brackets (for example `[mm:ss.ms]`, `<mm:ss.ms>`). |
+| `TTML` | Not every feature of `TTML` is supported. For example, inline assistant content (background vocals) renders as a separate line. |
+
+## Attribution
+
+This guide adapts documentation from [MissingCore/Music](https://github.com/MissingCore/Music) (AGPL-3.0-only).
 
 ---
 
-*Adapted from the MissingCore/Music documentation (AGPL-3.0-only).*
+`See also`
+
+[README](../README.md) · [Privacy](../PRIVACY.md) · [Plan](./PLAN.md) · [Upstream](./UPSTREAM.md)

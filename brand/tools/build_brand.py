@@ -289,7 +289,7 @@ def build() -> None:
     fscale, fox, foy = fit_scale(sym_w, sym_h, 64 * 0.64, 64 * 0.64)
     fav.alpha_composite(
         render_dots(
-            sym_dots, sym_w, sym_h, 64, 64, INK, RED, scale=fscale,
+            sym_dots, sym_w, sym_h, 64, 64, PAPER, RED, scale=fscale,
             offset=((64 - sym_w * fscale) / 2, (64 - sym_h * fscale) / 2),
         )
     )
@@ -300,7 +300,7 @@ def build() -> None:
     bscale, _, _ = fit_scale(hor_w, hor_h, 1280 * 0.62, 320 * 0.58)
     banner.alpha_composite(
         render_dots(
-            hor_dots, hor_w, hor_h, 1280, 320, INK, RED, scale=bscale,
+            hor_dots, hor_w, hor_h, 1280, 320, PAPER, RED, scale=bscale,
             offset=((1280 - hor_w * bscale) / 2, (320 - hor_h * bscale) / 2),
         )
     )
@@ -316,7 +316,7 @@ def build() -> None:
     sscale, _, _ = fit_scale(hor_w, hor_h, 1280 * 0.58, 640 * 0.42)
     social.alpha_composite(
         render_dots(
-            hor_dots, hor_w, hor_h, 1280, 640, INK, RED, scale=sscale,
+            hor_dots, hor_w, hor_h, 1280, 640, PAPER, RED, scale=sscale,
             offset=((1280 - hor_w * sscale) / 2, (640 - hor_h * sscale) / 2 - 30),
         )
     )

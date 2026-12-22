@@ -14,7 +14,7 @@ export const Links = {
   SpecificRelease: (version: string) => `${GITHUB}/releases/tag/${version}`,
   Issues: `${GITHUB}/issues`,
   License: `${GITHUB}/blob/main/LICENSE`,
-  PrivacyPolicy: `${GITHUB}/blob/main/docs/PRIVACY.md`,
+  PrivacyPolicy: `${GITHUB}/blob/main/PRIVACY.md`,
   AndroidAuto: `${GITHUB}/blob/main/docs/android-auto.md`,
   LyricsProviders: `${GITHUB}/blob/main/docs/lyrics.md#-experimental-lyrics-providers`,
 };

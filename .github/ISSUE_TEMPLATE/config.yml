@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Shoislam0311/TrK0/security/advisories/new
+    about: Report vulnerabilities privately. Do not open a public issue.
+  - name: Documentation and build guide
+    url: https://github.com/Shoislam0311/TrK0/blob/main/docs/BUILD.md
+    about: Cloud build workflows, artifacts, and test APK installation.
