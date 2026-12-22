@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQuery } from "@tanstack/react-query";
-import { ne } from "drizzle-orm";
+import { eq, ne } from "drizzle-orm";
 import { useEffect, useRef, useState } from "react";
 
 import { db } from "~/db";
@@ -14,6 +14,7 @@ import { getArtistsSummary } from "~/data/artist/api";
 import { getPlaylistsSummary } from "~/data/playlist/api";
 import { getTracks } from "~/data/track/api";
 import type { CommonTrack } from "~/data/types";
+import { structuredTracksView } from "~/data/views";
 
 import { addTrailingSlash } from "~/utils/string";
 import type { Prettify } from "~/utils/types";
@@ -113,7 +114,7 @@ async function getAllMedia() {
         orderBy: (f, { asc }) => [asc(f.parentPath), asc(f.name)],
       }),
       getPlaylistsSummary(false, [ne(playlists.name, FavoritesPlaylistKey)]),
-      getTracks(),
+      getTracks([eq(structuredTracksView.source, "local")]),
     ]);
 
   // Pre-group the tracks by their `parentFolder` to make things a lot faster.

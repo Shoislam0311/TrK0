@@ -99,6 +99,7 @@ export async function getSortedTracks<
           },
     )
     .from(structuredTracksView)
+    .where(eq(structuredTracksView.source, "local"))
     .orderBy(getTracksOrderedBy("track", sortOptions));
 
   return commonTracksOrIds<SortedTrack, TOnlyIds>(results, onlyIds);
