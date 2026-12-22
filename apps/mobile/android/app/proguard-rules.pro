@@ -11,4 +11,8 @@
 -keep class com.swmansion.reanimated.** { *; }
 -keep class com.facebook.react.turbomodule.** { *; }
 
+# JNA ships desktop-only helpers that reference AWT classes absent on Android.
+-dontwarn java.awt.**
+-dontwarn javax.swing.**
+
 # Add any project specific keep options here:

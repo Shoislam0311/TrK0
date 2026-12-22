@@ -1,6 +1,8 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { Links } from "~/lib/web-browser";
+
 //#region Lyric Provider Form
 export const LyricProviderEndpointPlaceholders = [
   "%name%",
@@ -22,6 +24,39 @@ export interface LyricProvider {
   traversedFields: string[];
 }
 
+/**
+ * Providers seeded on first hydration so lyrics work without any user setup.
+ * Users can still edit, reorder, or delete them like any other provider.
+ */
+export const DefaultLyricProviders: LyricProvider[] = [
+  {
+    id: "builtin-lrclib-synced",
+    name: "LRCLIB (synced)",
+    endpoint:
+      "https://lrclib.net/api/get?track_name=%name%&artist_name=%artistName%&album_name=%albumName%&duration=%duration%",
+    isJSONResponse: true,
+    headers: `User-Agent: TrK0 (${Links.GitHub})`,
+    traversedFields: ["syncedLyrics"],
+  },
+  {
+    id: "builtin-lrclib-plain",
+    name: "LRCLIB (plain)",
+    endpoint:
+      "https://lrclib.net/api/get?track_name=%name%&artist_name=%artistName%&album_name=%albumName%&duration=%duration%",
+    isJSONResponse: true,
+    headers: `User-Agent: TrK0 (${Links.GitHub})`,
+    traversedFields: ["plainLyrics"],
+  },
+  {
+    id: "builtin-lyrics-ovh",
+    name: "lyrics.ovh",
+    endpoint: "https://api.lyrics.ovh/v1/%artistName%/%name%",
+    isJSONResponse: true,
+    headers: "",
+    traversedFields: ["lyrics"],
+  },
+];
+
 //#region Store
 export interface LyricStore {
   /** Determines if the store has been hydrated from AsyncStorage. */
@@ -38,6 +73,8 @@ export interface LyricStore {
   checkEmbedded: boolean;
   /** List of online providers we can get lyrics from. */
   providers: LyricProvider[];
+  /** If we've seeded `DefaultLyricProviders` into `providers`. */
+  hasSeededProviders: boolean;
   /** The online provider currently selected for displaying lyrics. */
   selectedProviderId: string | null;
 
@@ -49,6 +86,7 @@ export const PersistedFields: string[] = [
   "visible",
   "checkEmbedded",
   "providers",
+  "hasSeededProviders",
   "selectedProviderId",
 ] satisfies Array<keyof LyricStore>;
 //#endregion

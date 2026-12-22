@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { getR128Gain } from "@missingcore/react-native-metadata-retriever";
-import { resolveStream } from "@trk0/core";
+import { resolveBestStream, resolveStream } from "@trk0/core";
 import type { Track as AddTrack } from "react-native-audio-browser";
 
 import type { Track } from "~/data/track/types";
 import { getArtistsString } from "~/data/artist/utils";
 import { recordStreamQuality } from "~/data/online/api";
 import { playbackStore } from "~/stores/Playback/store";
+import { preferenceStore } from "~/stores/Preference/store";
 
 import { getImageUri, PlaceholderImageFile } from "~/lib/file-system";
 import { getSafeUri } from "~/utils/string";
@@ -28,7 +29,24 @@ async function resolveTrackUri(track: Track) {
     } catch {}
   }
   if (!track.externalId) throw new Error("Online track has no provider id.");
-  const stream = await resolveStream(track.externalId);
+  const trackId = track.externalId;
+  const { preferLossless, prefer320 } = preferenceStore.getState();
+  let stream;
+  if (preferLossless || prefer320) {
+    try {
+      stream = await resolveBestStream(
+        trackId,
+        track.name,
+        getArtistsString(track.artists, ""),
+        isNumber(track.duration) ? Math.round(track.duration * 1000) : null,
+        preferLossless,
+        prefer320,
+      );
+    } catch {
+      // Providers may all be down; fall back to InnerTube so playback works.
+    }
+  }
+  stream ??= await resolveStream(trackId);
   // Cache codec/bitrate metadata for quality badges once resolved.
   if (!track.format || !track.bitrate) {
     void recordStreamQuality(

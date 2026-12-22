@@ -15,6 +15,7 @@ import uniffi.trk0_uniffi.HomeSection as RustHomeSection
 import uniffi.trk0_uniffi.OnlineCollection as RustOnlineCollection
 import uniffi.trk0_uniffi.Playlist as RustPlaylist
 import uniffi.trk0_uniffi.SearchResults as RustSearchResults
+import uniffi.trk0_uniffi.SourceHealth as RustSourceHealth
 import uniffi.trk0_uniffi.StreamInfo as RustStreamInfo
 import uniffi.trk0_uniffi.Track as RustTrack
 import uniffi.trk0_uniffi.echo as rustEcho
@@ -119,6 +120,46 @@ class Trk0CoreModule : Module() {
       }
     }
 
+    AsyncFunction("resolveBestStream") Coroutine {
+        trackId: String,
+        title: String,
+        artist: String,
+        durationMs: Long?,
+        preferLossless: Boolean,
+        prefer320: Boolean,
+      ->
+      withContext(Dispatchers.IO) {
+        streamInfoToMap(
+          requireEngine().resolveBestStream(
+            trackId,
+            title,
+            artist,
+            durationMs?.toLong(),
+            preferLossless,
+            prefer320,
+          ),
+        )
+      }
+    }
+
+    AsyncFunction("sourceHealth") Coroutine { ->
+      withContext(Dispatchers.IO) {
+        requireEngine().sourceHealth().map(::sourceHealthToMap)
+      }
+    }
+
+    AsyncFunction("relatedTracks") Coroutine {
+        videoId: String,
+        limit: Int?,
+      ->
+      withContext(Dispatchers.IO) {
+        requireEngine().relatedTracks(
+          videoId,
+          limit?.takeIf { it > 0 }?.toUInt(),
+        ).map(::trackToMap)
+      }
+    }
+
     AsyncFunction("downloadTrack") Coroutine {
         trackId: String,
         destPath: String,
@@ -213,6 +254,14 @@ class Trk0CoreModule : Module() {
     "bitrateKbps" to stream.bitrateKbps,
     "expiresInSeconds" to stream.expiresInSeconds,
     "source" to stream.source,
+  )
+
+  private fun sourceHealthToMap(health: RustSourceHealth): Map<String, Any?> = mapOf(
+    "name" to health.name,
+    "kind" to health.kind,
+    "available" to health.available,
+    "failures" to health.failures,
+    "lastError" to health.lastError,
   )
 
   private fun downloadInfoToMap(info: RustDownloadInfo): Map<String, Any?> = mapOf(

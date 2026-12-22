@@ -5,6 +5,13 @@ import AudioBrowser from "react-native-audio-browser";
 
 import { db } from "~/db";
 import { tracksPlayEvents } from "~/db/schema";
+import { eq } from "drizzle-orm";
+import { commonTrackColumns, structuredTracksView } from "~/data/views";
+import { commonTracksOrIds } from "~/data/utils";
+import type { CommonTrack } from "~/data/types";
+import { recordScrobble } from "~/modules/integrations/core/scrobble";
+import { integrationStore } from "~/modules/integrations/core/store";
+import { preferenceStore } from "~/stores/Preference/store";
 
 type ListeningSession = {
   trackId: string;
@@ -16,6 +23,8 @@ export const TrackListeningSession = createTrackListeningSession();
 
 //#region Internal Helpers
 const MIN_PLAY_TIME = 10;
+/** Last.fm-style qualification: half the track, or 4 minutes. */
+const SCROBBLE_MIN_MS = 240_000;
 
 function createTrackListeningSession() {
   let session: ListeningSession | null = null;
@@ -39,6 +48,34 @@ function createTrackListeningSession() {
       } catch (err) {
         console.error("[TrackListeningSession] Failed to record event.", err);
       }
+    }
+
+    await maybeScrobble(trackId, playTime);
+  }
+
+  async function maybeScrobble(trackId: string, playTimeSec: number) {
+    const state = integrationStore.getState();
+    if (!state._hasHydrated) return;
+    if (!state.listenbrainzEnabled && !state.lastfmEnabled) return;
+    // Honors the user's scrobble threshold preference when it's set.
+    const { minSeconds } = preferenceStore.getState();
+
+    try {
+      const rows = await db
+        .select(commonTrackColumns)
+        .from(structuredTracksView)
+        .where(eq(structuredTracksView.id, trackId))
+        .limit(1);
+      const track = commonTracksOrIds<CommonTrack>(rows)[0];
+      if (!track) return;
+      const durationMs = track.duration * 1000;
+      if (durationMs <= 0) return;
+      const playedMs = playTimeSec * 1000;
+      if (playedMs < Math.min(durationMs / 2, SCROBBLE_MIN_MS)) return;
+      if (minSeconds > 0 && playTimeSec < minSeconds) return;
+      recordScrobble(track);
+    } catch (err) {
+      console.log("[Scrobble] Failed to queue scrobble.", err);
     }
   }
 

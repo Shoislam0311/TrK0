@@ -107,9 +107,31 @@ export default function Settings() {
             Leading={<Icon name="search" />}
           />
           <SegmentedList.Item
+            labelText="feat.online.discover"
+            onPress={() => navigation.navigate("OnlineDiscover")}
+            Leading={<Icon name="bar-chart-4-bars" />}
+          />
+          <SegmentedList.Item
+            labelText="feat.online.import"
+            onPress={() => navigation.navigate("SpotifyImport")}
+            Leading={<Icon name="document-search" />}
+          />
+          <SegmentedList.Item
             labelText="feat.online.downloads"
             onPress={() => navigation.navigate("Downloads")}
             Leading={<Icon name="mobile-arrow-down" />}
+          />
+          <SegmentedList.Item
+            labelText="feat.online.sources"
+            supportingText={t("feat.online.sourcesBrief")}
+            onPress={() => navigation.navigate("SourcesSettings")}
+            Leading={<Icon name="queue-music" />}
+          />
+          <SegmentedList.Item
+            labelText="feat.online.scrobbling"
+            supportingText={t("feat.online.scrobblingBrief")}
+            onPress={() => navigation.navigate("ScrobblingSettings")}
+            Leading={<Icon name="bar-chart-4-bars" />}
           />
         </SegmentedList>
 

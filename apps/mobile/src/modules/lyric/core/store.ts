@@ -5,18 +5,29 @@ import { useStore } from "zustand";
 
 import { createPersistedStore } from "~/lib/zustand";
 import type { LyricStore } from "./constants";
-import { PersistedFields } from "./constants";
+import { DefaultLyricProviders, PersistedFields } from "./constants";
 
 export const lyricStore = createPersistedStore<LyricStore>(
   (set) => ({
     _hasHydrated: false,
-    _init: async () => {
+    _init: async (state) => {
+      //? Seed the built-in providers once, keeping any providers the user already has.
+      if (!state.hasSeededProviders) {
+        set({
+          providers:
+            state.providers.length > 0
+              ? state.providers
+              : [...DefaultLyricProviders],
+          hasSeededProviders: true,
+        });
+      }
       set({ _hasHydrated: true });
     },
 
     visible: false,
     checkEmbedded: true,
     providers: [],
+    hasSeededProviders: false,
     selectedProviderId: null,
 
     fullscreen: false,

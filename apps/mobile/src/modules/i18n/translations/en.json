@@ -501,7 +501,16 @@
       "noResults": "No results on YouTube Music.",
       "homeTitle": "YouTube Music",
       "searchAction": "Search",
-      "collection": "Collection"
+      "collection": "Collection",
+      "discover": "Discover",
+      "discoverTitle": "Discover YouTube Music",
+      "discoverBrief": "Explore charts, moods, genres, and podcasts.",
+      "import": "Import Playlist",
+      "importBrief": "Paste a track list to build an online playlist.",
+      "sources": "Audio Sources",
+      "sourcesBrief": "Prefer 320 kbps or lossless streams when available.",
+      "scrobbling": "Scrobbling",
+      "scrobblingBrief": "Send your listening history to ListenBrainz or Last.fm."
     }
   }
 }

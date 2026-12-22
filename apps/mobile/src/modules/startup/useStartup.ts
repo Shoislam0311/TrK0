@@ -25,6 +25,7 @@ import {
   setEQPreset,
 } from "~/modules/audio/equalizer/core/actions";
 import { lyricStore } from "~/modules/lyric/core/store";
+import { integrationStore } from "~/modules/integrations/core/store";
 
 import {
   ImageDirectory,
@@ -124,6 +125,7 @@ async function startupFlow() {
   await preferenceStore.persist.rehydrate();
   await equalizerStore.persist.rehydrate();
   await lyricStore.persist.rehydrate();
+  await integrationStore.persist.rehydrate();
   await viewPreferenceStore.persist.rehydrate();
 
   //? 4. Ensure AudioBrowser is setup & run logic requiring its initialization.

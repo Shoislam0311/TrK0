@@ -63,11 +63,15 @@ import InsightsScreenGroup from "~/modules/insights/screens";
 import LyricScreenGroup from "~/modules/lyric/screens";
 import Downloads from "~/modules/online/screens/DownloadsView";
 import OnlineCollection from "~/modules/online/screens/OnlineCollectionView";
+import OnlineDiscover from "~/modules/online/screens/OnlineDiscoverView";
 import OnlineHome from "~/modules/online/screens/OnlineHomeView";
 import OnlineSearch from "~/modules/online/screens/OnlineSearchView";
+import SourcesSettings from "~/modules/online/screens/SourcesSettingsView";
+import SpotifyImport from "~/modules/online/screens/SpotifyImportView";
 import Search from "~/modules/search/screens/View";
 
 import { PlayFromProvider } from "~/_next/features/media/modules/play-from";
+import ScrobblingSettings from "~/modules/integrations/screens/ScrobblingSettingsView";
 import { preferenceStore, usePreferenceStore } from "~/stores/Preference/store";
 import { useTabsByVisibility } from "~/stores/Preference/hooks";
 import { useBackHandler } from "~/hooks/useBackHandler";
@@ -293,6 +297,14 @@ export const RootStack = createNativeStackNavigator({
       screen: OnlineSearch,
       options: { title: "feat.online.search" },
     },
+    OnlineDiscover: {
+      screen: OnlineDiscover,
+      options: { title: "feat.online.discover" },
+    },
+    SpotifyImport: {
+      screen: SpotifyImport,
+      options: { title: "feat.online.import" },
+    },
     OnlineCollection,
     Downloads: {
       screen: Downloads,
@@ -431,6 +443,14 @@ export const RootStack = createNativeStackNavigator({
         ThirdParty: {
           screen: ThirdParty,
           options: { title: "feat.thirdParty.title" },
+        },
+        SourcesSettings: {
+          screen: SourcesSettings,
+          options: { title: "feat.online.sources" },
+        },
+        ScrobblingSettings: {
+          screen: ScrobblingSettings,
+          options: { title: "feat.online.scrobbling" },
         },
         PackageLicense,
       },

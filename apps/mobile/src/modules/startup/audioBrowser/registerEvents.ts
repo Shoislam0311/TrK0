@@ -11,6 +11,8 @@ import { playbackStore } from "~/stores/Playback/store";
 import { PlaybackControls, Queue } from "~/stores/Playback/actions";
 import { preferenceStore } from "~/stores/Preference/store";
 import { sessionStore } from "~/stores/Session/store";
+import { saveOnlineList } from "~/data/online/api";
+import { relatedTracks } from "@trk0/core";
 import { TrackListeningSession } from "~/modules/insights/core/TrackListeningSession";
 import { AppCleanUp } from "../scanning/core/cleanup";
 
@@ -120,9 +122,29 @@ export function registerEvents() {
 
   // Called when "Smooth Playback Transition" doesn't trigger.
   AudioBrowser.onQueueEnded.addListener(async () => {
-    await TrackListeningSession.finalize();
-    const { playbackDelay } = preferenceStore.getState();
+    TrackListeningSession.finalize();
+    const { playbackDelay, flowAutoplay } = preferenceStore.getState();
     if (playbackDelay > 0) await bgWait(playbackDelay * 1000);
+
+    // TrK0 Flow: keep playing with related tracks instead of stopping.
+    if (flowAutoplay) {
+      const active = playbackStore.getState().activeTrack;
+      if (active?.source === "youtube" && active.externalId) {
+        try {
+          const related = await relatedTracks(active.externalId, 10);
+          if (related.length > 0) {
+            const saved = await saveOnlineList({
+              id: `online:flow-${Date.now()}`,
+              name: "TrK0 Flow",
+              tracks: related,
+            });
+            Queue.addToEnd({ id: saved.trackIds, name: "TrK0 Flow" });
+          }
+        } catch (err) {
+          console.log("[Flow] Could not load related tracks.", err);
+        }
+      }
+    }
     await PlaybackControls.next(true); // Prevent updating the repeat setting.
   });
 
@@ -151,6 +173,7 @@ export function registerEvents() {
     //* Playback Session Tracking (Play Count + Time)
     await TrackListeningSession.start(playbackStore.getState().activeTrack?.id);
 
+    //* Scrobbling is handled by the progress threshold check above.
     await revalidateWidgets();
   });
 

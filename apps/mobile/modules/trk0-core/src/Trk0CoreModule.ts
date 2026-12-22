@@ -91,6 +91,15 @@ export type Trk0EngineInfo = {
   clientVersion: string;
 };
 
+export type Trk0SourceHealth = {
+  name: string;
+  /** `"320kbps"` for JioSaavn, `"lossless"` for lossless providers. */
+  kind: string;
+  available: boolean;
+  failures: number;
+  lastError: string | null;
+};
+
 export type Trk0SearchFilter =
   | "all"
   | "songs"
@@ -122,6 +131,19 @@ declare class Trk0CoreModule extends NativeModule {
   ): Promise<Trk0HomeFeed>;
   browse(browseId: string, limit: number | null): Promise<Trk0OnlineCollection>;
   resolveStream(trackId: string): Promise<Trk0StreamInfo>;
+  resolveBestStream(
+    trackId: string,
+    title: string,
+    artist: string,
+    durationMs: number | null,
+    preferLossless: boolean,
+    prefer320: boolean,
+  ): Promise<Trk0StreamInfo>;
+  sourceHealth(): Promise<Trk0SourceHealth[]>;
+  relatedTracks(
+    videoId: string,
+    limit: number | null,
+  ): Promise<Trk0Track[]>;
   downloadTrack(trackId: string, destPath: string): Promise<Trk0DownloadInfo>;
   clearCache(): Promise<void>;
   pruneCache(): Promise<void>;
@@ -208,6 +230,44 @@ export async function resolveStream(
 ): Promise<Trk0StreamInfo> {
   await initializeEngine();
   return getNativeModule().resolveStream(trackId);
+}
+
+/**
+ * Resolves the best available stream for an online track, honouring the
+ * lossless / 320kbps preferences before falling back to InnerTube.
+ */
+export async function resolveBestStream(
+  trackId: string,
+  title: string,
+  artist: string,
+  durationMs: number | null = null,
+  preferLossless = false,
+  prefer320 = false,
+): Promise<Trk0StreamInfo> {
+  await initializeEngine();
+  return getNativeModule().resolveBestStream(
+    trackId,
+    title,
+    artist,
+    durationMs,
+    preferLossless,
+    prefer320,
+  );
+}
+
+/** Health snapshot for every built-in source provider. */
+export async function sourceHealth(): Promise<Trk0SourceHealth[]> {
+  await initializeEngine();
+  return getNativeModule().sourceHealth();
+}
+
+/** Tracks related to `videoId`, used by Flow autoplay. */
+export async function relatedTracks(
+  videoId: string,
+  limit: number | null = null,
+): Promise<Trk0Track[]> {
+  await initializeEngine();
+  return getNativeModule().relatedTracks(videoId, limit);
 }
 
 export async function downloadTrack(

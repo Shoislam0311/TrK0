@@ -5,7 +5,7 @@ import { TrueSheet } from "@lodev09/react-native-true-sheet";
 import { useNavigation, useNavigationState } from "@react-navigation/native";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Share, View } from "react-native";
 
 import type { SupportedIconName } from "~/resources/icons";
 import { Icon } from "~/resources/icons";
@@ -35,6 +35,7 @@ import { DetachedSheet } from "~/components/Sheet";
 import { SheetButtonGroup } from "~/components/Sheet/SheetButtonGroup";
 import { useSheetRef } from "~/components/Sheet/useSheetRef";
 import { StyledText } from "~/components/Typography/StyledText";
+import { getTrackShareUrl } from "~/modules/integrations/core/share";
 import { FavoritesPlaylistKey } from "~/modules/media/constants";
 import { AddToPlaylistsSheetBase } from "~/modules/media/components/AddToPlaylistsSheetBase";
 import { ArtistsLink } from "~/modules/media/components/ArtistsLink";
@@ -231,7 +232,7 @@ function IconActions(props: { data: Track; editArtwork: VoidFunction }) {
       <IconButton
         icon="share"
         accessibilityLabel={t("term.share")}
-        onPress={sheetAction(() => shareFile(props.data.uri))}
+        onPress={sheetAction(() => shareTrack(props.data))}
         size="md"
       />
     </View>
@@ -273,5 +274,19 @@ function sheetAction(onPress: VoidFunction) {
     TrueSheet.dismiss(TRACK_GLOBAL_SHEET_KEY);
     onPress();
   };
+}
+
+/** Shares the audio file for local tracks, otherwise a link to the track. */
+async function shareTrack(track: Track) {
+  const url = await getTrackShareUrl(track);
+  if (!url) {
+    await shareFile(track.uri);
+    return;
+  }
+  try {
+    await Share.share({ message: `${track.name}\n${url}` });
+  } catch (err) {
+    console.log(err);
+  }
 }
 //#endregion
