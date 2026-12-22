@@ -41,6 +41,20 @@ export function PlaybackOptionsSheet(props: {
   const navigateToList = useCallback(async () => {
     if (!playingSource) return;
     await props.ref.current?.dismiss();
+    if (playingSource.id === "online:downloads") {
+      navigation.navigate("Downloads");
+      return;
+    }
+    if (playingSource.id.startsWith("online:")) {
+      navigation.navigate("OnlineCollection", {
+        id: playingSource.id.slice("online:".length),
+      });
+      return;
+    }
+    if (playingSource.id.startsWith("online-track:")) {
+      navigation.navigate("OnlineHome");
+      return;
+    }
     navigation.popTo(...getMediaLinkContext(playingSource));
   }, [navigation, props.ref, playingSource]);
 

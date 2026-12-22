@@ -95,6 +95,8 @@ function Metadata({ track }: { track: Track }) {
   const { t } = useTranslation();
   const navigation = useNavigation("NowPlaying");
   const alternativeLayout = usePreferenceStore((s) => s.alternativeInfoLayout);
+  const isOnline = track.source === "youtube";
+  const artistNames = track.artists ?? [];
 
   return (
     <View className="flex-row items-center gap-4">
@@ -103,21 +105,37 @@ function Metadata({ track }: { track: Track }) {
         <Marquee center={alternativeLayout}>
           <StyledText className="text-xl/[1.125]">{track.name}</StyledText>
         </Marquee>
-        <ArtistsLink
-          artists={track.artists}
-          popStrategy="popScreen"
-          center={alternativeLayout}
-          className="text-sm/[1.125]"
-        />
+        {isOnline ? (
+          artistNames.length > 0 ? (
+            <Marquee center={alternativeLayout}>
+              <StyledText className="text-sm/[1.125] text-primary">
+                {artistNames.join(", ")}
+              </StyledText>
+            </Marquee>
+          ) : null
+        ) : (
+          <ArtistsLink
+            artists={track.artists}
+            popStrategy="popScreen"
+            center={alternativeLayout}
+            className="text-sm/[1.125]"
+          />
+        )}
         {track.albumName ? (
           <Marquee center={alternativeLayout}>
-            <Pressable
-              onPress={() => navigation.popTo("Album", { id: track.albumId! })}
-            >
+            {isOnline || !track.albumId ? (
               <StyledText dim className="text-sm/[1.125]">
                 {track.albumName}
               </StyledText>
-            </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => navigation.popTo("Album", { id: track.albumId! })}
+              >
+                <StyledText dim className="text-sm/[1.125]">
+                  {track.albumName}
+                </StyledText>
+              </Pressable>
+            )}
           </Marquee>
         ) : null}
       </View>
