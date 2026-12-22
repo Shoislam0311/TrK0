@@ -94,6 +94,16 @@ jobs:
       - name: Typecheck
         working-directory: apps/mobile
         run: pnpm typecheck
+      - name: Generate debug signing keystore
+        # debug.keystore is gitignored (local signing material); CI creates an
+        # ephemeral key with the credentials expected by app/build.gradle.
+        working-directory: apps/mobile/android/app
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore -storetype JKS \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
       - name: Build debug APK
         working-directory: apps/mobile/android
         run: |
