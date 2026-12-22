@@ -19,7 +19,13 @@ import { isNumber } from "~/utils/validation";
 /** Returns a playable URI for a track: downloaded file or resolved stream. */
 async function resolveTrackUri(track: Track) {
   if (track.source !== "youtube") return track.uri;
-  if (track.downloadPath) return track.downloadPath;
+  if (track.downloadPath) {
+    try {
+      const { File } = await import("expo-file-system");
+      const file = new File(track.downloadPath.replace(/^file:\/\//, ""));
+      if (file.exists) return track.downloadPath;
+    } catch {}
+  }
   if (!track.externalId) throw new Error("Online track has no provider id.");
   const stream = await resolveStream(track.externalId);
   return stream.url;
