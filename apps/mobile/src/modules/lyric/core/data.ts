@@ -37,7 +37,7 @@ export async function fetchLyricFromProvider(
   const response = await fetch(populateEndpointString(track, endpoint), {
     headers: HTTPHeaders.merge(HTTPHeaders.parse(headers), {
       "Content-Type": isJSONResponse ? "application/json" : "text/plain",
-      "User-Agent": `MissingCore Music ${APP_VERSION} (${Links.GitHub})`,
+      "User-Agent": `TrK0 ${APP_VERSION} (${Links.GitHub})`,
     }),
     signal,
   });

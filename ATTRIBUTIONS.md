@@ -36,4 +36,4 @@ TrK0 talks directly from the user's device to third-party services. It does not 
 
 ## Fonts and assets
 
-The MissingCore fork retains its bundled fonts and assets under their original licenses (see `apps/mobile/UPSTREAM_THIRD_PARTY.md`). New TrK0 brand assets are original works. Upstream trademarks and brand assets are not used as TrK0 branding.
+The MissingCore fork retains its bundled fonts and assets under their original licenses (see `apps/mobile/UPSTREAM_THIRD_PARTY.md`). New TrK0 brand assets are original works; the dot-matrix wordmark glyph geometry is derived from the bundled **NDot JP Extended** font (`Ndot-77_JP_Extended.ttf`, SIL Open Font License 1.1, credited in `apps/mobile/src/resources/licenses.json`), drawn as circles rather than live text. Upstream trademarks and brand assets are not used as TrK0 branding.

@@ -92,9 +92,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace 'com.cyanchill.missingcore.music'
+    namespace 'com.trk0.music'
     defaultConfig {
-        applicationId 'com.cyanchill.missingcore.music'
+        applicationId 'com.trk0.music'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 2400

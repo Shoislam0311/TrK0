@@ -1,15 +1,15 @@
 {
-  "name": "music",
+  "name": "trk0",
   "private": true,
   "main": "index.ts",
   "version": "3.10.0",
-  "description": "A Nothing inspired music player.",
+  "description": "TrK0 — open-source, ad-free music player for Android and iOS.",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/MissingCore/Music"
+    "url": "https://github.com/Shoislam0311/TrK0"
   },
-  "author": "cyanChill",
+  "author": "TrK0 contributors",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android --variant debugOptimized",

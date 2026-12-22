@@ -9,10 +9,10 @@
 
 **Ionicons**
 
-- We use `color-wand`, `flask-filled`, `logo-github`, `logo-google-playstore`, `repeat`, and `shuffle`.
+- We use `color-wand`, `flask-filled`, `logo-github`, `repeat`, and `shuffle`.
 
 **Custom Icons**
 
-- `glyph-face`, `glyph-music`
-- `nothing-arrow-right`
+- `glyph-music` — the TrK0 dot-matrix symbol (used as the missing-artwork placeholder for all media types).
+- `swipe-arrow-right` — inherited upstream swipe indicator.
 - `repeat-one` is a custom icon based on Ionicons' `repeat` & `calendar-number` icons.

@@ -10,10 +10,8 @@ import {
   PreferenceTogglers,
 } from "~/stores/Preference/actions";
 
-import { Links, openLink } from "~/lib/web-browser";
 import { FlatList } from "~/components/Base/List";
 import { Ripple } from "~/components/Base/Pressable";
-import { ExtendedTButton } from "~/components/Form/Button";
 import { ClickwrapCheckbox } from "~/components/Form/Checkbox";
 import { RadioField } from "~/components/Form/Radio";
 import { Marquee } from "~/components/Marquee";
@@ -65,13 +63,6 @@ export function LanguageSheet(props: { ref: TrueSheetRef }) {
             onCheck={PreferenceTogglers.toggleForceLTR}
           />
         ) : null}
-
-        <ExtendedTButton
-          textKey="feat.language.extra.contribute"
-          onPress={() => openLink(Links.Translations)}
-          Trailing={<Icon name="open-in-new" size={20} />}
-          className="rounded-full"
-        />
 
         <DetachedDimView dimness={dimness} />
       </DetachedSheet>

@@ -116,7 +116,6 @@
       "brief": "Новое обновление уже вышло!",
       "extra": {
         "downloadAPK": "Скачать последний APK",
-        "updateGoogle": "Обновить через Play Store",
         "version": "Версия",
         "checkUpdates": "Проверить обновление",
         "rcNotification": "Предрелизные уведомления"

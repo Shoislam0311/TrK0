@@ -116,7 +116,6 @@
       "brief": "Hay una nueva versión lista para instalar.",
       "extra": {
         "downloadAPK": "Descargar APK más reciente",
-        "updateGoogle": "Actualizar desde Play Store",
         "version": "Versión",
         "checkUpdates": "Buscar actualizaciones",
         "rcNotification": "Notificación de versión preliminar"

@@ -140,7 +140,6 @@
       "brief": "A new update is available!",
       "extra": {
         "downloadAPK": "Download the latest APK",
-        "updateGoogle": "Update via Play Store",
 
         "version": "Version",
         "checkUpdates": "Check for Updates",

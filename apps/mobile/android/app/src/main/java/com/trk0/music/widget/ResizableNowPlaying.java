@@ -1,4 +1,4 @@
-package com.cyanchill.missingcore.music.widget;
+package com.trk0.music.widget;
 
 import com.reactnativeandroidwidget.RNWidgetProvider;
 

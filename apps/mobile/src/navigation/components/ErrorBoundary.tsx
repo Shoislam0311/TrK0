@@ -6,13 +6,11 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import Bootsplash from "react-native-bootsplash";
 
-import { CAN_SENTRY_REPORT } from "~/env";
 import { playbackStore } from "~/stores/Playback/store";
 import { useFloatingContent } from "../hooks/useFloatingContent";
 import { ListLayout } from "../layouts/ListLayout";
 import { AppProvider } from "../providers/AppProvider";
 
-import { Sentry } from "~/lib/sentry";
 import { Links, openLink } from "~/lib/web-browser";
 import { Button } from "~/components/Form/Button";
 import { AccentText } from "~/components/Typography/AccentText";
@@ -58,11 +56,8 @@ function ErrorLayout({ error }: { error: Error }) {
     Bootsplash.hide();
     playbackStore.getState().reset();
 
-    // Send error message to Sentry.
-    if (CAN_SENTRY_REPORT) Sentry.captureException(error);
-
     return () => {};
-  }, [error]);
+  }, []);
 
   return (
     <>

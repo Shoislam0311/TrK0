@@ -69,7 +69,7 @@ export function MediaImage({
     } else {
       return (
         <PlaceholderImage
-          icon={`glyph-${type === "artist" ? "face" : "music"}`}
+          icon="glyph-music"
           size={size}
           className={usedClasses}
         />

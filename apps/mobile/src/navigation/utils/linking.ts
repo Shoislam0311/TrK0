@@ -16,7 +16,7 @@ import type { Maybe } from "~/utils/types";
 let handledInitialURL = false;
 
 export const linking: LinkingOptions<RootParamList> = {
-  prefixes: ["music://"],
+  prefixes: ["trk0://"],
 
   // Have deep links use essentially `NAVIGATE_DEPRECATED`.
   getActionFromState(state, options) {
@@ -32,7 +32,7 @@ export const linking: LinkingOptions<RootParamList> = {
       Linking.getInitialURL()
         .then(handleContentURL)
         .then((isContentURL) => {
-          if (isContentURL) listener("music://now-playing");
+          if (isContentURL) listener("trk0://now-playing");
         });
 
       handledInitialURL = true;
@@ -44,7 +44,7 @@ export const linking: LinkingOptions<RootParamList> = {
         url === "audiobrowser://notification" ||
         (await handleContentURL(url))
       ) {
-        listener("music://now-playing");
+        listener("trk0://now-playing");
       } else {
         listener(url);
       }

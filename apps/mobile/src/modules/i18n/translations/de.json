@@ -116,7 +116,6 @@
       "brief": "Ein neues Update ist verfügbar!",
       "extra": {
         "downloadAPK": "Die neueste APK herunterladen",
-        "updateGoogle": "Update über Play Store",
         "version": "Version",
         "checkUpdates": "Nach Updates suchen",
         "rcNotification": "Benachrichtigung für Vorabversion"

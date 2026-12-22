@@ -10,39 +10,30 @@ import type { WithAndroidWidgetsParams } from "react-native-android-widget";
 import bootsplashPlugin from "react-native-bootsplash/expo";
 
 const BUILD_THEME: "light" | "dark" = "light";
-const BACKGROUND_COLOR = BUILD_THEME === "light" ? "#F2F2F2" : "#000000";
-const ICON_BACKGROUND_COLOR = BUILD_THEME === "light" ? "#FFFFFF" : "#000000";
+const BACKGROUND_COLOR = BUILD_THEME === "light" ? "#F2F2F0" : "#080808";
+const ICON_BACKGROUND_COLOR = "#080808";
 
 export default (): ExpoConfig => {
-  const optionalPlugins: ExpoConfig["plugins"] = [];
-
-  //? Even if we uninstall `@sentry/react-native`, the build will fail
-  //? due to it being referenced in the plugin.
-  if (process.env.EXPO_PUBLIC_WITH_SENTRY === "true") {
-    optionalPlugins.push(["@sentry/react-native/expo", sentryPluginConfig]);
-  }
-
   return {
-    name: "Music",
-    slug: "Music",
-    description: "A Nothing inspired music player.",
+    name: "TrK0",
+    slug: "trk0",
+    description: "TrK0 — open-source, ad-free music player for Android and iOS.",
     version: "3.10.0",
     platforms: ["android", "ios"],
-    githubUrl: "https://github.com/MissingCore/Music",
+    githubUrl: "https://github.com/Shoislam0311/TrK0",
     orientation: "portrait",
-    primaryColor: "#C8102E",
+    primaryColor: "#D71921",
     icon: `./assets/${BUILD_THEME}/icon.png`,
-    scheme: ["com.cyanchill.missingcore.music"],
+    scheme: ["trk0"],
     backgroundColor: BACKGROUND_COLOR,
     userInterfaceStyle: "automatic",
     assetBundlePatterns: ["**/*"],
     ios: {
-      // M0 keeps the upstream Android identity as the baseline until M1 rebrand.
-      bundleIdentifier: "com.cyanchill.missingcore.music",
+      bundleIdentifier: "com.trk0.music",
       supportsTablet: false,
     },
     android: {
-      package: "com.cyanchill.missingcore.music",
+      package: "com.trk0.music",
       versionCode: 2400,
       allowBackup: false,
       adaptiveIcon: {
@@ -130,7 +121,6 @@ export default (): ExpoConfig => {
           ],
         },
       ],
-      ...optionalPlugins,
     ],
     experiments: {
       reactCompiler: true,
@@ -139,17 +129,8 @@ export default (): ExpoConfig => {
 };
 
 //#region Sentry Plugin Configs
-const sentryPluginConfig = {
-  project: "music",
-  organization: "missingcore",
-  experimental_android: {
-    enableAndroidGradlePlugin: true,
-    autoUploadProguardMapping: true,
-    uploadNativeSymbols: true,
-    includeNativeSources: true,
-    includeSourceContext: true,
-  },
-};
+//? Sentry is not part of official TrK0 builds. If error reporting is enabled
+//? later, configure a TrK0-owned project here instead of upstream's.
 //#endregion
 
 //#region Widget Plugin Configs

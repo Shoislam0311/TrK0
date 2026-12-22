@@ -116,7 +116,6 @@
       "brief": "最新のバージョンが公開されています！",
       "extra": {
         "downloadAPK": "最新の APK をダウンロード",
-        "updateGoogle": "Play ストアで更新",
         "version": "バージョン",
         "checkUpdates": "更新を確認する",
         "rcNotification": "プレリリースの通知"

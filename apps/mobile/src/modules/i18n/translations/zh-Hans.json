@@ -116,7 +116,6 @@
       "brief": "有新的更新可用！",
       "extra": {
         "downloadAPK": "下载最新版本的 APK",
-        "updateGoogle": "从 Play Store 更新",
         "version": "版本",
         "checkUpdates": "检查更新",
         "rcNotification": "预发布通知"

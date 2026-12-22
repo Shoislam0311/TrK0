@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">Music</string>
+  <string name="app_name">TrK0</string>
   <string name="widget_artworkplayer_description" translatable="false">[Experimental] Displays track artwork and allows for play/pause.</string>
   <string name="widget_nowplaying_description" translatable="false">[Experimental] Quick access to your media controls.</string>
   <string name="widget_resizablenowplaying_description" translatable="false">[Experimental] Quick access to your media controls.</string>

@@ -6,24 +6,17 @@ import { Linking } from "react-native";
 import { APP_VERSION } from "~/constants/Config";
 
 //#region Constants
-const GITHUB = "https://github.com/MissingCore/Music";
-
-function getReleaseNotesLink(version: string) {
-  return `${GITHUB}/releases/tag/${version}`;
-}
+const GITHUB = "https://github.com/Shoislam0311/TrK0";
 
 export const Links = {
   GitHub: GITHUB,
-  PlayStore:
-    "https://play.google.com/store/apps/details?id=com.cyanchill.missingcore.music",
-  CurrentRelease: getReleaseNotesLink(APP_VERSION),
-  SpecificRelease: (version: string) => getReleaseNotesLink(version),
+  CurrentRelease: `${GITHUB}/releases/tag/${APP_VERSION}`,
+  SpecificRelease: (version: string) => `${GITHUB}/releases/tag/${version}`,
   Issues: `${GITHUB}/issues`,
-  License: `${GITHUB}?tab=readme-ov-file#legal`,
-  PrivacyPolicy: "https://missingcore.cyanchill.com/music/privacy-policy",
-  Translations: "https://crowdin.com/project/missingcore-music",
-  AndroidAuto: `${GITHUB}/blob/dev/docs/android-auto.md`,
-  LyricsProviders: `${GITHUB}/blob/dev/docs/lyrics.md#-experimental-lyrics-providers`,
+  License: `${GITHUB}/blob/main/LICENSE`,
+  PrivacyPolicy: `${GITHUB}/blob/main/docs/PRIVACY.md`,
+  AndroidAuto: `${GITHUB}/blob/main/docs/android-auto.md`,
+  LyricsProviders: `${GITHUB}/blob/main/docs/lyrics.md#-experimental-lyrics-providers`,
 };
 //#endregion
 

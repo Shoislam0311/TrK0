@@ -57,8 +57,13 @@ jobs:
 
       - name: Build iOS Simulator app (unsigned)
         run: |
-          WORKSPACE="$(ls ios/*.xcworkspace | head -n 1)"
-          SCHEME="$(xcodebuild -workspace "$WORKSPACE" -list -json | python3 -c 'import json,sys; d=json.load(sys.stdin)["workspace"]; print(d["schemes"][0])')"
+          WORKSPACE="$(find "$PWD/ios" -maxdepth 1 -name '*.xcworkspace' -type d | head -n 1)"
+          if [ -z "$WORKSPACE" ] || [ ! -f "$WORKSPACE/contents.xcworkspacedata" ]; then
+            echo "No valid iOS workspace found under $PWD/ios" >&2
+            ls -la ios >&2
+            exit 1
+          fi
+          SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
           echo "Workspace=$WORKSPACE Scheme=$SCHEME"
           xcodebuild \
             -workspace "$WORKSPACE" \

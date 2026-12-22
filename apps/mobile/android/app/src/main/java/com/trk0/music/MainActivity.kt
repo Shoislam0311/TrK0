@@ -1,4 +1,4 @@
-package com.cyanchill.missingcore.music
+package com.trk0.music
 import com.zoontek.rnbootsplash.RNBootSplash
 
 import android.os.Build

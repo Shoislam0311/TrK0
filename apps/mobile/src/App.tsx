@@ -12,7 +12,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { INITIALIZE_SENTRY } from "~/env";
 import { usePreferenceStore } from "~/stores/Preference/store";
 import { useStartup } from "~/modules/startup/useStartup";
 import { useScanning } from "~/modules/startup/scanning/useScanning";
@@ -24,28 +23,6 @@ import { OnboardingConfiguration } from "~/modules/startup/screens/OnboardingCon
 import { ScanningProgress } from "~/modules/startup/screens/ScanningProgressView";
 
 import "~/modules/i18n"; // Make sure translations are bundled.
-import { Sentry } from "~/lib/sentry";
-
-if (INITIALIZE_SENTRY) {
-  const RemovedIntegrations = new Set(["ConsoleLogs", "MobileReplay"]);
-
-  Sentry.init({
-    dsn: "https://bbd726405356cdfb20b85f5f924fd3e3@o4507687432617984.ingest.us.sentry.io/4507687447101440",
-    ignoreErrors: [
-      /Missing .* permissions/,
-      // Expo development errors:
-      "Unable to activate keep awake",
-      // Error caused by user configuration:
-      "No matching browser activity found",
-      "non-premultiplied bitmap",
-    ],
-    enableAutoConsoleLogs: false,
-    //? Disable logging console messages in Sentry introduced in `@sentry/react-native@7.4.0`.
-    integrations(integrations: Array<{ name: string }>) {
-      return integrations.filter((i) => !RemovedIntegrations.has(i.name));
-    },
-  });
-}
 
 export default function App() {
   const { success: completedStartup, error } = useStartup();

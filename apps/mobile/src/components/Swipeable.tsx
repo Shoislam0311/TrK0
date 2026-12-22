@@ -299,7 +299,7 @@ function SwipeIconWrapper({
 function SwipeIcon({ rotate = false }) {
   return (
     <View className={rotate ? "rotate-180" : undefined}>
-      <Icon name="nothing-arrow-right" size={32} />
+      <Icon name="swipe-arrow-right" size={32} />
     </View>
   );
 }

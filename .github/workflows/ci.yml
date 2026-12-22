@@ -49,6 +49,14 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
           ls "$ANDROID_NDK_HOME" | head -5
+      - name: Install CMake 3.31.6 (required by React Native native modules)
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          yes | "$SDKMANAGER" --install "cmake;3.31.6" >/dev/null
+          "$SDKMANAGER" --list_installed | grep -F "cmake;3.31.6"
       - name: Build Rust for Android (arm64 + x86_64)
         run: scripts/build-rust-android.sh debug arm64-v8a x86_64
       - name: Build host library + generate Kotlin bindings

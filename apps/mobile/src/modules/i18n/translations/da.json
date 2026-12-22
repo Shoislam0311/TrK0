@@ -116,7 +116,6 @@
       "brief": "En ny opdatering er tilgængelig!",
       "extra": {
         "downloadAPK": "Download den nyeste APK",
-        "updateGoogle": "Opdatér via Play Store",
         "version": "App-Version",
         "checkUpdates": "Tjek for opdateringer",
         "rcNotification": "Notifikation, når en ny forudversion udgives"
