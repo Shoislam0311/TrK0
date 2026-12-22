@@ -2,6 +2,14 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.2.1] - 2026-12-22
+
+### Fixed
+
+- **Wrong-artist matches**: when a same-title song by a different artist was in
+  the JioSaavn results, it could outrank the requested track. Artist mismatch
+  now scores far below a correct (or partial, e.g. multi-artist credit) match.
+
 ## [1.2.0] - 2026-12-22
 
 Online playback, lyrics, and feed improvements.

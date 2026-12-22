@@ -161,6 +161,15 @@ pub(crate) fn score_candidate(
         overlap_f1(&query_artist, &cand_artist)
     };
     score += (artist_score * 40.0).round() as i32;
+    // A same-title song by a different artist is not the requested track.
+    // `words` splits on commas, so multi-artist credits ("Sachin-Jigar,
+    // Madhubanti Bagchi") still overlap on the credited artist.
+    if !query_artist.is_empty()
+        && !cand_artist.is_empty()
+        && shared_words(&query_artist, &cand_artist) == 0
+    {
+        score -= 110;
+    }
     if query_title == cand_title {
         score += 20;
     }
@@ -175,6 +184,11 @@ pub(crate) fn score_candidate(
         }
     }
     score
+}
+
+fn shared_words(a: &[String], b: &[String]) -> usize {
+    let set: HashSet<&String> = b.iter().collect();
+    a.iter().filter(|word| set.contains(*word)).count()
 }
 
 fn overlap_f1(query: &[String], candidate: &[String]) -> f64 {
@@ -258,5 +272,26 @@ mod tests {
         let close = score_candidate("Song", "Artist", Some(200_000), "Song", "Artist", Some(201_000));
         let far = score_candidate("Song", "Artist", Some(200_000), "Song", "Artist", Some(260_000));
         assert!(close > far);
+    }
+
+    #[test]
+    fn wrong_artist_ranks_below_correct_artist() {
+        let right = score_candidate(
+            "Aaj Ki Raat",
+            "Sachin-Jigar, Madhubanti Bagchi",
+            Some(228_000),
+            "Aaj Ki Raat",
+            "Sachin-Jigar, Madhubanti Bagchi, Divya Kumar",
+            Some(228_000),
+        );
+        let wrong = score_candidate(
+            "Aaj Ki Raat",
+            "Sachin-Jigar, Madhubanti Bagchi",
+            Some(228_000),
+            "Aaj Ki Raat",
+            "Shankar-Ehsaan-Loy",
+            Some(368_000),
+        );
+        assert!(right > wrong + 100, "right={right} wrong={wrong}");
     }
 }
