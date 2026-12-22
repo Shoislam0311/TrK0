@@ -304,4 +304,25 @@ const MigrationFunctionMap: Record<
       viewPreferenceStore.setState(updatedEntries);
     }
   },
+
+  //? v1.1.0 — online-first: add Online as the first tab and default home.
+  "online-first": async () => {
+    preferenceStore.setState((prev) => {
+      const updatedTabOrder = [...prev.tabsOrder];
+      if (!prev.tabsOrder.includes("online")) {
+        updatedTabOrder.unshift("online");
+      }
+
+      const updatedTabsVisibility = Object.fromEntries(
+        Object.entries(prev.tabsVisibility).concat([["online", true]]),
+      ) as Record<Tab, boolean>;
+
+      return {
+        tabsOrder: updatedTabOrder,
+        tabsVisibility: updatedTabsVisibility,
+        // Keep a user-chosen library tab; only rewrite the default "home".
+        homeTab: prev.homeTab === "home" ? "online" : prev.homeTab,
+      };
+    });
+  },
 };

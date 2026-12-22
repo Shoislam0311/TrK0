@@ -137,6 +137,9 @@ export function Navbar() {
 
 function getHomeScreenRoute(tabKey: Tab) {
   if (tabKey === "home") return { term: "term.home", screen: "Home" } as const;
+  if (tabKey === "online") {
+    return { term: "term.online", screen: "Online" } as const;
+  }
   return { term: `term.${tabKey}s`, screen: `${capitalize(tabKey)}s` } as const;
 }
 //#endregion

@@ -108,6 +108,7 @@ const RootScreenComponents = {
   folder: Folders,
   genre: Genres,
   home: Home,
+  online: OnlineHome,
   playlist: Playlists,
   track: Tracks,
 } as const;
@@ -115,6 +116,7 @@ const RootScreenComponents = {
 type RootScreensProps = StaticScreenProps<
   NavigatorScreenParams<{
     Home: undefined;
+    Online: undefined;
     Folders: { path?: string } | undefined;
     Playlists: undefined;
     Tracks: undefined;
@@ -124,10 +126,14 @@ type RootScreensProps = StaticScreenProps<
   }>
 >;
 
-type HomeScreenNames = "Home" | `${Capitalize<Exclude<Tab, "home">>}s`;
+type HomeScreenNames =
+  | "Home"
+  | "Online"
+  | `${Capitalize<Exclude<Tab, "home" | "online">>}s`;
 
 function getHomeScreenName(tabKey: Tab) {
   if (tabKey === "home") return "Home";
+  if (tabKey === "online") return "Online";
   return `${capitalize(tabKey)}s` as const;
 }
 
@@ -154,8 +160,9 @@ function RootScreens(_: RootScreensProps) {
         canResetHomeScreens = true;
         // Reset home tab preferences if we have a mismatch.
         preferenceStore.setState({
-          homeTab: "home",
+          homeTab: "online",
           tabsOrder: [
+            "online",
             "home",
             "folder",
             "playlist",
@@ -170,6 +177,7 @@ function RootScreens(_: RootScreensProps) {
             folder: true,
             genre: true,
             home: true,
+            online: true,
             playlist: true,
             track: true,
           },

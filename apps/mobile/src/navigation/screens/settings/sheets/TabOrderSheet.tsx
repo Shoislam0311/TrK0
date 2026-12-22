@@ -53,7 +53,11 @@ const RenderItem = memo(
     const isVisible = tabsVisibility[item];
     const isHomeTab = homeTab === item;
     const tabNameKey =
-      item === "home" ? "term.home" : (`term.${item}s` as const);
+      item === "home"
+        ? "term.home"
+        : item === "online"
+          ? "term.online"
+          : (`term.${item}s` as const);
     const tabName = t(tabNameKey);
 
     return (

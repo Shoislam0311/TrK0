@@ -2,6 +2,20 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.1.0] - 2026-12-22
+
+Online-first update and release-stability fix.
+
+### Fixed
+
+- **Online engine on release builds**: R8 minification was stripping/renaming UniFFI-generated Kotlin bindings and JNA classes, so every `Trk0Core.initialize` call failed with `NoClassDefFoundError` and all online features (search, home, browse, streaming, sources health) were unusable. Added ProGuard keep rules for `uniffi.**`, `com.sun.jna.**`, `expo.modules.trk0core.**`, and native methods.
+- Flow autoplay now has a toggle in Playback settings.
+
+### Added
+
+- **Three ABIs**: release builds now ship `armeabi-v7a`, `arm64-v8a`, and `x86_64` APKs.
+- **Online-first navigation**: Online is the default first tab/home screen; library tabs (Home, Folders, Playlists, Albums, Artists, Genres) remain available and configurable. Existing installs are migrated to add the Online tab.
+
 ## [1.0.0] - 2026-12-22
 
 Final Android release. Direct, serverless music streaming with built-in 320 kbps (JioSaavn) + multi-provider lossless audio resolved in the Rust engine — no hosted servers, Rooms, add-on URLs, or AI lyrics translation.

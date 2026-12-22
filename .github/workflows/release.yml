@@ -33,7 +33,7 @@ jobs:
           yes | "$SDKMANAGER" --install "cmake;3.31.6" >/dev/null
           "$SDKMANAGER" --list_installed | grep -F "cmake;3.31.6"
       - name: Build Rust for Android (release)
-        run: scripts/build-rust-android.sh release arm64-v8a x86_64
+        run: scripts/build-rust-android.sh release armeabi-v7a arm64-v8a x86_64
       - name: Build host library + generate Kotlin bindings
         run: |
           cargo build -p trk0-uniffi
@@ -98,7 +98,7 @@ jobs:
             sign_args+=("-PRELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD")
           fi
           ./gradlew assembleRelease --no-daemon \
-            -PreactNativeArchitectures=arm64-v8a,x86_64 \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64 \
             "${sign_args[@]}"
       - name: Collect release APKs
         working-directory: apps/mobile/android/app/build/outputs/apk/release
@@ -110,7 +110,7 @@ jobs:
           fi
           OUT="${GITHUB_WORKSPACE}/release-assets"
           mkdir -p "$OUT"
-          for abi in arm64-v8a x86_64; do
+          for abi in armeabi-v7a arm64-v8a x86_64; do
             src="$(ls ./*"${abi}"*.apk 2>/dev/null | head -1 || true)"
             if [ -z "$src" ]; then
               echo "::error::Missing release APK for ${abi}"

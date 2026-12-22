@@ -11,7 +11,8 @@ export type MigrationOption =
   | "waveform-slider"
   | "geist-font"
   | "insane-play-event-time"
-  | "populate-added-time";
+  | "populate-added-time"
+  | "online-first";
 
 /**
  * History of data migrations due to "breaking" changes.
@@ -44,5 +45,9 @@ export const MigrationHistory: Record<
   7: {
     version: "v3.10.0-rc.0",
     changes: ["populate-added-time"],
+  },
+  8: {
+    version: "v1.1.0",
+    changes: ["online-first"],
   },
 };

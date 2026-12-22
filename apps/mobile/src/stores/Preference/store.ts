@@ -77,8 +77,9 @@ export const preferenceStore = createPersistedStore<PreferenceStore>(
     activeCustomTheme: null,
 
     showNavbar: true,
-    homeTab: "home",
+    homeTab: "online",
     tabsOrder: [
+      "online",
       "home",
       "folder",
       "playlist",
@@ -93,6 +94,7 @@ export const preferenceStore = createPersistedStore<PreferenceStore>(
       folder: true,
       genre: true,
       home: true,
+      online: true,
       playlist: true,
       track: true,
     },
