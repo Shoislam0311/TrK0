@@ -26,7 +26,6 @@ Most of TrK0 works with no keys at all. Everything below is either an optional i
 | Discord | Application ID | Rich Presence | M5 |
 | Spotify Developer | Client ID + secret + redirect URI | Playlist import | M5 |
 | Google Cast | Cast app ID + registered device | Chromecast | M5 |
-| AI translation provider | User-supplied OpenAI-compatible key (paid, optional runtime setting) | AI lyrics translation | M4 / M6 |
 | Firebase (optional) | `google-services.json` + `GoogleService-Info.plist` | Optional analytics/crash reporting | Not enabled by default |
 | Apple ID | Free personal team (7-day device builds) | iOS device testing | M7 |
 | Apple Developer Program | $99/year membership | TestFlight, push, CarPlay entitlement | M7 |

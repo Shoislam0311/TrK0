@@ -46,6 +46,7 @@ It runs on **Android and iOS**, with a shared **Rust engine** that does the heav
 - **TrK0 Rooms / Listen Together** — no group-listening feature and no WebSocket relay.
 - **Extension / add-on servers** — no self-hosted 320 kbps or lossless servers, no custom add-on server URL manager, no hosted manifests, no Docker image, no domain. Both audio sources are built directly into the app.
 - **Hosted infrastructure** — no VPS, reverse proxy, or external relay.
+- **AI lyrics translation** — removed from scope; lyrics stay multi-provider, synced, and word-by-word with no LLM translation.
 
 ---
 
@@ -179,7 +180,6 @@ TrK0/
 | Discord | Application ID | Rich Presence | M5 |
 | Spotify Developer | Client ID/secret + redirect URI | Playlist import | M5 |
 | Google Cast SDK | Cast app ID | Chromecast | M5 |
-| AI translation provider (OpenRouter / OpenAI-compatible) | User-supplied key (paid, optional feature) | AI lyrics translation | M4/M6 |
 | Firebase (optional) | `google-services.json` + `GoogleService-Info.plist` | Analytics/crash reporting | Optional; not enabled by default |
 | Apple Developer Program | $99/year | TestFlight, device builds, push, CarPlay entitlement | When device testing/release needs it |
 | GitHub | Free account/repo | Source, Releases, Actions including macOS CI | M0 |
@@ -232,7 +232,6 @@ Excluded by design: **TrK0 Rooms / group listening** and **hosted/custom add-on 
 - [ ] Hide player thumbnail; crop album art
 - [ ] Multi-provider synced lyrics (LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison) with provider manager
 - [ ] Word-by-word lyrics + lyric animations
-- [ ] AI lyrics translation (user-supplied key)
 - [ ] Full-screen lyrics / player modes and missing-lyrics states
 
 ### C. Library & personalization
@@ -326,7 +325,7 @@ Internal build order — all remaining features ship in v1.0. Early Android chec
 | **M1** | Identity verification + iOS shell | Complete visual/string rebrand checks (`com.trk0.music`, icon, name); iOS target boots with MissingCore UI shell; replace Android-only dependencies with iOS shims; visual parity screenshots | App launches on Android + iOS Simulator with the same UI shell; no legacy branding | L |
 | **M2** | Rust core v1 + streaming | InnerTube client (auth, home, search, library, playlists, stream resolve), SQLite cache, downloads; RN bridge; native audio wired on Android + iOS | Play a YouTube Music track on both platforms; search; queue; basic offline download | XL |
 | **M3** | Player + playback parity | Full Now Playing (exact MissingCore UI incl. vinyl seekbar), queue sheet, lyrics orchestration + providers, background playback, sleep timer, gapless/crossfade engine, quality badges, download manager | Playback + player rows in §5 A/B/C checked; memory benchmarks recorded | XL |
-| **M4** | Discovery + library features | Home/Explore/Charts/Moods/Podcasts/Search in MissingCore visual system; TrK0 Find, Flow, stats + Rewind; blocked/hidden; metadata editor, folders, multi-select, M3U, artwork/themes, custom fonts, Spotify import, Music DNA, AI translation | §5 C + D rows checked (except platform modules delivered in M5) | XL |
+| **M4** | Discovery + library features | Home/Explore/Charts/Moods/Podcasts/Search in MissingCore visual system; TrK0 Find, Flow, stats + Rewind; blocked/hidden; metadata editor, folders, multi-select, M3U, artwork/themes, custom fonts, Spotify import, Music DNA | §5 C + D rows checked (except platform modules delivered in M5) | XL |
 | **M5** | Integrations + platform | Last.fm/ListenBrainz, Discord, Odesli, share card, ringtone, Cast/AirPlay, Android Auto/CarPlay shell, widgets + Live Activities/Dynamic Island, TrK0 Link, source status surfaces | Integration tests; widgets/CarPlay demos; Link E2E between two devices | XL |
 | **M6** | Audio Lab + built-in direct sources | 10-band EQ/AutoEq, spatial audio, USB DAC/bit-perfect + telemetry; port JioSaavn 320 kbps + lossless providers into `trk0-sources`; on-device loopback relay; Sources UI; real 320 kbps + lossless direct playback on both platforms | §5 E checked; 320k + lossless playback verified on device with no server | XL |
 | **M7** | iOS parity + polish | Full iOS UX adaptation, CarPlay, Live Activities/Dynamic Island, background downloads, local-network Link, HIG polish; TestFlight/self-build packaging | §5 iOS rows checked; iOS checklist 100% or documented platform limits | L |
@@ -382,7 +381,6 @@ These do not block early coding. They are needed at the milestones noted:
 | Android phone + USB debugging | M0 | Target device for baseline installation and QA |
 | GitHub account + repository | M0/M1 | Source, Releases, and macOS CI (public repository) |
 | Free API accounts/keys: Genius, Last.fm, ListenBrainz, Discord, Spotify, Google Cast | M4–M5 | Created and supplied by the maintainer; stored outside the repo |
-| AI translation key (paid, optional feature) | M4/M6 | User-supplied at runtime in app settings |
 | Apple ID | M7 | Free; device testing with a personal team |
 | Apple Developer Program ($99/yr) | M7 | TestFlight, push, CarPlay entitlement; simulator/CI works without it |
 

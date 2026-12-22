@@ -2,7 +2,7 @@
 
 > **Source of truth for release scope.** Public v1.0 ships only when every row below is checked and signed off. **Status:** M0 foundation complete in cloud CI; M2 streaming core + targeted M3 player hardening shipped in early Android release `v0.2.0`. Rows stay unchecked until fully verified with device evidence; iOS is deferred.
 
-**Removed by design:** TrK0 Rooms / group listening, hosted add-on servers, and custom add-on server URLs. Platform constraints are documented, not cuts.
+**Removed by design:** TrK0 Rooms / group listening, hosted add-on servers, custom add-on server URLs, and AI lyrics translation. Platform constraints are documented, not cuts.
 
 **Legend:** ☐ not started · ◐ in progress · ☑ done + verified · N/A documented platform equivalent
 
@@ -40,7 +40,6 @@
 - [ ] Hide player thumbnail; crop album art
 - [ ] Multi-provider synced lyrics (LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison) with provider manager
 - [ ] Word-by-word lyrics + lyric animations
-- [ ] AI lyrics translation (user-supplied key)
 - [ ] Full-screen lyrics / player modes and missing-lyrics states
 
 ## C. Library & personalization
@@ -107,6 +106,7 @@
 
 - TrK0 Rooms / Listen Together and its relay.
 - Self-hosted 320 kbps / lossless extension servers, add-on server URL manager, `server.json`, and hosted infrastructure. Replaced by the built-in direct sources in §E.
+- AI lyrics translation (user-supplied LLM keys).
 
 ---
 

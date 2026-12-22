@@ -58,9 +58,9 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 - **Playback & library** — the exact MissingCore Now Playing screen, vinyl-record seekbar, queue sheet, local library, metadata editor, custom themes and fonts, widgets, Android Auto and CarPlay. Native audio runs on Android Media3/ExoPlayer and iOS AVPlayer/AVAudioEngine.
 - **Streaming & discovery** — ad-free YouTube Music streaming, Home, Explore, Charts, Moods, Podcasts, Search, TrK0 Find (music recognition), TrK0 Flow (smart queue), Music Flow, Ambient Mode, and Music DNA.
 - **Built-in direct sources** — 320 kbps (JioSaavn) and lossless (six public providers) resolved inside the Rust engine, with provider racing, a circuit breaker, and a provider health panel. No extension servers and no user-supplied URLs.
-- **Lyrics & Audio Lab** — multi-provider synced and word-by-word lyrics, optional AI translation with your own key, 10-band EQ with AutoEq, spatial audio, and USB DAC / Hi-Res telemetry.
+- **Lyrics & Audio Lab** — multi-provider synced and word-by-word lyrics, 10-band EQ with AutoEq, spatial audio, and USB DAC / Hi-Res telemetry.
 - **Integrations** — Last.fm and ListenBrainz scrobbling with an offline outbox, Discord Rich Presence, song.link sharing, TrK0 Link LAN sync, listening stats and TrK0 Rewind, backups, and Spotify playlist import.
-- **Removed by design** — TrK0 Rooms / group listening and hosted add-on servers are not part of the product.
+- **Removed by design** — TrK0 Rooms / group listening, hosted add-on servers, and AI lyrics translation are not part of the product.
 
 ---
 
