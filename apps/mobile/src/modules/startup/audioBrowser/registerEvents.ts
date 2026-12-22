@@ -108,8 +108,14 @@ export function registerEvents() {
     //? Ensure that we handle "No Repeat" mode cleanly (no sound bleed).
     if (queuePosition === 0 && repeat === "no-repeat") return;
 
-    // Load the next track into the queue for smoother playback.
-    AudioBrowser.add(await applyReplayGainToTrack(activeTrack));
+    // Load the next track into the queue for smoother playback. Stream
+    // resolution can fail; leave normal queue progression to handle it.
+    try {
+      AudioBrowser.add(await applyReplayGainToTrack(activeTrack));
+    } catch (err) {
+      console.log("[Smooth Playback] Failed to preload next track.", err);
+      gaplessPlaybackContext.nextSnapshot = undefined;
+    }
   });
 
   // Called when "Smooth Playback Transition" doesn't trigger.

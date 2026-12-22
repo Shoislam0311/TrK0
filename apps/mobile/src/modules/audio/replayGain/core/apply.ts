@@ -25,8 +25,7 @@ async function resolveTrackUri(track: Track) {
   return stream.url;
 }
 
-/** Returns a formatted Track object that AudioBrowser uses. */
-export async function applyReplayGainToTrack(track: Track, apply = true) {
+async function applyTrack(track: Track, apply: boolean): Promise<AddTrack> {
   const { preAmpWTags, preAmpWOTags } = playbackStore.getState();
   const isStream = track.source === "youtube";
   const src = await resolveTrackUri(track);
@@ -48,4 +47,18 @@ export async function applyReplayGainToTrack(track: Track, apply = true) {
     duration: track.duration,
     replayGain: finalDB,
   } satisfies AddTrack;
+}
+
+/** Returns a formatted Track object that AudioBrowser uses. */
+export async function applyReplayGainToTrack(track: Track, apply = true) {
+  try {
+    return await applyTrack(track, apply);
+  } catch (err) {
+    // Stream resolution failed; surface a helpful message to callers/toasts.
+    throw new Error(
+      err instanceof Error
+        ? `Could not resolve stream: ${err.message}`
+        : "Could not resolve stream.",
+    );
+  }
 }

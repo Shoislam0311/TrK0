@@ -1,6 +1,7 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { toast } from "@missingcore/ui/toast";
 import AudioBrowser from "react-native-audio-browser";
 
 import { preferenceStore } from "~/stores/Preference/store";
@@ -27,7 +28,17 @@ export async function loadCurrentTrack() {
   const { _hasRestoredPosition, _restoredTrackKey, lastPosition, activeTrack } =
     playbackStore.getState();
   if (!activeTrack) return;
-  AudioBrowser.load(await applyReplayGainToTrack(activeTrack));
+  try {
+    AudioBrowser.load(await applyReplayGainToTrack(activeTrack));
+  } catch (err) {
+    toast.error(
+      `Could not play: ${activeTrack.name}. ${
+        err instanceof Error ? err.message : "Stream unavailable."
+      }`,
+    );
+    playbackStore.setState({ isPlaying: false });
+    return;
+  }
 
   //* Restore Last Played Position
   if (!_hasRestoredPosition) {
