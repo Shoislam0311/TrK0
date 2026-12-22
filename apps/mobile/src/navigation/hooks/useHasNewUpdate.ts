@@ -25,10 +25,11 @@ export function useHasNewUpdate(): UpdateResult {
 
   // Note: We can technically display an older release note if we updated
   // to the latest version before the GitHub release notes are published.
-  if (!usedRelease.releaseNotes || usedRelease.version === APP_VERSION) {
+  const { releaseNotes, version } = usedRelease;
+  if (!releaseNotes || version === APP_VERSION) {
     return { hasNewUpdate: false, release: null };
   } else {
-    return { hasNewUpdate: true, release: usedRelease };
+    return { hasNewUpdate: true, release: { releaseNotes, version } };
   }
 }
 
