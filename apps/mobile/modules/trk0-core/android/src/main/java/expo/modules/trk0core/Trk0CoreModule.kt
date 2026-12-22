@@ -68,7 +68,7 @@ class Trk0CoreModule : Module() {
       }
     }
 
-    AsyncFunction("clientVersion") Coroutine {
+    AsyncFunction("clientVersion") Coroutine { ->
       withContext(Dispatchers.IO) { requireEngine().clientVersion() }
     }
 
@@ -128,11 +128,11 @@ class Trk0CoreModule : Module() {
       }
     }
 
-    AsyncFunction("clearCache") Coroutine {
+    AsyncFunction("clearCache") Coroutine { ->
       withContext(Dispatchers.IO) { requireEngine().clearCache() }
     }
 
-    AsyncFunction("pruneCache") Coroutine {
+    AsyncFunction("pruneCache") Coroutine { ->
       withContext(Dispatchers.IO) { requireEngine().pruneCache() }
     }
   }
