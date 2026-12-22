@@ -50,17 +50,19 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 | Built-in lossless audio | Direct, in-app | No | Via add-on server |
 | Hosted server required | **No — serverless** | No | For Rooms & add-ons |
 | Group listening (Rooms) | Removed by design | No | Yes |
-| Android + iOS | Yes | Android | Android |
+| Android + iOS | Android in v1.0 (iOS deferred) | Android | Android |
 | Ads, accounts or paywalls | None | None | None |
 
-### What ships in v1.0
+### What ships in v1.0 (Android)
 
-- **Playback & library** — the exact MissingCore Now Playing screen, vinyl-record seekbar, queue sheet, local library, metadata editor, custom themes and fonts, widgets, Android Auto and CarPlay. Native audio runs on Android Media3/ExoPlayer and iOS AVPlayer/AVAudioEngine.
-- **Streaming & discovery** — ad-free YouTube Music streaming, Home, Explore, Charts, Moods, Podcasts, Search, TrK0 Find (music recognition), TrK0 Flow (smart queue), Music Flow, Ambient Mode, and Music DNA.
+- **Playback & library** — the MissingCore Now Playing screen, vinyl-record seekbar, queue sheet, local library, metadata editor, custom themes and fonts, widgets, Android Auto, gapless playback, sleep timer, ReplayGain, equalizer.
+- **Streaming & discovery** — ad-free YouTube Music streaming, Home, Search, Explore, Charts, Moods & Genres, Podcasts, and TrK0 Flow (related-track autoplay).
 - **Built-in direct sources** — 320 kbps (JioSaavn) and lossless (six public providers) resolved inside the Rust engine, with provider racing, a circuit breaker, and a provider health panel. No extension servers and no user-supplied URLs.
-- **Lyrics & Audio Lab** — multi-provider synced and word-by-word lyrics, 10-band EQ with AutoEq, spatial audio, and USB DAC / Hi-Res telemetry.
-- **Integrations** — Last.fm and ListenBrainz scrobbling with an offline outbox, Discord Rich Presence, song.link sharing, TrK0 Link LAN sync, listening stats and TrK0 Rewind, backups, and Spotify playlist import.
+- **Lyrics & Audio Lab** — multi-provider synced/plain lyrics (LRCLIB, lyrics.ovh) with a provider manager, 10-band EQ with AutoEq, ReplayGain.
+- **Integrations** — Last.fm and ListenBrainz scrobbling with an offline outbox, song.link sharing, listening stats and TrK0 Rewind, M3U/JSON/CSV backup, and Spotify-style list import.
 - **Removed by design** — TrK0 Rooms / group listening, hosted add-on servers, and AI lyrics translation are not part of the product.
+
+**Not in v1.0.0** (deferred, not silently dropped): iOS/CarPlay, Google Cast/AirPlay, Discord Rich Presence, TrK0 Link LAN sync, USB DAC/spatial suite, YouTube account sign-in, music recognition, Ambient Mode, Music DNA, Music Flow, crossfade, SponsorBlock, Canvas, community translations, and the screenshot parity audit. See the parity matrix for per-row status.
 
 ---
 
@@ -85,12 +87,12 @@ All compilation and packaging runs in **GitHub Actions**; no local build toolcha
 | **M0** | Foundation — monorepo, MissingCore fork, Rust workspace, UniFFI bridge, cloud CI | Done (device baseline pending) |
 | **M1** | Identity + iOS shell — full TrK0 branding, iOS target boots with the MissingCore UI shell | Branding done; iOS shell deferred |
 | **M2** | Rust core v1 + streaming — InnerTube client, SQLite cache, downloads, native audio | Done on Android (InnerTube streaming; direct 320 kbps/lossless land in M6); iOS deferred |
-| **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless/crossfade, download manager | In progress — quality badges, downloads manager, stream retry/hardening landed; lyrics/gapless/crossfade pending |
-| **M4** | Discovery + library — Home/Explore/Charts/Podcasts, TrK0 Find/Flow, stats + Rewind, metadata tools, themes, imports | Planned |
-| **M5** | Integrations + platform — scrobbling, Discord, sharing, widgets, Android Auto/CarPlay, TrK0 Link, Cast/AirPlay | Planned |
-| **M6** | Audio Lab + direct sources — 10-band EQ, spatial audio, 320 kbps + lossless direct playback, loopback relay | Planned |
-| **M7** | iOS parity + polish — CarPlay, Live Activities, background downloads, HIG polish, TestFlight/self-build packaging | Planned |
-| **M8** | Hardening + v1.0 — full test suites, screenshot regression, audits, signed APKs, release candidate | Planned |
+| **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless, download manager | Done on Android: gapless, built-in lyrics providers, badges, download manager (crossfade deferred — no exposed native API) |
+| **M4** | Discovery + library — Home/Explore/Charts/Podcasts, Flow, stats + Rewind, metadata tools, themes, imports | Done on Android: Discover, Flow autoplay, Spotify list import, CSV helpers (recognition/Ambient/DNA deferred) |
+| **M5** | Integrations + platform — scrobbling, sharing, widgets, Android Auto | Done on Android: ListenBrainz/Last.fm outbox + song.link share (Discord/Link/Cast deferred) |
+| **M6** | Audio Lab + direct sources — 10-band EQ, 320 kbps + lossless direct playback, loopback relay | Done in Rust: JioSaavn 320, six lossless providers, loopback relay, Sources health panel (spatial/USB DAC deferred) |
+| **M7** | iOS parity + polish — CarPlay, Live Activities, background downloads, HIG polish, TestFlight/self-build packaging | Deferred (Android-first v1.0) |
+| **M8** | Hardening + v1.0 — full test suites, screenshot regression, audits, signed APKs, release candidate | In progress: Rust + typecheck green; signed APK via release workflow |
 
 The [parity matrix](./docs/agency/parity-matrix.md) is the single source of truth for v1.0 scope.
 
