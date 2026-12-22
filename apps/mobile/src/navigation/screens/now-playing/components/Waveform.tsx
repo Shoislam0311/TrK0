@@ -119,6 +119,8 @@ export function useWaveformSamples(id: string, uri: string) {
     //* See if a cached waveform exist.
     const cachedWaveform = await findAndSetCachedWaveform(id);
     if (cachedWaveform) return;
+    // Waveform analysis needs a local file; skip remote streaming URIs.
+    if (!uri.startsWith("file://")) return;
 
     // Downsampling from a multiplier will take the same amount of time.
     const scaledBarCount = estimatedBarCount * 8;

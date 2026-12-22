@@ -59,8 +59,10 @@ export default function OnlineCollection({
   });
 
   const downloadCollection = async () => {
-    if (!data) return;
+    if (!data || data.trackIds.length === 0) return;
+    const total = data.trackIds.length;
     let completed = 0;
+    toast(`Downloading ${total} tracks...`);
     try {
       for (const trackId of data.trackIds) {
         await downloadOnlineTrack(trackId);
@@ -69,7 +71,7 @@ export default function OnlineCollection({
       toast(`Downloaded ${completed} tracks.`);
     } catch (err) {
       toast.error(
-        `Download stopped after ${completed} tracks: ${
+        `Download stopped after ${completed}/${total} tracks: ${
           err instanceof Error ? err.message : "unknown error"
         }`,
       );
