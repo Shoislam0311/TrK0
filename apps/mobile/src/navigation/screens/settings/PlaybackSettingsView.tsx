@@ -28,6 +28,7 @@ export default function PlaybackSettings() {
   const repeatOnSkip = usePreferenceStore((s) => s.repeatOnSkip);
   const reshuffleOnLaunch = usePreferenceStore((s) => s.reshuffleOnLaunch);
   const restoreLastPosition = usePreferenceStore((s) => s.restoreLastPosition);
+  const flowAutoplay = usePreferenceStore((s) => s.flowAutoplay);
 
   return (
     <ListLayout>
@@ -57,6 +58,12 @@ export default function PlaybackSettings() {
           supportingText={t("feat.reshuffleOnLaunch.brief")}
           onPress={PreferenceTogglers.toggleKey("reshuffleOnLaunch")}
           Trailing={<Switch enabled={reshuffleOnLaunch} />}
+        />
+        <SegmentedList.Item
+          labelText="feat.flow.title"
+          supportingText={t("feat.flow.brief")}
+          onPress={PreferenceTogglers.toggleKey("flowAutoplay")}
+          Trailing={<Switch enabled={flowAutoplay} />}
         />
       </SegmentedList>
 

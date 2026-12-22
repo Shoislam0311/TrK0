@@ -264,6 +264,10 @@
     "restoreLastPosition": {
       "title": "Restore From Last Played Position"
     },
+    "flow": {
+      "title": "TrK0 Flow Autoplay",
+      "brief": "When the queue ends, keep playing related tracks."
+    },
     "lyrics": {
       "title": "Lyrics",
       "extra": {
