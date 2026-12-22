@@ -70,6 +70,10 @@ export const browserConfiguration: BrowserConfiguration = {
     const activeTrack = await db.query.tracks.findFirst({
       where: (fields, { eq }) => eq(fields.uri, trackUri),
     });
+    // Android Auto rows for online tracks carry the app URI (`trk0://online/…`);
+    // Android Auto has no route to resolve them yet, so fall back to the
+    // currently active app track rather than passing a bogus id.
+    if (activeTrack?.source === "youtube") return PlaybackControls.play();
 
     //? Simplest way of updating the Playback store when we change
     //? lists via Android Auto.
