@@ -107,7 +107,7 @@ TrK0's identity is a five-row dot-matrix wordmark and a 5×5 dot-matrix **0** ri
 ### Install
 
 > [!NOTE]
-> Early Android releases (`v0.2.0` and later) are published as signed APKs on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). These are pre-v1.0 checkpoints: the full feature set ships with v1.0 once the parity matrix is complete. Debug builds remain available as CI artifacts.
+> Signed Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). `v0.2.0` is an early Android checkpoint; the next and final release is `v1.0.0`, published once M3–M6 and the parity matrix are complete. There are no intermediate versions between `v0.2.0` and `v1.0.0`. Debug builds remain available as CI artifacts.
 
 | Platform | Install today | Public release plan |
 |:--|:--|:--|

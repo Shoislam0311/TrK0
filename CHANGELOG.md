@@ -4,7 +4,7 @@ All notable changes to TrK0 are documented in this file. The format follows [Kee
 
 ## [0.2.0] - 2026-12-22
 
-Early Android release (M2 + M3 checkpoint). First public APK; the full v1.0 feature set remains gated on the parity matrix.
+Early Android release (M2 + M3 checkpoint). First public APK and the only pre-v1.0 release — the next version is `v1.0.0`, published once M3–M6 and the parity matrix are complete. No intermediate versions.
 
 ### Added
 

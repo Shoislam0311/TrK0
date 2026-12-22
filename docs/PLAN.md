@@ -1,7 +1,7 @@
 # Product & build plan
 
 > **Version:** 1.2 — Serverless · **Updated:** 2026-12-22
-> **Status:** Final and in execution — M0 foundation complete (cloud CI green), M2 streaming core and targeted M3 player hardening landed on Android; early Android release `v0.2.0` published. v1.0 still gated on M4–M8 and the parity matrix. iOS work deferred for now.
+> **Status:** Final and in execution — M0 foundation complete (cloud CI green), M2 streaming core and targeted M3 player hardening landed on Android; early Android release `v0.2.0` published. In progress: remaining M3 plus M4–M6. Next release is **`v1.0.0`** directly once M3–M6 and the parity matrix are complete — no intermediate versions between 0.2 and 1.0. iOS work deferred for now.
 
 | Field | Value |
 | --- | --- |
@@ -66,7 +66,7 @@ It runs on **Android and iOS**, with a shared **Rust engine** that does the heav
 | **Sources UI** | Built-in source controls only (toggle 320 kbps / Lossless, quality preference, provider priority/health). No custom add-on server URLs. |
 | **Rooms** | **Removed.** No group listening, no relay. |
 | **TrK0 Link** | Echo Connect adapted to mobile-to-mobile LAN use (Android ↔ iOS, phone ↔ tablet): mDNS + 6-digit pairing + library/playlist/preferences sync + playback handoff/remote. Protocol designed so a future desktop client can join. |
-| **Release scope** | **Every remaining feature ships in v1.0.** No public partial release; milestones are internal build order and test-build checkpoints. The only exclusions are Rooms and hosted add-on servers listed above. |
+| **Release scope** | **Every remaining feature ships in v1.0.** Only two public releases are planned: early Android checkpoint `v0.2.0`, then final `v1.0.0` directly after M3–M6 and the parity matrix are complete — no intermediate versions. Milestones M3–M6 are the build order. Exclusions are Rooms, hosted add-on servers, and AI lyrics translation listed above. |
 | **License** | **AGPL-3.0-only** for the mobile app (required by the MissingCore fork; compatible with Echo's GPL-3.0). The 320 kbps port keeps MIT attribution; the lossless port keeps GPL-3.0 attribution. |
 | **Distribution** | Android signed APK via GitHub Releases (optional F-Droid later); iOS self-build / TestFlight. No App Store or Play Store. No monetization. |
 | **iOS builds & QA** | Cloud macOS CI; no Apple ID yet → iOS Simulator until a free Apple ID (7-day device builds) or Apple Developer Program ($99/yr: TestFlight, push, CarPlay) is set up. QA hardware: Android phone + iOS Simulator. |
@@ -310,7 +310,7 @@ See [HOSTING.md](./HOSTING.md). Summary:
 
 ## 7. Milestones
 
-Internal build order — all remaining features ship in v1.0. Early Android checkpoints are published on GitHub Releases (starting with `v0.2.0`); full v1.0 release happens only after M8 and parity sign-off.
+Internal build order — all remaining features ship in v1.0. **Release policy:** `v0.2.0` is the only pre-v1.0 public release; the next release is final **`v1.0.0`**, cut once M3–M6 are complete and the parity/hardening gate is signed off. No versions between 0.2 and 1.0.
 
 **Progress (2026-12-22):**
 
