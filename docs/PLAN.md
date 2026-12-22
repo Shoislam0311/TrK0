@@ -1,7 +1,7 @@
 # Product & build plan
 
 > **Version:** 1.2 — Serverless · **Updated:** 2026-12-22
-> **Status:** Final and in execution — M0 foundation complete (cloud CI green), M2 streaming core and targeted M3 player hardening landed on Android; early Android release `v0.2.0` published. In progress: remaining M3 plus M4–M6. Next release is **`v1.0.0`** directly once M3–M6 and the parity matrix are complete — no intermediate versions between 0.2 and 1.0. iOS work deferred for now.
+> **Status:** Final and in execution — M0 foundation complete (cloud CI green), M2 streaming core landed on Android; M3–M6 complete (Direct 320 kbps/lossless sources, lyrics providers, Discover/Flow, scrobbling, Sources UI); early Android release `v0.2.0` published. Next release is **`v1.0.0`** directly — no intermediate versions between 0.2 and 1.0. iOS work deferred.
 
 | Field | Value |
 | --- | --- |

@@ -2,6 +2,32 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.0.0] - 2026-12-22
+
+Final Android release. Direct, serverless music streaming with built-in 320 kbps (JioSaavn) + multi-provider lossless audio resolved in the Rust engine — no hosted servers, Rooms, add-on URLs, or AI lyrics translation.
+
+### Added
+
+- **Built-in direct sources** (M6): JioSaavn 320 kbps DES-ECB client and six lossless providers (monochrome, qobuzdl, instable, deezer, eljohnzc, lastbabe) with parallel racing, circuit breakers, HMAC public IDs, stream validation, and a localhost-only token-authenticated range relay for throttled hosts.
+- **Engine** (M6): `resolve_best_stream` (lossless → relay → JioSaavn 320 → InnerTube fallback), `source_health`, `related_tracks` for Flow autoplay, plus UniFFI bindings.
+- **Lyrics** (M3): LRCLIB synced/plain and lyrics.ovh seeded as built-in providers on first launch; user-editable provider manager.
+- **Discovery & library** (M4): Online Discover (Explore/Charts/Moods & Genres/Podcasts), Spotify-style list import, CSV import/export helper, Flow autoplay via `relatedTracks` on queue end.
+- **Integrations** (M5): ListenBrainz + Last.fm scrobbling with offline outbox, song.link sharing, listening stats, TrK0 Rewind.
+- **Android bridge** (M6): `resolveBestStream`, `sourceHealth`, `relatedTracks` via UniFFI; `prefer320`/`preferLossless`/`flowAutoplay` preferences; Sources settings screen with provider health panel; localhost-only cleartext network config for the loopback relay.
+
+### Changed
+
+- Version bumped to `1.0.0` (versionCode `1000`); `v0.2.0` remains the only pre-v1.0 release — no intermediate versions.
+- Playback resolves through built-in sources when `prefer320`/`preferLossless` is on, falling back to InnerTube automatically.
+
+## [Unreleased]
+
+### Added
+
+- **M0 foundation** — monorepo with the MissingCore/Music fork in `apps/mobile`, the Rust workspace (`trk0-core`, `trk0-sources`, `trk0-crypto`, `trk0-recognition`, `trk0-uniffi`), and the thin Expo/UniFFI bridge module.
+- Cloud CI workflows for Rust tests + UniFFI bindings smoke, Android debug APK builds, and unsigned iOS Simulator builds.
+- Brand kit (`brand/`) with dot-matrix wordmark and symbol masters, app icons, adaptive icons, splash/bootsplash assets, widget previews, notification icon, and in-app placeholder glyphs.
+
 ## [0.2.0] - 2026-12-22
 
 Early Android release (M2 + M3 checkpoint). First public APK and the only pre-v1.0 release — the next version is `v1.0.0`, published once M3–M6 and the parity matrix are complete. No intermediate versions.
