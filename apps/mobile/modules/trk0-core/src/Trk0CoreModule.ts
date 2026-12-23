@@ -137,6 +137,15 @@ declare class Trk0CoreModule extends NativeModule {
     preferLossless: boolean,
     prefer320: boolean,
   ): Promise<Trk0StreamInfo>;
+  resolveDownloadStream(
+    trackId: string,
+    title: string,
+    artist: string,
+    durationMs: number | null,
+    preferLossless: boolean,
+    prefer320: boolean,
+  ): Promise<Trk0StreamInfo>;
+  embedLyrics(path: string, lyrics: string): Promise<void>;
   sourceHealth(): Promise<Trk0SourceHealth[]>;
   relatedTracks(videoId: string, limit: number | null): Promise<Trk0Track[]>;
   downloadTrack(trackId: string, destPath: string): Promise<Trk0DownloadInfo>;
@@ -255,6 +264,32 @@ export async function resolveBestStream(
     preferLossless,
     prefer320,
   );
+}
+
+/** Like `resolveBestStream`, but prefers MP4/AAC for downloadable files. */
+export async function resolveDownloadStream(
+  trackId: string,
+  title: string,
+  artist: string,
+  durationMs: number | null = null,
+  preferLossless = false,
+  prefer320 = false,
+): Promise<Trk0StreamInfo> {
+  await initializeEngine();
+  return getNativeModule().resolveDownloadStream(
+    trackId,
+    title,
+    artist,
+    durationMs,
+    preferLossless,
+    prefer320,
+  );
+}
+
+/** Embeds lyrics in a downloaded audio file's primary lyrics tag. */
+export async function embedLyrics(path: string, lyrics: string): Promise<void> {
+  await initializeEngine();
+  return getNativeModule().embedLyrics(path, lyrics);
 }
 
 /** Health snapshot for every built-in source provider. */

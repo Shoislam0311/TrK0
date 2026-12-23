@@ -1,7 +1,7 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 import {
   browseCollection,
@@ -72,14 +72,20 @@ export async function recordStreamQuality(
 //#endregion
 
 //#region Track Persistence
-const UpsertFields = getExcludedColumns([
-  "name",
-  "onlineArtist",
-  "onlineAlbum",
-  "onlineGenre",
-  "duration",
-  "altArtwork",
-]);
+const UpsertFields = {
+  ...getExcludedColumns([
+    "name",
+    "onlineArtist",
+    "onlineAlbum",
+    "duration",
+    "altArtwork",
+  ]),
+  // Feeds/search results with missing metadata must not erase known values.
+  onlineArtist: sql`coalesce(nullif(excluded.online_artist, ''), ${tracks.onlineArtist})`,
+  onlineAlbum: sql`coalesce(nullif(excluded.online_album, ''), ${tracks.onlineAlbum})`,
+  onlineGenre: sql`coalesce(excluded.online_genre, ${tracks.onlineGenre})`,
+  duration: sql`case when excluded.duration > 0 then excluded.duration else ${tracks.duration} end`,
+};
 
 /**
  * Insert or update online tracks in the `tracks` table without creating local

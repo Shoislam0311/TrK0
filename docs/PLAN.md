@@ -1,7 +1,7 @@
 # Product & build plan
 
-> **Version:** 1.3 — Online-only library · **Updated:** 2026-12-23
-> **Status:** Android release `v1.3.0` prepared — online-only navigation, Downloads/History/derived Artists/Genres, on-device playlists with bulk download and CSV export, automatic lyrics with offline romanization and karaoke mode, gapless/Flow autoplay and optional fade crossfade. M0–M6 are complete on Android; iOS work remains deferred.
+> **Version:** 1.3.1 — Online-only library · **Updated:** 2026-12-23
+> **Status:** Android release `v1.3.1` prepared — online-only navigation, Downloads/History/derived Artists/Genres, on-device playlists with bulk download and CSV export, Spotify/YouTube Music-style Home feed, automatic lyrics with offline romanization, karaoke mode and lyrics embedded in downloaded songs, gapless/Flow autoplay and optional fade crossfade. M0–M6 are complete on Android; iOS work remains deferred.
 
 | Field | Value |
 | --- | --- |
@@ -66,7 +66,7 @@ It runs on **Android and iOS**, with a shared **Rust engine** that does the heav
 | **Sources UI** | Built-in source controls only (toggle 320 kbps / Lossless, quality preference, provider priority/health). No custom add-on server URLs. |
 | **Rooms** | **Removed.** No group listening, no relay. |
 | **TrK0 Link** | Echo Connect adapted to mobile-to-mobile LAN use (Android ↔ iOS, phone ↔ tablet): mDNS + 6-digit pairing + library/playlist/preferences sync + playback handoff/remote. Protocol designed so a future desktop client can join. |
-| **Release scope** | Android `v1.3.0` is the current online-only library release. It includes downloads, history, derived artists/genres, on-device playlists, playlist CSV/M3U export, automatic lyrics, romanization, karaoke mode, Flow prefetch, optional crossfade and the EQ fix. Local-library tabs/scanner are removed. Deferred exclusions remain Rooms, hosted add-on servers, AI lyrics translation, iOS, Cast, Discord, LAN sync, recognition and spatial audio. |
+| **Release scope** | Android `v1.3.1` is the current online-only library release. It includes downloads, history, derived artists/genres, on-device playlists, playlist CSV/M3U export, automatic lyrics, romanization, karaoke mode, Flow prefetch, optional crossfade and the EQ fix. Local-library tabs/scanner are removed. Deferred exclusions remain Rooms, hosted add-on servers, AI lyrics translation, iOS, Cast, Discord, LAN sync, recognition and spatial audio. |
 | **License** | **AGPL-3.0-only** for the mobile app (required by the MissingCore fork; compatible with Echo's GPL-3.0). The 320 kbps port keeps MIT attribution; the lossless port keeps GPL-3.0 attribution. |
 | **Distribution** | Android signed APK via GitHub Releases (optional F-Droid later); iOS self-build / TestFlight. No App Store or Play Store. No monetization. |
 | **iOS builds & QA** | Cloud macOS CI; no Apple ID yet → iOS Simulator until a free Apple ID (7-day device builds) or Apple Developer Program ($99/yr: TestFlight, push, CarPlay) is set up. QA hardware: Android phone + iOS Simulator. |
@@ -310,7 +310,7 @@ See [HOSTING.md](./HOSTING.md). Summary:
 
 ## 7. Milestones
 
-Internal build order. **Release policy:** Android **`v1.3.0`** is the current online-only library release; iOS, Cast, Discord, LAN sync, recognition, spatial audio and true overlapping crossfade remain deferred until their platform/native prerequisites exist.
+Internal build order. **Release policy:** Android **`v1.3.1`** is the current online-only library release; iOS, Cast, Discord, LAN sync, recognition, spatial audio and true overlapping crossfade remain deferred until their platform/native prerequisites exist.
 
 **Progress (2026-12-22):**
 

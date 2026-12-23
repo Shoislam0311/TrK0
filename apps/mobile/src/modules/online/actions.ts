@@ -7,16 +7,36 @@ import { saveOnlineList } from "~/data/online/api";
 import { onlineTrackListId } from "~/data/online/queries";
 import { PlaybackControls } from "~/stores/Playback/actions";
 
+/** Persist a list and start playback at `startTrackId`. */
+export async function playOnlineTracks(args: {
+  tracks: Trk0Track[];
+  startTrackId: string;
+  id: string;
+  name: string;
+}) {
+  if (args.tracks.length === 0) return;
+  const saved = await saveOnlineList({
+    id: args.id,
+    name: args.name,
+    tracks: args.tracks,
+  });
+  const index = Math.max(
+    0,
+    args.tracks.findIndex((track) => track.id === args.startTrackId),
+  );
+  await PlaybackControls.playFromList({
+    source: { type: "playlist", id: saved.id },
+    trackId: saved.trackIds[index],
+  });
+}
+
 /** Persist a single online track and immediately play it. */
 export async function playOnlineTrack(track: Trk0Track) {
   const listId = onlineTrackListId(track.id);
-  const saved = await saveOnlineList({
+  await playOnlineTracks({
+    tracks: [track],
+    startTrackId: track.id,
     id: listId,
     name: track.title,
-    tracks: [track],
-  });
-  await PlaybackControls.playFromList({
-    source: { type: "playlist", id: listId },
-    trackId: saved.trackIds[0],
   });
 }

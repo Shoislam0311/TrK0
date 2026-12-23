@@ -10,6 +10,7 @@ import { playLibraryTracks } from "../libraryPlayback";
 
 import { FlatList } from "~/components/Base/List";
 import { StyledText } from "~/components/Typography/StyledText";
+import { useBottomActionsOffset } from "~/navigation/components/BottomActions/useBottomActions";
 import { ContentPlaceholder } from "~/navigation/components/Placeholder";
 import { SearchResult } from "~/modules/search/components/SearchResult";
 
@@ -25,6 +26,7 @@ export default function OnlineGroup({
   },
 }: Props) {
   const { t } = useTranslation();
+  const bottomOffset = useBottomActionsOffset();
   const { isPending, data } = useGroupTracks(kind, value, downloadedOnly);
 
   return (
@@ -65,7 +67,7 @@ export default function OnlineGroup({
             errMsgKey="feat.online.emptyGroup"
           />
         }
-        contentContainerClassName="pb-safe-offset-4"
+        contentContainerStyle={{ paddingBottom: bottomOffset }}
       />
     </View>
   );

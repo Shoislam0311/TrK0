@@ -37,21 +37,25 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
     if (cached || abortController.signal.aborted) return;
 
     let foundLyrics: string | null = null;
-    const isOnlineTrack = activeTrack.source === "youtube";
+    // Downloaded online tracks also have a local file with embedded lyrics.
+    const localUri =
+      activeTrack.source === "youtube"
+        ? activeTrack.downloadPath
+        : activeTrack.uri;
 
-    //? 1. Start by looking for embedded lyrics (local files only).
-    if (checkEmbedded && !isOnlineTrack) {
+    //? 1. Start by looking for embedded lyrics on local files.
+    if (checkEmbedded && localUri) {
       try {
-        foundLyrics = await getLyric(activeTrack.uri);
+        foundLyrics = await getLyric(localUri);
       } catch (err) {
         console.log("[Lyrics] Embedded lyric lookup failed.", err);
       }
     }
 
     //? 2. Check for adjacent lyric files (`.lrc`) on local files.
-    if (!foundLyrics?.trim() && !isOnlineTrack) {
+    if (!foundLyrics?.trim() && localUri) {
       try {
-        const fileSlug = activeTrack.uri.split(".").slice(0, -1).join(".");
+        const fileSlug = localUri.split(".").slice(0, -1).join(".");
         const adjacentLrcFile = new File(getSafeUri(`${fileSlug}.lrc`));
         if (adjacentLrcFile.exists) foundLyrics = await adjacentLrcFile.text();
       } catch (err) {
@@ -69,12 +73,20 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
 
       for (const provider of lyricsProviders) {
         if (abortController.signal.aborted) return;
-        foundLyrics = await fetchLyricFromProvider(
-          activeTrack,
-          provider,
-          abortController.signal,
-        );
-        if (foundLyrics) break;
+        try {
+          const candidate = await fetchLyricFromProvider(
+            activeTrack,
+            provider,
+            abortController.signal,
+          );
+          if (candidate?.trim()) {
+            foundLyrics = candidate;
+            break;
+          }
+        } catch (err) {
+          if (abortController.signal.aborted) return;
+          console.log(`[Lyrics] Provider "${provider.name}" failed.`, err);
+        }
       }
     }
 

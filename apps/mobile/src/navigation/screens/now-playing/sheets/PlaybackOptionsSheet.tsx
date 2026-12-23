@@ -49,10 +49,28 @@ export function PlaybackOptionsSheet(props: {
       navigation.navigate("HomeScreens", { screen: "History" });
       return;
     }
+    if (playingSource.id.startsWith("online:group:")) {
+      const rest = playingSource.id.slice("online:group:".length);
+      const separator = rest.indexOf(":");
+      const kind = separator === -1 ? rest : rest.slice(0, separator);
+      const value = separator === -1 ? "" : rest.slice(separator + 1);
+      if ((kind === "artist" || kind === "genre") && value) {
+        navigation.navigate("OnlineGroup", { kind, value });
+        return;
+      }
+    }
     if (playingSource.id.startsWith("online:")) {
       navigation.navigate("OnlineCollection", {
         id: playingSource.id.slice("online:".length),
       });
+      return;
+    }
+    if (playingSource.id.startsWith("online-home:")) {
+      navigation.navigate("OnlineHome");
+      return;
+    }
+    if (playingSource.id.startsWith("online-search:")) {
+      navigation.navigate("OnlineSearch");
       return;
     }
     if (playingSource.id.startsWith("online-track:")) {

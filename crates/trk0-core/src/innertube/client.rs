@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 
 use crate::error::{CoreError, CoreResult};
 use crate::http::{headers_from, HttpClient};
-use crate::innertube::parse::{parse_stream, SearchFilter};
+use crate::innertube::parse::{parse_stream_with_preference, SearchFilter};
 use crate::models::StreamInfo;
 
 const MUSIC_ORIGIN: &str = "https://music.youtube.com";
@@ -130,10 +130,7 @@ impl InnerTubeClient {
         // Prefer YouTube Music, but fall back to the main site when the music
         // homepage serves a consent/redirect page without bootstrap data.
         let mut first_error: Option<CoreError> = None;
-        for url in [
-            format!("{MUSIC_ORIGIN}/"),
-            format!("{YOUTUBE_ORIGIN}/"),
-        ] {
+        for url in [format!("{MUSIC_ORIGIN}/"), format!("{YOUTUBE_ORIGIN}/")] {
             match self.http.get_text(&url, &headers) {
                 Ok(html) => {
                     if html.len() as u64 > HOME_PAGE_MAX_BYTES {
@@ -198,10 +195,7 @@ impl InnerTubeClient {
     pub fn home(&self) -> CoreResult<Value> {
         let session = self.session();
         let mut fields = Map::new();
-        fields.insert(
-            "browseId".into(),
-            Value::String("FEmusic_home".to_string()),
-        );
+        fields.insert("browseId".into(), Value::String("FEmusic_home".to_string()));
         let response = self.post_web("browse", fields, &session)?;
         self.remember_visitor_data(&response);
         Ok(response)
@@ -220,10 +214,7 @@ impl InnerTubeClient {
         }
         let session = self.session();
         let mut fields = Map::new();
-        fields.insert(
-            "browseId".into(),
-            Value::String(browse_id.to_string()),
-        );
+        fields.insert("browseId".into(), Value::String(browse_id.to_string()));
         let response = self.post_web("browse", fields, &session)?;
         self.remember_visitor_data(&response);
         Ok(response)
@@ -251,18 +242,37 @@ impl InnerTubeClient {
     /// Resolves the best direct audio stream for a video id by trying the
     /// anonymous player clients that currently return playable URLs.
     pub fn resolve_stream(&self, video_id: &str) -> CoreResult<StreamInfo> {
+        self.resolve_stream_with_preference(video_id, false)
+    }
+
+    /// Resolves a direct audio stream, optionally preferring MP4/AAC so the
+    /// downloaded file can carry embedded tags/lyrics.
+    pub fn resolve_stream_with_preference(
+        &self,
+        video_id: &str,
+        prefer_mp4: bool,
+    ) -> CoreResult<StreamInfo> {
         validate_video_id(video_id)?;
         let session = self.session();
 
         let clients = [
-            PlayerClient::visionos(&self.language, &self.region, session.visitor_data.as_deref()),
-            PlayerClient::android_vr(&self.language, &self.region, session.visitor_data.as_deref()),
+            PlayerClient::visionos(
+                &self.language,
+                &self.region,
+                session.visitor_data.as_deref(),
+            ),
+            PlayerClient::android_vr(
+                &self.language,
+                &self.region,
+                session.visitor_data.as_deref(),
+            ),
         ];
 
         let mut errors: Vec<String> = Vec::new();
         for client in &clients {
             match self.post_player(client, video_id, &session.api_key) {
-                Ok(response) => match parse_stream(video_id, &response) {
+                Ok(response) => match parse_stream_with_preference(video_id, &response, prefer_mp4)
+                {
                     Ok(mut stream) => {
                         stream.source = format!("innertube:{}", client.name);
                         return Ok(stream);
@@ -299,17 +309,11 @@ impl InnerTubeClient {
             return Err(CoreError::InvalidInput("invalid API endpoint".into()));
         }
 
-        let url = format!(
-            "{BASE_URL}/{endpoint}?alt=json&key={}",
-            session.api_key
-        );
+        let url = format!("{BASE_URL}/{endpoint}?alt=json&key={}", session.api_key);
         let headers = headers_from(&[
             ("Origin", MUSIC_ORIGIN),
             ("Referer", "https://music.youtube.com/"),
-            (
-                "Accept-Language",
-                &format!("{},en;q=0.8", self.language),
-            ),
+            ("Accept-Language", &format!("{},en;q=0.8", self.language)),
             ("X-YouTube-Client-Name", CLIENT_NUMERIC_ID),
             ("X-YouTube-Client-Version", &session.web_client_version),
         ]);
@@ -331,8 +335,7 @@ impl InnerTubeClient {
         for (key, value) in fields {
             payload.insert(key, value);
         }
-        self.http
-            .post_json(&url, &headers, &Value::Object(payload))
+        self.http.post_json(&url, &headers, &Value::Object(payload))
     }
 
     fn post_player(
@@ -571,7 +574,9 @@ mod tests {
         assert_eq!(client.name, "VISIONOS");
         let headers = client.headers();
         assert_eq!(
-            headers.get("x-youtube-client-name").map(|v| v.to_str().unwrap()),
+            headers
+                .get("x-youtube-client-name")
+                .map(|v| v.to_str().unwrap()),
             Some("101")
         );
         assert!(client.visitor_data.is_some());

@@ -19,6 +19,7 @@ import uniffi.trk0_uniffi.SourceHealth as RustSourceHealth
 import uniffi.trk0_uniffi.StreamInfo as RustStreamInfo
 import uniffi.trk0_uniffi.Track as RustTrack
 import uniffi.trk0_uniffi.echo as rustEcho
+import uniffi.trk0_uniffi.embedLyrics as rustEmbedLyrics
 import uniffi.trk0_uniffi.engineVersion as rustEngineVersion
 
 /**
@@ -139,6 +140,34 @@ class Trk0CoreModule : Module() {
             prefer320,
           ),
         )
+      }
+    }
+
+    AsyncFunction("resolveDownloadStream") Coroutine {
+        trackId: String,
+        title: String,
+        artist: String,
+        durationMs: Long?,
+        preferLossless: Boolean,
+        prefer320: Boolean,
+      ->
+      withContext(Dispatchers.IO) {
+        streamInfoToMap(
+          requireEngine().resolveDownloadStream(
+            trackId,
+            title,
+            artist,
+            durationMs?.toLong(),
+            preferLossless,
+            prefer320,
+          ),
+        )
+      }
+    }
+
+    AsyncFunction("embedLyrics") Coroutine { path: String, lyrics: String ->
+      withContext(Dispatchers.IO) {
+        rustEmbedLyrics(path, lyrics)
       }
     }
 

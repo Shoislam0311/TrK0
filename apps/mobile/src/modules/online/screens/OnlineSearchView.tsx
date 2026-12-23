@@ -3,7 +3,7 @@
 
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { toast } from "@missingcore/ui/toast";
@@ -15,8 +15,9 @@ import {
   getDownloadedTracks,
 } from "~/data/online/downloads";
 import { useOnlineSearch } from "~/data/online/queries";
-import { playOnlineTrack } from "../actions";
+import { playOnlineTracks } from "../actions";
 
+import { useBottomActionsOffset } from "~/navigation/components/BottomActions/useBottomActions";
 import { ContentPlaceholder } from "~/navigation/components/Placeholder";
 import { OfflineScreen } from "~/navigation/components/OfflineScreen";
 
@@ -34,6 +35,7 @@ export default function OnlineSearch() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const qc = useQueryClient();
+  const bottomOffset = useBottomActionsOffset();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Trk0SearchFilter>("songs");
   const [downloadingIds, setDownloadingIds] = useState<string[]>([]);
@@ -45,10 +47,14 @@ export default function OnlineSearch() {
   const downloads = useQuery({
     queryKey: ["online", "downloads"],
     queryFn: getDownloadedTracks,
-    staleTime: 0,
+    staleTime: 60_000,
   });
-  const downloadedExternalIds = new Set(
-    (downloads.data ?? []).map((entry) => entry.externalId).filter(Boolean),
+  const downloadedExternalIds = useMemo(
+    () =>
+      new Set(
+        (downloads.data ?? []).map((entry) => entry.externalId).filter(Boolean),
+      ),
+    [downloads.data],
   );
 
   const downloadTrack = async (track: Trk0Track) => {
@@ -177,7 +183,12 @@ export default function OnlineSearch() {
                 className="mb-2"
                 onPress={() => {
                   if (item.kind === "track" && item.track) {
-                    void playOnlineTrack(item.track);
+                    void playOnlineTracks({
+                      tracks: data?.tracks ?? [],
+                      startTrackId: item.id,
+                      id: `online-search:${filter}:${query.trim()}`,
+                      name: t("feat.online.search"),
+                    });
                   } else {
                     navigation.navigate("OnlineCollection", { id: item.id });
                   }
@@ -204,7 +215,7 @@ export default function OnlineSearch() {
               <ContentPlaceholder errMsgKey="feat.online.noResults" />
             )
           }
-          contentContainerClassName="pb-safe-offset-4"
+          contentContainerStyle={{ paddingBottom: bottomOffset }}
         />
       )}
     </View>

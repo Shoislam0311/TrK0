@@ -22,6 +22,12 @@ pub fn echo(input: String) -> String {
     core::echo(&input)
 }
 
+/// Embeds lyrics in a downloaded audio file's primary lyrics tag.
+#[uniffi::export]
+pub fn embed_lyrics(path: String, lyrics: String) -> Result<(), EngineError> {
+    core::embed_lyrics(&path, &lyrics).map_err(EngineError::from)
+}
+
 /// Returns the Rust engine version string.
 #[uniffi::export]
 pub fn engine_version() -> String {
@@ -353,7 +359,11 @@ pub struct Engine {
 impl Engine {
     /// Opens the engine with its cache stored in `data_dir`.
     #[uniffi::constructor]
-    pub fn new(data_dir: String, language: Option<String>, region: Option<String>) -> Result<Arc<Self>, EngineError> {
+    pub fn new(
+        data_dir: String,
+        language: Option<String>,
+        region: Option<String>,
+    ) -> Result<Arc<Self>, EngineError> {
         let language = language.unwrap_or_else(|| "en".to_string());
         let region = region.unwrap_or_else(|| "US".to_string());
         let inner = core::Engine::open_with_locale(&data_dir, &language, &region)?;
@@ -419,6 +429,28 @@ impl Engine {
         Ok(StreamInfo::from(stream))
     }
 
+    /// Best stream for downloads: prefers MP4/AAC on InnerTube fallback so
+    /// the file can carry embedded lyrics.
+    pub fn resolve_download_stream(
+        &self,
+        track_id: String,
+        title: String,
+        artist: String,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+    ) -> Result<StreamInfo, EngineError> {
+        let stream = self.inner.resolve_download_stream(
+            &track_id,
+            &title,
+            &artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+        )?;
+        Ok(StreamInfo::from(stream))
+    }
+
     /// Built-in source health (JioSaavn plus every lossless provider).
     pub fn source_health(&self) -> Vec<SourceHealth> {
         self.inner
@@ -438,7 +470,11 @@ impl Engine {
         Ok(tracks.into_iter().map(Track::from).collect())
     }
 
-    pub fn download_track(&self, track_id: String, dest_path: String) -> Result<DownloadInfo, EngineError> {
+    pub fn download_track(
+        &self,
+        track_id: String,
+        dest_path: String,
+    ) -> Result<DownloadInfo, EngineError> {
         let info = self.inner.download_track(&track_id, &dest_path)?;
         Ok(DownloadInfo::from(info))
     }

@@ -283,7 +283,8 @@
           "line1": "For legal reasons, we do not automatically provide online sources for displaying lyrics as we do not have a license for doing so. Instead we support providers, which you can use to specify where we can pull lyrics from.",
           "line2": "Learn how to create a lyric provider."
         },
-        "karaoke": "Karaoke mode"
+        "karaoke": "Karaoke mode",
+        "checking": "Checking availability…"
       }
     },
     "scanning": {
@@ -513,6 +514,16 @@
       "searching": "Searching YouTube Music...",
       "noResults": "No results on YouTube Music.",
       "homeTitle": "YouTube Music",
+      "topSongs": "Top songs",
+      "quickPicks": "Quick picks",
+      "jumpBackIn": "Jump back in",
+      "yourArtists": "Your artists",
+      "yourGenres": "Your genres",
+      "recommendedForYou": "Recommended for you",
+      "trendingNow": "Trending now",
+      "newReleases": "New releases",
+      "viralHits": "Viral hits",
+      "popPicks": "Pop picks",
       "searchAction": "Search",
       "collection": "Collection",
       "discover": "Discover",
@@ -528,6 +539,8 @@
       "history": "History",
       "offlineTitle": "You're offline",
       "offlineMessage": "Connect to the internet to stream and discover music. Your downloads are still available.",
+      "emptyHomeTitle": "Nothing to play yet",
+      "emptyHomeMessage": "Search for a song or check back soon for fresh picks.",
       "retry": "Retry",
       "goToDownloads": "Go to Downloads",
       "downloading": "Downloading…",
@@ -545,7 +558,8 @@
       "playCount": "Played {{count}}×",
       "downloadAll": "Download all",
       "downloadPlaylist": "Download playlist",
-      "alreadyDownloaded": "All selected tracks are already downloaded."
+      "alreadyDownloaded": "All selected tracks are already downloaded.",
+      "downloadPartial": "Downloaded {{downloaded}} tracks; {{failed}} failed."
     },
     "crossfade": {
       "title": "Crossfade",

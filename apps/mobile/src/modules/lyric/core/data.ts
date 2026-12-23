@@ -29,11 +29,55 @@ export const LyricProviderEntrySchema = v.object({
 });
 //#endregion
 
+/** NetEase needs a search request followed by a lyric request. */
+async function fetchNeteaseLyrics(track: Track, signal: AbortSignal) {
+  const query = encodeURIComponent(
+    [track.name, getArtistsString(track.artists, "")].filter(Boolean).join(" "),
+  );
+  const headers = {
+    "User-Agent": `TrK0 ${APP_VERSION} (${Links.GitHub})`,
+    Referer: "https://music.163.com/",
+  };
+
+  const searchRes = await fetch(
+    `https://music.163.com/api/search/get?s=${query}&type=1&limit=5`,
+    { headers, signal },
+  );
+  if (!searchRes.ok) return null;
+  const searchData = await searchRes.json();
+  const songs = (searchData?.result?.songs ?? []).slice(0, 3);
+  if (songs.length === 0) return null;
+
+  // Try a few top matches; the first match may be an instrumental/cover with
+  // empty lyrics while a later result has the actual lyric.
+  for (const song of songs) {
+    if (!song?.id) continue;
+    try {
+      const lyricRes = await fetch(
+        `https://music.163.com/api/song/lyric?id=${song.id}&lv=1&kv=1&tv=-1`,
+        { headers, signal },
+      );
+      if (!lyricRes.ok) continue;
+      const lyricData = await lyricRes.json();
+      const lyrics = lyricData?.lrc?.lyric;
+      if (typeof lyrics === "string" && lyrics.trim()) return lyrics;
+    } catch (err) {
+      if (signal.aborted) return null;
+      console.log("[Lyrics] NetEase lyric fetch failed.", err);
+    }
+  }
+  return null;
+}
+
 export async function fetchLyricFromProvider(
   track: Track,
-  { endpoint, headers, isJSONResponse, traversedFields }: LyricProvider,
+  { id, endpoint, headers, isJSONResponse, traversedFields }: LyricProvider,
   signal: AbortSignal,
 ): Promise<string | null> {
+  if (id === "builtin-netease") {
+    return fetchNeteaseLyrics(track, signal);
+  }
+
   const response = await fetch(populateEndpointString(track, endpoint), {
     headers: HTTPHeaders.merge(HTTPHeaders.parse(headers), {
       "Content-Type": isJSONResponse ? "application/json" : "text/plain",
@@ -55,6 +99,7 @@ export async function fetchLyricFromProvider(
     for (const candidate of candidates) {
       let traversalObj = candidate;
       for (const fieldName of traversedFields) {
+        if (traversalObj == null) break;
         traversalObj = traversalObj[fieldName];
         if (Array.isArray(traversalObj)) traversalObj = traversalObj[0];
       }

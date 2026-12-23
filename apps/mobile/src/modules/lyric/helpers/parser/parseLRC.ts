@@ -8,6 +8,9 @@ import { parseTimestampAsMS } from "./utils";
 const LRCLineRegex = /^\[([0-9]+:[0-9]+(?:\.[0-9]+)?)\](.*)/;
 /** Identifies the timestamps in the LRC A2 format. */
 const A2TimestampRegex = /(?:\[|<)[0-9]+:[0-9]+(?:\.[0-9]+)?(?:\]|>)/g;
+/** LRC credit lines that are metadata, not lyrics. */
+const LRCMetadataRegex =
+  /^\[[^\]]+\]\s*(作词|作曲|编曲|制作|lyrics?|composer|arranger|producer|by)\s*[:：]/i;
 
 /**
  * Supports parsing the following formats:
@@ -25,7 +28,8 @@ export function parseLRC(lyrics: string): SynchronizedLine[] {
       if (parsedLine?.[1] && parsedLine?.[2])
         return [parsedLine[1], parsedLine[2].trim()] as const;
     })
-    .filter((line) => line !== undefined);
+    .filter((line) => line !== undefined)
+    .filter(([, content]) => !LRCMetadataRegex.test(`[x]${content}`));
 
   for (const [timestamp, lineContent] of lines) {
     const startMS = parseTimestampAsMS(timestamp);

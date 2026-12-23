@@ -30,6 +30,15 @@ export interface LyricProvider {
  */
 export const DefaultLyricProviders: LyricProvider[] = [
   {
+    id: "builtin-netease",
+    name: "NetEase Cloud Music",
+    // Special-cased in `fetchLyricFromProvider` (search + lyric lookup).
+    endpoint: "https://music.163.com/api/search/get?s=%name%&type=1&limit=5",
+    isJSONResponse: true,
+    headers: "Referer: https://music.163.com/",
+    traversedFields: [],
+  },
+  {
     id: "builtin-lrclib-word",
     name: "LRCLIB (word-synced)",
     endpoint:
@@ -55,6 +64,15 @@ export const DefaultLyricProviders: LyricProvider[] = [
     isJSONResponse: true,
     headers: `User-Agent: TrK0 (${Links.GitHub})`,
     traversedFields: ["plainLyrics"],
+  },
+  {
+    id: "builtin-better-lyrics",
+    name: "Better Lyrics",
+    endpoint:
+      "https://api.betterlyrics.org/getLyrics?s=%name%&a=%artistName%&al=%albumName%&d=%duration%",
+    isJSONResponse: true,
+    headers: `User-Agent: TrK0 (${Links.GitHub})`,
+    traversedFields: ["ttml"],
   },
   {
     id: "builtin-lyrics-ovh",

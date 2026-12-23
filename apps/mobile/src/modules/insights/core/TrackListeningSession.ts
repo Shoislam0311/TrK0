@@ -12,6 +12,7 @@ import type { CommonTrack } from "~/data/types";
 import { recordScrobble } from "~/modules/integrations/core/scrobble";
 import { integrationStore } from "~/modules/integrations/core/store";
 import { preferenceStore } from "~/stores/Preference/store";
+import { queryClient } from "~/lib/react-query";
 
 type ListeningSession = {
   trackId: string;
@@ -45,6 +46,7 @@ function createTrackListeningSession() {
         await db
           .insert(tracksPlayEvents)
           .values({ trackId, playedAt, playTime });
+        void queryClient.invalidateQueries({ queryKey: ["online", "library"] });
       } catch (err) {
         console.error("[TrackListeningSession] Failed to record event.", err);
       }

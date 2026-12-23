@@ -7,34 +7,53 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePlaybackStore } from "~/stores/Playback/store";
 
-/** Non-home screen routes where the miniplayer is visible. */
-const miniplayerRoutes = [
-  "RecentlyPlayed-",
-  "Album-",
-  "Artist-",
-  "ArtistTopTracks-",
-  "Genre-",
-  "Playlist-",
-];
+/** Screens that own the bottom edge (settings, forms with FABs, full-screen tools). */
+const HideMiniPlayerScreens = new Set([
+  "Settings",
+  "AppUpdate",
+  "AppearanceSettings",
+  "PlaybackSettings",
+  "ExperimentalSettings",
+  "ThirdParty",
+  "SourcesSettings",
+  "ScrobblingSettings",
+  "PackageLicense",
+  "LyricsSettings",
+  "AccentFonts",
+  "PrimaryFonts",
+  "Themes",
+  "CreateTheme",
+  "ModifyTheme",
+  "Upcoming",
+  "LyricForm",
+  "LyricProviderForm",
+  "CreatePlaylist",
+  "ModifyPlaylist",
+  "ModifyTrack",
+  "Insights",
+  "Recap",
+  "HiddenTracks",
+  "SaveErrors",
+  "AudioEffects",
+]);
 
 /** Determines if we should render the navbar and/or miniplayer. */
 export function useRenderBottomActions() {
-  const mostRecentRouteKey = useNavigationState((s) => s.routes[s.index]?.key);
+  const currentRouteName = useNavigationState((s) => s.routes[s.index]?.name);
   const canRenderMiniplayer = usePlaybackStore((s) => Boolean(s.activeTrack));
 
-  const isMiniplayerShown = miniplayerRoutes.some((key) =>
-    mostRecentRouteKey?.startsWith(key),
-  );
+  const onNowPlaying = currentRouteName === "NowPlaying";
+  const hideMiniPlayer = HideMiniPlayerScreens.has(currentRouteName ?? "");
   // Show navbar when displaying `HomeScreens` navigator. This is only
   // true when the returned routes only contain this entry.
-  const onHomeScreen = Boolean(mostRecentRouteKey?.startsWith("HomeScreens-"));
+  const onHomeScreen = currentRouteName === "HomeScreens";
 
   return useMemo(
     () => ({
-      miniPlayer: canRenderMiniplayer && (onHomeScreen || isMiniplayerShown),
+      miniPlayer: canRenderMiniplayer && !onNowPlaying && !hideMiniPlayer,
       navBar: Boolean(onHomeScreen),
     }),
-    [canRenderMiniplayer, isMiniplayerShown, onHomeScreen],
+    [canRenderMiniplayer, onNowPlaying, hideMiniPlayer, onHomeScreen],
   );
 }
 

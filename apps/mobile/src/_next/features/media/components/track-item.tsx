@@ -124,7 +124,7 @@ function TrackActions(props: { id: string; name: string }) {
       <IconButton
         icon="dots-vertical-filled"
         aria-label={t("template.entrySeeMore", { name: props.name })}
-        onPress={() => presentTrack(props.id)}
+        onPressIn={() => presentTrack(props.id)}
       />
     </Pressable>
   );

@@ -14,8 +14,8 @@ use trk0_sources::SourceError;
 use crate::cache::Cache;
 use crate::error::{CoreError, CoreResult};
 use crate::innertube::{
-    parse_browse, parse_home, parse_related_tracks, parse_search, validate_video_id, InnerTubeClient,
-    SearchFilter,
+    parse_browse, parse_home, parse_related_tracks, parse_search, validate_video_id,
+    InnerTubeClient, SearchFilter,
 };
 use crate::models::{
     DownloadInfo, HomeFeed, OnlineCollection, SearchResults, SourceHealth, StreamInfo, Track,
@@ -103,7 +103,10 @@ impl Engine {
         let normalized = query.to_lowercase();
         let cache_key = format!(
             "search:{}:{}:{}:{}",
-            self.language, self.region, filter.as_str(), normalized
+            self.language,
+            self.region,
+            filter.as_str(),
+            normalized
         );
 
         if let Some(mut cached) = self.cache.get_json::<SearchResults>(&cache_key)? {
@@ -120,7 +123,9 @@ impl Engine {
 
     /// Loads the YouTube Music home feed, caching the parsed response.
     pub fn home(&self, max_sections: Option<u32>, max_items: Option<u32>) -> CoreResult<HomeFeed> {
-        let max_sections = max_sections.unwrap_or(12).clamp(1, MAX_HOME_SECTIONS as u32) as usize;
+        let max_sections = max_sections
+            .unwrap_or(12)
+            .clamp(1, MAX_HOME_SECTIONS as u32) as usize;
         let max_items = max_items.unwrap_or(12).clamp(1, MAX_HOME_ITEMS as u32) as usize;
         let cache_key = format!("home:{}:{}", self.language, self.region);
 
@@ -143,10 +148,7 @@ impl Engine {
             return Err(CoreError::InvalidInput("invalid browse id".into()));
         }
         let limit = limit.unwrap_or(100).clamp(1, 500) as usize;
-        let cache_key = format!(
-            "browse:{}:{}:{}",
-            self.language, self.region, browse_id
-        );
+        let cache_key = format!("browse:{}:{}:{}", self.language, self.region, browse_id);
 
         if let Some(mut cached) = self.cache.get_json::<OnlineCollection>(&cache_key)? {
             cached.tracks.truncate(limit);
@@ -156,7 +158,8 @@ impl Engine {
         let response = self.client.browse(browse_id)?;
         let mut collection = parse_browse(browse_id, &response, limit)?;
         collection.tracks.truncate(limit);
-        self.cache.put_json(&cache_key, &collection, SEARCH_TTL_SECS)?;
+        self.cache
+            .put_json(&cache_key, &collection, SEARCH_TTL_SECS)?;
         Ok(collection)
     }
 
@@ -187,6 +190,51 @@ impl Engine {
         prefer_lossless: bool,
         prefer_320: bool,
     ) -> CoreResult<StreamInfo> {
+        self.resolve_best_stream_with_preference(
+            track_id,
+            title,
+            artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            false,
+        )
+    }
+
+    /// Like [`Engine::resolve_best_stream`], but prefers MP4/AAC when falling
+    /// back to InnerTube so downloaded files can carry embedded lyrics.
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve_download_stream(
+        &self,
+        track_id: &str,
+        title: &str,
+        artist: &str,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+    ) -> CoreResult<StreamInfo> {
+        self.resolve_best_stream_with_preference(
+            track_id,
+            title,
+            artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            true,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_best_stream_with_preference(
+        &self,
+        track_id: &str,
+        title: &str,
+        artist: &str,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        prefer_mp4: bool,
+    ) -> CoreResult<StreamInfo> {
         let track_id = track_id.trim();
         validate_video_id(track_id)?;
 
@@ -196,8 +244,9 @@ impl Engine {
             (false, true) => "320",
             (false, false) => "fallback",
         };
+        let format = if prefer_mp4 { ":mp4" } else { "" };
         let cache_key = format!(
-            "source:{mode}:{}:{}:{track_id}",
+            "source:{mode}{format}:{}:{}:{track_id}",
             self.language, self.region
         );
         if let Some(cached) = self.cache.get_json::<StreamInfo>(&cache_key)? {
@@ -247,7 +296,12 @@ impl Engine {
             }
         }
 
-        match self.resolve_stream(track_id) {
+        let fallback = if prefer_mp4 {
+            self.client.resolve_stream_with_preference(track_id, true)
+        } else {
+            self.resolve_stream(track_id)
+        };
+        match fallback {
             Ok(stream) => {
                 self.cache
                     .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
@@ -290,9 +344,7 @@ impl Engine {
     pub fn related_tracks(&self, video_id: &str, limit: Option<u32>) -> CoreResult<Vec<Track>> {
         let video_id = video_id.trim();
         validate_video_id(video_id)?;
-        let limit = limit
-            .unwrap_or(20)
-            .clamp(1, MAX_RELATED_LIMIT) as usize;
+        let limit = limit.unwrap_or(20).clamp(1, MAX_RELATED_LIMIT) as usize;
         let cache_key = format!(
             "related:{}:{}:{video_id}:{limit}",
             self.language, self.region
@@ -363,7 +415,7 @@ impl Engine {
         prefer_320: bool,
         dest_path: &str,
     ) -> CoreResult<DownloadInfo> {
-        let stream = self.resolve_best_stream(
+        let stream = self.resolve_download_stream(
             track_id,
             title,
             artist,
@@ -438,8 +490,7 @@ impl Engine {
             }
             fs::rename(&partial, &destination)
                 .map_err(|e| CoreError::Io(format!("failed to finalize download: {e}")))?;
-            i64::try_from(bytes)
-                .map_err(|_| CoreError::Io("download size overflow".into()))
+            i64::try_from(bytes).map_err(|_| CoreError::Io("download size overflow".into()))
         })();
 
         if result.is_err() {
@@ -641,7 +692,14 @@ mod tests {
         assert_eq!(saavn.failures, 0);
         assert!(saavn.last_error.is_none());
 
-        for provider in ["qobuzdl", "lastbabe", "monochrome", "deezer", "eljohnzc", "instable"] {
+        for provider in [
+            "qobuzdl",
+            "lastbabe",
+            "monochrome",
+            "deezer",
+            "eljohnzc",
+            "instable",
+        ] {
             let entry = health
                 .iter()
                 .find(|entry| entry.name == provider)
@@ -681,6 +739,10 @@ mod tests {
         ));
         assert!(matches!(
             engine.resolve_best_stream("", "Title", "Artist", Some(1000), false, true),
+            Err(CoreError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            engine.resolve_download_stream("bad id", "Title", "Artist", None, true, true),
             Err(CoreError::InvalidInput(_))
         ));
 

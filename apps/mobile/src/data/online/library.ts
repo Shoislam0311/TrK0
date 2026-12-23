@@ -27,13 +27,19 @@ export type HistoryEntry = {
   playCount: number;
 };
 
+async function getListenedTrackIds() {
+  const rows = await db
+    .selectDistinct({ trackId: tracksPlayEvents.trackId })
+    .from(tracksPlayEvents);
+  return rows.map((entry) => entry.trackId);
+}
+
 /** Downloaded online tracks, newest local metadata included. */
 export function useDownloadedTracks() {
   return useQuery({
     queryKey: ["online", "downloads"],
     queryFn: getDownloadedTracks,
-    gcTime: 0,
-    staleTime: 0,
+    staleTime: 30_000,
   });
 }
 
@@ -67,8 +73,7 @@ export function useDownloadedPlaylists() {
         })
         .filter((playlist) => playlist.trackCount > 0);
     },
-    gcTime: 0,
-    staleTime: 0,
+    staleTime: 30_000,
   });
 }
 
@@ -116,8 +121,7 @@ export function useHistory() {
           ...stats,
         }));
     },
-    gcTime: 0,
-    staleTime: 0,
+    staleTime: 30_000,
   });
 }
 
@@ -132,26 +136,28 @@ export function useLibraryGroups(
       let rows: LibraryTrack[] = [];
       if (mode === "downloaded") {
         rows = await getDownloadedTracks();
-      } else if (mode === "listened") {
-        const listened = await db
-          .selectDistinct({ trackId: tracksPlayEvents.trackId })
-          .from(tracksPlayEvents);
-        if (listened.length > 0) {
+      } else {
+        const listenedIds =
+          mode === "listened" ? await getListenedTrackIds() : null;
+        let trackIds: string[];
+        if (listenedIds) {
+          trackIds = listenedIds;
+        } else {
+          const [downloaded, listened] = await Promise.all([
+            getDownloadedTracks(),
+            getListenedTrackIds(),
+          ]);
+          trackIds = [
+            ...new Set([...downloaded.map((track) => track.id), ...listened]),
+          ];
+        }
+
+        if (trackIds.length > 0) {
           rows = await db.query.tracks.findMany({
             where: (fields, { and, eq, inArray }) =>
-              and(
-                eq(fields.source, "youtube"),
-                inArray(
-                  fields.id,
-                  listened.map((entry) => entry.trackId),
-                ),
-              ),
+              and(eq(fields.source, "youtube"), inArray(fields.id, trackIds)),
           });
         }
-      } else {
-        rows = await db.query.tracks.findMany({
-          where: (fields, { eq }) => eq(fields.source, "youtube"),
-        });
       }
 
       const groups = new Map<string, LibraryGroup>();
@@ -177,8 +183,7 @@ export function useLibraryGroups(
         (a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name),
       );
     },
-    gcTime: 0,
-    staleTime: 0,
+    staleTime: 30_000,
   });
 }
 
@@ -209,7 +214,6 @@ export function useGroupTracks(
   return useQuery({
     queryKey: ["online", "library", "group", kind, value, downloadedOnly],
     queryFn: () => getGroupTracks(kind, value, downloadedOnly),
-    gcTime: 0,
-    staleTime: 0,
+    staleTime: 30_000,
   });
 }

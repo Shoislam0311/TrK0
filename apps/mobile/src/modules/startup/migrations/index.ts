@@ -359,6 +359,49 @@ const MigrationFunctionMap: Record<
     lyricStore.setState({ providers: [...updated] });
   },
 
+  //? v1.3.1 — add NetEase & Better Lyrics in default precedence order.
+  "lyric-providers-v131": async () => {
+    const { lyricStore } = await import("~/modules/lyric/core/store");
+    const { DefaultLyricProviders } =
+      await import("~/modules/lyric/core/constants");
+    const removedFallbacks = new Set([
+      "builtin-lyrist",
+      "builtin-some-random-api",
+    ]);
+    const newBuiltinIds = new Set(["builtin-netease", "builtin-better-lyrics"]);
+    const defaultOrder = new Map(
+      DefaultLyricProviders.map((provider, index) => [provider.id, index]),
+    );
+    const providers = lyricStore
+      .getState()
+      .providers.filter((provider) => !removedFallbacks.has(provider.id));
+
+    // Insert only the newly introduced built-ins; don't resurrect ones the
+    // user deleted, and keep custom providers where they are.
+    for (const provider of DefaultLyricProviders) {
+      if (!newBuiltinIds.has(provider.id)) continue;
+      if (providers.some((entry) => entry.id === provider.id)) continue;
+      const providerOrder = defaultOrder.get(provider.id)!;
+      let insertAt = -1;
+      for (let i = 0; i < providers.length; i++) {
+        const existingOrder = defaultOrder.get(providers[i]!.id);
+        if (existingOrder !== undefined && existingOrder > providerOrder) {
+          insertAt = i;
+          break;
+        }
+      }
+      if (insertAt === -1) {
+        let lastBuiltin = -1;
+        for (let i = 0; i < providers.length; i++) {
+          if (defaultOrder.has(providers[i]!.id)) lastBuiltin = i;
+        }
+        insertAt = lastBuiltin === -1 ? 0 : lastBuiltin + 1;
+      }
+      providers.splice(insertAt, 0, provider);
+    }
+    lyricStore.setState({ providers });
+  },
+
   //? v1.3.0 — online-only navigation: download/history/library tabs.
   "online-tabs": async () => {
     preferenceStore.setState({

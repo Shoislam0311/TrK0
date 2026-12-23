@@ -28,7 +28,7 @@
 <br>
 
 > [!IMPORTANT]
-> **Status — v1.3.0 · Online-only Android release.** TrK0 is now built around an online music library: Online, Downloads, History, Playlists, Artists and Genres. Downloads are available across the app, playlists can be downloaded in one tap, listening history stays on-device, and lyrics support automatic lookup, offline Latin-script romanization and karaoke mode. Gapless playback, Flow prefetching and an optional crossfade transition are included. The full v1.0 parity audit still tracks [the parity matrix](./docs/agency/parity-matrix.md); iOS work remains deferred.
+> **Status — v1.3.1 · Online-only Android release.** TrK0 is now built around an online music library: Online, Downloads, History, Playlists, Artists and Genres. Downloads are available across the app, playlists can be downloaded in one tap, listening history stays on-device, and lyrics support automatic lookup, romanization and karaoke mode. Gapless playback, Flow prefetching and an optional crossfade transition are included. The full v1.0 parity audit still tracks [the parity matrix](./docs/agency/parity-matrix.md); iOS work remains deferred.
 
 TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. It is built to combine the exact frontend and player experience of [MissingCore/Music](https://github.com/MissingCore/Music) with a shared **Rust engine** and the complete [Echo Music](https://github.com/EchoMusicApp/Echo-Music) feature set.
 
@@ -56,7 +56,7 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 | Android + iOS | Android in v1.3 (iOS deferred) | Android | Android |
 | Ads, accounts or paywalls | None | None | None |
 
-### What ships in v1.3.0 (Android)
+### What ships in v1.3.1 (Android)
 
 - **Online music library** — six root tabs: Online, Downloads, History, Playlists, Artists and Genres. Artists and genres are derived from listened and downloaded tracks; History is built from on-device play events.
 - **Downloads everywhere** — download individual tracks from Search, Collections or Track Details, or download an entire playlist in one tap. Already-downloaded tracks are skipped. Downloads are organized into Songs, Artists, Genres and Playlists.
@@ -68,7 +68,7 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 - **Audio & integrations** — 10-band EQ with AutoEq, ReplayGain, sleep timer, widgets, Android Auto, scrobbling (Last.fm/ListenBrainz), song.link sharing, listening stats and TrK0 Rewind, and JSON/M3U/CSV backup.
 - **Removed by design** — local-library tabs, local scanning, online discovery/import shortcuts, TrK0 Rooms / group listening, hosted add-on servers, and AI lyrics translation.
 
-**Not in v1.3.0** (deferred, not silently dropped): iOS/CarPlay, Google Cast/AirPlay, Discord Rich Presence, TrK0 Link LAN sync, USB DAC/spatial suite, YouTube account sign-in, music recognition, Ambient Mode, Music DNA, Music Flow, true overlapping crossfade (the native player exposes no dual-stream API; TrK0 uses a configurable fade transition), SponsorBlock, Canvas, community translations, and the screenshot parity audit. See the parity matrix for per-row status.
+**Not in v1.3.1** (deferred, not silently dropped): iOS/CarPlay, Google Cast/AirPlay, Discord Rich Presence, TrK0 Link LAN sync, USB DAC/spatial suite, YouTube account sign-in, music recognition, Ambient Mode, Music DNA, Music Flow, true overlapping crossfade (the native player exposes no dual-stream API; TrK0 uses a configurable fade transition), SponsorBlock, Canvas, community translations, and the screenshot parity audit. See the parity matrix for per-row status.
 
 ---
 
@@ -98,7 +98,7 @@ All compilation and packaging runs in **GitHub Actions**; no local build toolcha
 | **M5** | Integrations + platform — scrobbling, sharing, widgets, Android Auto | Done on Android: ListenBrainz/Last.fm outbox + song.link share (Discord/Link/Cast deferred) |
 | **M6** | Audio Lab + direct sources — 10-band EQ, 320 kbps + lossless direct playback, loopback relay | Done in Rust: JioSaavn 320, six lossless providers, loopback relay, Sources health panel (spatial/USB DAC deferred) |
 | **M7** | iOS parity + polish — CarPlay, Live Activities, background downloads, HIG polish, TestFlight/self-build packaging | Deferred (Android-first v1.0) |
-| **M8** | Hardening + release — full test suites, screenshot regression, audits, signed APKs, release candidate | v1.3.0: Rust + typecheck + Jest green; signed APK via release workflow; on-device verification pending |
+| **M8** | Hardening + release — full test suites, screenshot regression, audits, signed APKs, release candidate | v1.3.1: Rust + typecheck + Jest green; signed APK via release workflow; on-device verification pending |
 
 The [parity matrix](./docs/agency/parity-matrix.md) is the single source of truth for release scope.
 
@@ -115,7 +115,7 @@ TrK0's identity is a five-row dot-matrix wordmark and a 5×5 dot-matrix **0** ri
 ### Install
 
 > [!NOTE]
-> Signed Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). The current release is **v1.3.0** (`com.trk0.music`). There is no Google Play listing. Debug builds remain available as CI artifacts.
+> Signed Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). The current release is **v1.3.1** (`com.trk0.music`). There is no Google Play listing. Debug builds remain available as CI artifacts.
 
 | Platform | Install today | Public release plan |
 |:--|:--|:--|

@@ -32,7 +32,7 @@ export function toggleSessionKey(key: ToggleableKey) {
 export async function presentTrackSheet(trackId: string) {
   try {
     const sheetTrack = await getTrack(trackId);
-    if (!sheetTrack.sampleRate) {
+    if (sheetTrack.source !== "youtube" && !sheetTrack.sampleRate) {
       try {
         const result = await getMetadata(sheetTrack.uri, ["sampleRate"]);
         sheetTrack.sampleRate = result.sampleRate;

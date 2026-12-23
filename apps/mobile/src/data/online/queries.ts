@@ -38,17 +38,18 @@ export function useOnlineSearch(
 export function useOnlineHome() {
   return useQuery({
     queryKey: ["online", "home"],
-    queryFn: () => loadOnlineHome(20, 20),
+    queryFn: () => loadOnlineHome(12, 12),
     staleTime: 10 * 60 * 1000,
   });
 }
 
 /** Top songs from YouTube Music charts, used to fill the online feed. */
-export function useOnlineCharts() {
+export function useOnlineCharts(enabled = true) {
   return useQuery({
     queryKey: ["online", "charts"],
     queryFn: () => loadOnlineCollection("FEmusic_charts", 30),
     staleTime: 10 * 60 * 1000,
+    enabled,
   });
 }
 

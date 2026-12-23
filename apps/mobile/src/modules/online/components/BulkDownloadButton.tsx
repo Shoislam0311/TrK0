@@ -25,6 +25,13 @@ export function useBulkDownload() {
       const result = await downloadOnlineTracks(trackIds);
       if (result.downloaded === 0 && result.skipped > 0) {
         toast.t("feat.online.alreadyDownloaded");
+      } else if (result.failed > 0) {
+        toast(
+          t("feat.online.downloadPartial", {
+            downloaded: result.downloaded,
+            failed: result.failed,
+          }),
+        );
       } else {
         toast(t("feat.online.downloadedCount", { count: result.downloaded }));
       }

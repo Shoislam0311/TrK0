@@ -4,9 +4,14 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { eq } from "drizzle-orm";
 
-import { downloadBestTrack, resolveBestStream } from "@trk0/core";
+import {
+  downloadBestTrack,
+  embedLyrics,
+  resolveDownloadStream,
+} from "@trk0/core";
 import { getArtistsString } from "~/data/artist/utils";
 import { preferenceStore } from "~/stores/Preference/store";
+import { getOrFetchTrackLyrics } from "~/modules/lyric/helpers/fetchTrackLyrics";
 
 import { db } from "~/db";
 import { tracks } from "~/db/schema";
@@ -19,6 +24,8 @@ const EXTENSIONS: Record<string, string> = {
   "audio/mp4": ".m4a",
   "audio/mp3": ".mp3",
   "audio/mpeg": ".mp3",
+  "audio/flac": ".flac",
+  "audio/ogg": ".ogg",
 };
 
 function extensionFor(mimeType: string) {
@@ -44,7 +51,7 @@ export async function downloadOnlineTrack(trackId: string) {
     getArtistsString(track.artists, "") || track.onlineArtist || "";
   const durationMs =
     track.duration > 0 ? Math.round(track.duration * 1000) : null;
-  const stream = await resolveBestStream(
+  const stream = await resolveDownloadStream(
     track.externalId,
     track.name,
     artist,
@@ -54,6 +61,13 @@ export async function downloadOnlineTrack(trackId: string) {
   );
   const safeId = track.externalId.replace(/[^a-zA-Z0-9_-]/g, "");
   const destPath = `${DownloadDirectory}/${safeId}${extensionFor(stream.mimeType)}`;
+  // The Rust downloader expects a filesystem path, not a `file://` URI.
+  const destFsPath = destPath.replace(/^file:\/\//, "");
+  // Fetch lyrics while the audio downloads, then embed them in the file.
+  const lyricsPromise = getOrFetchTrackLyrics(track).catch((err) => {
+    console.log("[Downloads] Lyric lookup failed.", err);
+    return null;
+  });
   const info = await downloadBestTrack(
     track.externalId,
     track.name,
@@ -61,20 +75,35 @@ export async function downloadOnlineTrack(trackId: string) {
     durationMs,
     preferLossless,
     prefer320,
-    destPath,
+    destFsPath,
   );
+
+  const lyrics = await lyricsPromise;
+  if (lyrics) {
+    try {
+      await embedLyrics(destFsPath, lyrics);
+    } catch (err) {
+      console.log(
+        "[Downloads] Could not embed lyrics in downloaded file.",
+        err,
+      );
+    }
+  }
+  // `File` needs a `file://` URI; `destPath` already is one.
+  const bytes = new File(destPath).size ?? info.bytes;
 
   await db
     .update(tracks)
     .set({
       downloadPath: `file://${info.path}`,
-      size: info.bytes,
+      size: bytes,
       format: stream.mimeType.split(";")[0]?.trim().toLowerCase() || null,
       bitrate: stream.bitrateKbps ? stream.bitrateKbps * 1000 : null,
+      ...(stream.genre ? { onlineGenre: stream.genre } : {}),
     })
     .where(eq(tracks.id, trackId));
 
-  return { trackId, path: info.path, bytes: info.bytes };
+  return { trackId, path: info.path, bytes };
 }
 
 /** Returns all downloaded online tracks. */
@@ -92,7 +121,7 @@ export function getDownloadedTracks() {
  */
 export async function downloadOnlineTracks(trackIds: string[]) {
   const uniqueIds = [...new Set(trackIds)];
-  if (uniqueIds.length === 0) return { downloaded: 0, skipped: 0 };
+  if (uniqueIds.length === 0) return { downloaded: 0, skipped: 0, failed: 0 };
 
   const rows = await db.query.tracks.findMany({
     where: (fields, { and, eq, inArray }) =>
@@ -102,15 +131,21 @@ export async function downloadOnlineTracks(trackIds: string[]) {
 
   let downloaded = 0;
   let skipped = 0;
+  let failed = 0;
   for (const track of rows) {
     if (track.downloadPath) {
       skipped++;
       continue;
     }
-    await downloadOnlineTrack(track.id);
-    downloaded++;
+    try {
+      await downloadOnlineTrack(track.id);
+      downloaded++;
+    } catch (err) {
+      failed++;
+      console.log(`[Downloads] Failed to download ${track.id}.`, err);
+    }
   }
-  return { downloaded, skipped };
+  return { downloaded, skipped, failed };
 }
 
 /** Remove the downloaded file and clear the local path for a track. */
@@ -118,12 +153,12 @@ export async function deleteDownloadedTrack(trackId: string) {
   const track = await getTrack(trackId);
   if (track?.downloadPath) {
     try {
-      const file = new File(track.downloadPath.replace(/^file:\/\//, ""));
+      const file = new File(track.downloadPath);
       if (file.exists) file.delete();
     } catch {}
   }
   await db
     .update(tracks)
-    .set({ downloadPath: null })
+    .set({ downloadPath: null, format: null, bitrate: null, size: 0 })
     .where(eq(tracks.id, trackId));
 }

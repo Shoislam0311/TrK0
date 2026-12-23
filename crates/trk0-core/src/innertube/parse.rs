@@ -32,7 +32,12 @@ impl SearchFilter {
     /// Parses a user/FFI supplied filter string. Empty or unknown values fall
     /// back to `Songs`.
     pub fn parse(value: Option<&str>) -> CoreResult<Self> {
-        match value.unwrap_or("songs").trim().to_ascii_lowercase().as_str() {
+        match value
+            .unwrap_or("songs")
+            .trim()
+            .to_ascii_lowercase()
+            .as_str()
+        {
             "" | "songs" | "song" | "tracks" | "track" => Ok(Self::Songs),
             "all" => Ok(Self::All),
             "albums" | "album" => Ok(Self::Albums),
@@ -294,6 +299,16 @@ pub fn parse_home(
 
 /// Parses a `/player` response into the best direct HTTPS audio stream.
 pub fn parse_stream(track_id: &str, response: &Value) -> CoreResult<StreamInfo> {
+    parse_stream_with_preference(track_id, response, false)
+}
+
+/// Parses a `/player` response, optionally preferring MP4/AAC over WebM/Opus
+/// so downloaded files can carry embedded tags/lyrics.
+pub fn parse_stream_with_preference(
+    track_id: &str,
+    response: &Value,
+    prefer_mp4: bool,
+) -> CoreResult<StreamInfo> {
     check_api_error(response)?;
 
     let status = response
@@ -354,8 +369,12 @@ pub fn parse_stream(track_id: &str, response: &Value) -> CoreResult<StreamInfo> 
             let replace = match &best {
                 None => true,
                 Some(current) => {
-                    (candidate.bitrate_kbps.unwrap_or(0), candidate.is_mp4)
-                        > (current.bitrate_kbps.unwrap_or(0), current.is_mp4)
+                    if prefer_mp4 && candidate.is_mp4 != current.is_mp4 {
+                        candidate.is_mp4
+                    } else {
+                        (candidate.bitrate_kbps.unwrap_or(0), candidate.is_mp4)
+                            > (current.bitrate_kbps.unwrap_or(0), current.is_mp4)
+                    }
                 }
             };
             if replace {
@@ -436,7 +455,12 @@ pub fn parse_related_tracks(seed_video_id: &str, response: &Value, limit: usize)
             .get("longBylineText")
             .and_then(text_from)
             .or_else(|| renderer.get("shortBylineText").and_then(text_from))
-            .and_then(|text| text.split('•').map(str::trim).find(|part| !part.is_empty()).map(str::to_string))
+            .and_then(|text| {
+                text.split('•')
+                    .map(str::trim)
+                    .find(|part| !part.is_empty())
+                    .map(str::to_string)
+            })
             .unwrap_or_default();
         tracks.push(Track {
             id: video_id.to_string(),
@@ -528,12 +552,7 @@ fn collect_renderers<'a>(
     walk(value, target_key, out, limit, 0);
 }
 
-fn collect_shelves<'a>(
-    value: &'a Value,
-    out: &mut Vec<&'a Value>,
-    limit: usize,
-    depth: usize,
-) {
+fn collect_shelves<'a>(value: &'a Value, out: &mut Vec<&'a Value>, limit: usize, depth: usize) {
     if out.len() >= limit || depth > 32 {
         return;
     }
@@ -687,8 +706,8 @@ fn parse_track(renderer: &Value) -> Option<Track> {
     let subtitle_value = flex.get(1).copied();
     let subtitle_text = subtitle_value.and_then(text_from).unwrap_or_default();
     let segments = strip_type_labels(split_segments(&subtitle_text));
-    let mut duration_ms = duration_from_segments(&segments)
-        .or_else(|| duration_from_fixed_columns(renderer));
+    let mut duration_ms =
+        duration_from_segments(&segments).or_else(|| duration_from_fixed_columns(renderer));
 
     // Collect runs from every flex column so layouts with separate artist /
     // album / plays columns (artist top songs) still resolve metadata.
@@ -761,7 +780,8 @@ fn duration_from_fixed_columns(renderer: &Value) -> Option<i64> {
 
 fn run_text_for_browse(runs: &[&Value], prefixes: &[&str]) -> Option<String> {
     for run in runs {
-        let Some(id) = nested_str(run, &["navigationEndpoint", "browseEndpoint", "browseId"]) else {
+        let Some(id) = nested_str(run, &["navigationEndpoint", "browseEndpoint", "browseId"])
+        else {
             continue;
         };
         if prefixes.iter().any(|prefix| id.starts_with(prefix)) {
@@ -776,11 +796,7 @@ fn run_text_for_browse(runs: &[&Value], prefixes: &[&str]) -> Option<String> {
     None
 }
 
-fn find_first_renderer<'a>(
-    value: &'a Value,
-    keys: &[&str],
-    max_depth: usize,
-) -> Option<&'a Value> {
+fn find_first_renderer<'a>(value: &'a Value, keys: &[&str], max_depth: usize) -> Option<&'a Value> {
     fn walk<'a>(
         value: &'a Value,
         keys: &[&str],
@@ -846,9 +862,7 @@ fn parse_album(renderer: &Value) -> Option<Album> {
     let artist = segments.first().cloned().unwrap_or_default();
     let year = segments
         .iter()
-        .find(|segment| {
-            segment.len() == 4 && segment.chars().all(|c| c.is_ascii_digit())
-        })
+        .find(|segment| segment.len() == 4 && segment.chars().all(|c| c.is_ascii_digit()))
         .cloned();
 
     Some(Album {
@@ -902,8 +916,11 @@ fn parse_playlist(renderer: &Value) -> Option<Playlist> {
         .or_else(|| find_browse_id_with_prefix(renderer, "PL"))
         .or_else(|| find_browse_id_with_prefix(renderer, "OLAK5uy_"))
         .or_else(|| {
-            nested_str(renderer, &["navigationEndpoint", "watchPlaylistEndpoint", "playlistId"])
-                .map(str::to_string)
+            nested_str(
+                renderer,
+                &["navigationEndpoint", "watchPlaylistEndpoint", "playlistId"],
+            )
+            .map(str::to_string)
         })?;
 
     let subtitle_text = flex.get(1).and_then(|v| text_from(v)).unwrap_or_default();
@@ -1057,9 +1074,12 @@ fn zero_to_none(value: i64) -> Option<i64> {
 }
 
 fn top_browse_id(renderer: &Value) -> Option<String> {
-    nested_str(renderer, &["navigationEndpoint", "browseEndpoint", "browseId"])
-        .or_else(|| nested_str(renderer, &["browseEndpoint", "browseId"]))
-        .map(str::to_string)
+    nested_str(
+        renderer,
+        &["navigationEndpoint", "browseEndpoint", "browseId"],
+    )
+    .or_else(|| nested_str(renderer, &["browseEndpoint", "browseId"]))
+    .map(str::to_string)
 }
 
 fn find_browse_id_with_prefix(renderer: &Value, prefix: &str) -> Option<String> {
@@ -1112,12 +1132,18 @@ fn find_video_id(renderer: &Value) -> Option<String> {
             return Some(id.to_string());
         }
     }
-    if let Some(id) = nested_str(renderer, &["playNavigationEndpoint", "watchEndpoint", "videoId"]) {
+    if let Some(id) = nested_str(
+        renderer,
+        &["playNavigationEndpoint", "watchEndpoint", "videoId"],
+    ) {
         if !id.is_empty() {
             return Some(id.to_string());
         }
     }
-    if let Some(id) = nested_str(renderer, &["navigationEndpoint", "watchEndpoint", "videoId"]) {
+    if let Some(id) = nested_str(
+        renderer,
+        &["navigationEndpoint", "watchEndpoint", "videoId"],
+    ) {
         if !id.is_empty() {
             return Some(id.to_string());
         }
@@ -1336,8 +1362,7 @@ mod tests {
     #[test]
     fn parses_search_songs() {
         let response = sample_search_response();
-        let results =
-            parse_search("wonderwall", SearchFilter::Songs, &response, 20).unwrap();
+        let results = parse_search("wonderwall", SearchFilter::Songs, &response, 20).unwrap();
         assert_eq!(results.filter, "songs");
         assert_eq!(results.tracks.len(), 1);
         let track = &results.tracks[0];
@@ -1517,7 +1542,10 @@ mod tests {
         assert_eq!(tracks[0].title, "Next Song");
         assert_eq!(tracks[0].artist, "Oasis");
         assert_eq!(tracks[0].duration_ms, Some(259_000));
-        assert_eq!(tracks[0].thumbnail_url.as_deref(), Some("https://img/l.jpg"));
+        assert_eq!(
+            tracks[0].thumbnail_url.as_deref(),
+            Some("https://img/l.jpg")
+        );
         assert_eq!(tracks[1].id, "RELATED0022");
         assert_eq!(tracks[1].artist, "Blur");
         assert_eq!(tracks[1].duration_ms, Some(3_723_000));
@@ -1533,7 +1561,10 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_secs();
-        let url = format!("https://rr1.googlevideo.com/videoplayback?expire={}&x=1", now + 3600);
+        let url = format!(
+            "https://rr1.googlevideo.com/videoplayback?expire={}&x=1",
+            now + 3600
+        );
         let response = json!({
             "playabilityStatus": { "status": "OK" },
             "streamingData": {
@@ -1551,6 +1582,10 @@ mod tests {
         assert_eq!(stream.bitrate_kbps, Some(160));
         assert_eq!(stream.mime_type, "audio/webm; codecs=\"opus\"");
         assert_eq!(stream.expires_in_seconds, Some(3600));
+
+        let mp4 = parse_stream_with_preference("abc", &response, true).unwrap();
+        assert_eq!(mp4.mime_type, "audio/mp4; codecs=\"mp4a.40.2\"");
+        assert_eq!(mp4.bitrate_kbps, Some(128));
     }
 
     #[test]
@@ -1599,7 +1634,10 @@ mod tests {
         let collection = parse_browse("MPREb_test", &response, 50).unwrap();
         assert_eq!(collection.title, "Wonderwall");
         assert_eq!(collection.subtitle, "Ryan Adams");
-        assert_eq!(collection.thumbnail_url.as_deref(), Some("https://img/cover.jpg"));
+        assert_eq!(
+            collection.thumbnail_url.as_deref(),
+            Some("https://img/cover.jpg")
+        );
         assert_eq!(collection.tracks.len(), 1);
         let track = &collection.tracks[0];
         assert_eq!(track.id, "9gZz7t9_mwQ");

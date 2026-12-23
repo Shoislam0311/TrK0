@@ -23,8 +23,8 @@ export function Radio(props: {
     <View
       style={props.style}
       className={cn(
-        "size-5 items-center justify-center rounded-full border border-onSurface",
-        { "border-0 bg-onSurface": props.selected },
+        "border-onSurface size-5 items-center justify-center rounded-full border",
+        { "bg-onSurface border-0": props.selected },
         props.className,
       )}
     >
@@ -39,6 +39,7 @@ type RadioFieldProps = {
   children: React.ReactNode;
   selected: boolean;
   onSelect: VoidFunction;
+  disabled?: boolean;
   className?: string;
 };
 
@@ -49,8 +50,10 @@ export const RadioField = memo(function RadioField(props: RadioFieldProps) {
       accessibilityState={{ selected: props.selected }}
       onPress={props.onSelect}
       // `<Radio />` utilizes the `disabled` prop to prevent togglability.
-      disabled={props.selected}
-      className={cn("flex-row justify-between gap-4 px-2", props.className)}
+      disabled={props.selected || props.disabled}
+      className={cn("flex-row justify-between gap-4 px-2", props.className, {
+        "opacity-40": props.disabled && !props.selected,
+      })}
     >
       {props.children}
       <Radio selected={props.selected} />
@@ -93,7 +96,7 @@ function RadioChipFieldItem(
       onPress={props.onSelect}
       disabled={props.disabled || props.selected}
       className={cn(
-        "min-h-auto rounded-full bg-surfaceContainerLow py-2 disabled:opacity-100",
+        "bg-surfaceContainerLow min-h-auto rounded-full py-2 disabled:opacity-100",
         { "bg-primary": props.selected },
       )}
     >

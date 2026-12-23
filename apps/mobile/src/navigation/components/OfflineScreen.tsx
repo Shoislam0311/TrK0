@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useNavigation } from "@react-navigation/native";
+import type { ParseKeys } from "i18next";
 import { View } from "react-native";
 
 import type { SupportedIconName } from "~/resources/icons";
@@ -16,6 +17,8 @@ type Props = {
   className?: string;
   /** Defaults to `link-off`. */
   icon?: SupportedIconName;
+  titleKey?: ParseKeys;
+  messageKey?: ParseKeys;
 };
 
 /** Centered offline / unreachable state with a retry action. */
@@ -23,6 +26,8 @@ export function OfflineScreen({
   onRetry,
   className,
   icon = "link-off",
+  titleKey = "feat.online.offlineTitle",
+  messageKey = "feat.online.offlineMessage",
 }: Props) {
   const navigation = useNavigation();
 
@@ -35,16 +40,8 @@ export function OfflineScreen({
     >
       <Icon name={icon} size={64} color="primary" />
       <View className="gap-1">
-        <TStyledText
-          textKey="feat.online.offlineTitle"
-          bold
-          className="text-center text-lg"
-        />
-        <TStyledText
-          textKey="feat.online.offlineMessage"
-          dim
-          className="text-center text-sm"
-        />
+        <TStyledText textKey={titleKey} bold className="text-center text-lg" />
+        <TStyledText textKey={messageKey} dim className="text-center text-sm" />
       </View>
       <View className="w-full max-w-xs gap-2">
         {onRetry ? (

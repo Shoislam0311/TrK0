@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useNavigation } from "@react-navigation/native";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import {
   createContext,
   memo,
@@ -19,13 +19,18 @@ import { usePolledProgress } from "react-native-audio-browser";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShallow } from "zustand/react/shallow";
 
+import { queries as q } from "~/data/keyStore";
 import { getTrack } from "~/data/track/api";
 import { useTrackLyrics } from "~/data/track/queries";
 import { playbackStore } from "~/stores/Playback/store";
 import { PlaybackControls } from "~/stores/Playback/actions";
 import { useDelayedReady } from "~/hooks/useDelayedReady";
 import { useLyricStore } from "../core/store";
-import { selectLyricProvider, toggleLyricStoreKey } from "../core/actions";
+import {
+  selectLyricProvider,
+  toggleKaraokeMode,
+  toggleLyricStoreKey,
+} from "../core/actions";
 import { fetchLyricFromProvider } from "../core/data";
 
 import { cn } from "~/lib/style";
@@ -46,7 +51,7 @@ import { useIsAtmosphereActive } from "~/modules/customization/atmosphere/store"
 import { useTheme } from "~/modules/customization/theme/hooks";
 import { autoDiscoverLyrics } from "../helpers/autoDiscoverLyrics";
 import { parseLyrics } from "../helpers/parser";
-import { romanizeLyrics } from "../helpers/transliterate";
+import { romanizeLyrics, romanizeLyricsOnline } from "../helpers/transliterate";
 import type { SynchronizedLine } from "../helpers/parser/utils";
 
 const SCROLL_OFFSET = 64;
@@ -119,11 +124,37 @@ function LyricsContent({ trackId }: { trackId: string }) {
   const providerLyrics = providerLyricsQuery.data?.trim();
   const data = providerLyrics || cachedLyricsQuery.data?.lyricText || null;
 
-  const formattedLyrics = useMemo(() => {
+  const parsedLyrics = useMemo(() => {
     if (!data) return;
-    const parsed = parseLyrics(data);
-    return romanize ? romanizeLyrics(parsed) : parsed;
-  }, [data, romanize]);
+    return parseLyrics(data);
+  }, [data]);
+  const offlineLyrics = useMemo(() => {
+    if (!parsedLyrics) return;
+    return romanize ? romanizeLyrics(parsedLyrics) : parsedLyrics;
+  }, [parsedLyrics, romanize]);
+
+  // Upgrade offline romanization with the online transliteration API.
+  const [onlineLyrics, setOnlineLyrics] = useState<{
+    source: typeof parsedLyrics;
+    lyrics: typeof parsedLyrics;
+  }>();
+  useEffect(() => {
+    if (!parsedLyrics || !romanize) return;
+    const controller = new AbortController();
+    void romanizeLyricsOnline(parsedLyrics, controller.signal).then(
+      (result) => {
+        if (!controller.signal.aborted) {
+          setOnlineLyrics({ source: parsedLyrics, lyrics: result });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [parsedLyrics, romanize]);
+
+  const formattedLyrics =
+    romanize && onlineLyrics && onlineLyrics.source === parsedLyrics
+      ? onlineLyrics.lyrics
+      : offlineLyrics;
 
   if (!data) {
     if (cachedLyricsQuery.isPending) return null;
@@ -154,13 +185,14 @@ function LyricsContent({ trackId }: { trackId: string }) {
   );
 }
 
-function ExtraActions({ trackId }: { trackId?: string }) {
+function ExtraActions({ trackId }: { trackId: string }) {
   const { t } = useTranslation();
-  const navigation = useNavigation();
   const expandLyrics = useLyricStore((s) => s.fullscreen);
   const romanize = useLyricStore((s) => s.romanize);
+  const karaoke = useLyricStore((s) => s.karaoke);
   const showLyricsSourceSheet = useLyricStore((s) => s.providers.length > 0);
   const sourceSheetRef = useSheetRef();
+  const [sourceSheetOpen, setSourceSheetOpen] = useState(false);
 
   return (
     <>
@@ -178,45 +210,96 @@ function ExtraActions({ trackId }: { trackId?: string }) {
           onPress={toggleLyricStoreKey("fullscreen")}
           size="xs"
         />
-        {trackId ? (
-          <IconButton
-            icon="edit"
-            accessibilityLabel={t("form.edit")}
-            onPress={() => navigation.navigate("LyricForm", { trackId })}
-            size="xs"
-          />
-        ) : null}
+        <IconButton
+          icon="voice-selection"
+          accessibilityLabel={t("feat.lyrics.extra.karaoke")}
+          onPress={toggleKaraokeMode}
+          _iconColor={karaoke ? "primary" : undefined}
+          size="xs"
+        />
         {showLyricsSourceSheet ? (
           <IconButton
             icon="conversion-path"
             accessibilityLabel={t("feat.lyrics.extra.source")}
-            onPress={() => sourceSheetRef.current?.present()}
+            onPress={() => {
+              setSourceSheetOpen(true);
+              sourceSheetRef.current?.present();
+            }}
             size="xs"
           />
         ) : null}
       </View>
-      <LyricsSourceSheet ref={sourceSheetRef} />
+      <LyricsSourceSheet
+        ref={sourceSheetRef}
+        trackId={trackId}
+        active={sourceSheetOpen}
+        onClose={() => setSourceSheetOpen(false)}
+      />
     </>
   );
 }
 
 /** Needs to be rendered outside of the `View` due to press event issues. */
-function LyricsSourceSheet(props: { ref: TrueSheetRef }) {
+function LyricsSourceSheet(props: {
+  ref: TrueSheetRef;
+  trackId: string;
+  active: boolean;
+  onClose: VoidFunction;
+}) {
   const { t } = useTranslation();
   const providers = useLyricStore((s) => s.providers);
   const selectedProviderId = useLyricStore((s) => s.selectedProviderId);
   const sheetListHandlers = useEnableSheetScroll();
 
-  const options: Array<{ id: string | null; name: string }> = [
-    { id: null, name: t("feat.lyrics.extra.cached") },
-    ...providers.map(({ id, name }) => ({ id, name })),
-  ];
+  const cachedQuery = useQuery({
+    ...q.tracks.detail(props.trackId)._ctx.lyrics,
+    enabled: props.active && Boolean(props.trackId),
+  });
+
+  const availability = useQueries({
+    queries: providers.map((provider) => ({
+      queryKey: ["lyrics", "availability", props.trackId, provider.id],
+      queryFn: async ({ signal }) => {
+        const track = await getTrack(props.trackId);
+        const lyric = await fetchLyricFromProvider(track, provider, signal);
+        return Boolean(lyric?.trim());
+      },
+      enabled: props.active && Boolean(props.trackId),
+      staleTime: 10 * 60 * 1000,
+      retry: false,
+    })),
+  });
+
+  const providerOptions = providers
+    .map((provider, index) => {
+      const query = availability[index];
+      const pending =
+        props.active && Boolean(query?.isPending || query?.isFetching);
+      return {
+        id: provider.id as string | null,
+        name: provider.name,
+        available: query?.data === true,
+        pending,
+      };
+    })
+    .sort((a, b) => Number(b.available) - Number(a.available));
+
+  const options = [
+    {
+      id: null as string | null,
+      name: t("feat.lyrics.extra.cached"),
+      available: Boolean(cachedQuery.data?.lyricText?.trim()),
+      pending: props.active && cachedQuery.isPending,
+    },
+    ...providerOptions,
+  ].sort((a, b) => Number(b.available) - Number(a.available));
 
   if (providers.length === 0) return null;
   return (
     <DetachedSheet
       ref={props.ref}
       titleKey="feat.lyrics.extra.source"
+      onCleanup={props.onClose}
       contentContainerClassName="pb-0"
     >
       <FlatList
@@ -226,12 +309,20 @@ function LyricsSourceSheet(props: { ref: TrueSheetRef }) {
         renderItem={({ item }) => (
           <RadioField
             selected={selectedProviderId === item.id}
+            disabled={item.pending || !item.available}
             onSelect={() => {
               selectLyricProvider(item.id);
               props.ref.current?.dismiss();
             }}
           >
-            <StyledText>{item.name}</StyledText>
+            <View className="shrink grow">
+              <StyledText>{item.name}</StyledText>
+              {item.pending ? (
+                <StyledText dim className="text-xs">
+                  {t("feat.lyrics.extra.checking")}
+                </StyledText>
+              ) : null}
+            </View>
           </RadioField>
         )}
         {...sheetListHandlers}
@@ -276,7 +367,7 @@ function LyricsNotFound({ trackId }: { trackId: string }) {
           textClassName="text-xs"
         />
       </View>
-      <ExtraActions />
+      <ExtraActions trackId={trackId} />
     </>
   );
 }

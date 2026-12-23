@@ -89,11 +89,7 @@ export function Track({
         })}
       />
       {badge ? (
-        <StyledText
-          dim
-          numberOfLines={1}
-          className="-mt-1.5 pl-14 text-xxs"
-        >
+        <StyledText dim numberOfLines={1} className="-mt-1.5 pl-14 text-xxs">
           {badge}
         </StyledText>
       ) : null}
@@ -123,7 +119,7 @@ export function TrackAction(props: { id: string; title: string }) {
       <IconButton
         icon="more-vert"
         accessibilityLabel={t("template.entrySeeMore", { name: props.title })}
-        onPress={() => presentTrackSheet(props.id)}
+        onPressIn={() => presentTrackSheet(props.id)}
       />
     </Pressable>
   );

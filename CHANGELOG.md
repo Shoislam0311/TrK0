@@ -2,6 +2,33 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.3.1] - 2026-12-23
+
+Online-library and playback bug-fix release.
+
+### Fixed
+
+- **Downloads**: `file://` URIs were being passed to the Rust downloader, which expects filesystem paths. Single-track and whole-playlist downloads now work, skip already-downloaded tracks, and continue on individual failures with a partial-result summary.
+- **Search playback / mini player**: the mini player is now visible on Search, Downloads, History, Online Home, Collections and Groups, while staying hidden on Now Playing, Settings, forms and utility screens.
+- **Automatic queue**: tapping a song in Search or Online Home now queues the surrounding result list instead of only playing one track.
+- **Artists and Genres**: derived lists now use only listened + downloaded online tracks, so Artists no longer shows the entire catalog and Genres is no longer empty after listening.
+- **Genre persistence**: online genre metadata is preserved when a later search result lacks a genre and is now saved with downloads too.
+- **TTML lyrics**: metadata blocks and lines such as Date, Info and By are stripped from subtitle lyrics; LRC provider credit lines are also hidden.
+- **Romanization**: online Google Transliteration upgrade (Hindi, Bengali, Urdu, Japanese, Sinhala, Armenian, Ethiopic, Myanmar, Khmer and more) with long-lyric chunking, merged-line delimiter retry, CJK word-line fallback and offline fallback; Unicode NFC and nukta handling fix decomposed Indic/Arabic forms.
+- **Downloaded lyrics**: embedded lyrics are now read back for downloaded online tracks, so lyrics already inside the file appear offline even without a cached database entry.
+- **Lyrics UI**: removed the redundant edit control from the Now Playing lyric overlay while keeping fullscreen; karaoke moved into the overlay.
+- **Lyrics providers**: added **NetEase Cloud Music** (line-synced, often already romanized) and **Better Lyrics** (syllable TTML) providers, with a migration for existing installs. The lyrics source sheet now checks each provider for the current track, lists available sources first, and disables unavailable ones.
+- **Performance**: reduced Home feed queries, added query caching to on-device library screens, and removed avoidable refetches.
+
+### Added
+
+- **Home feed**: now combines YouTube Music's real home shelves (playlists, albums, artists and song mixes) with Spotify-style local shelves — Quick picks, Jump back in, Your artists and Your genres — and falls back to charts/curated searches only if the home feed is unavailable.
+- **Lyrics with downloads**: downloading an online track now fetches its lyrics and embeds them in the audio file (ID3v2 `USLT`, MP4 `©lyr`, Vorbis `LYRICS`), so the lyrics travel with the song and work offline. Download streams prefer MP4/AAC over WebM/Opus so tagging works reliably.
+
+### Changed
+
+- Version bumped to `1.3.1` (versionCode `1301`).
+
 ## [1.3.0] - 2026-12-23
 
 Online-first library update: downloads everywhere, on-device history, derived artists/genres, playlists with export, lyrics automation/romanization, and UI polish.

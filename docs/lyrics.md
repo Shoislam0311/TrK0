@@ -16,11 +16,13 @@ If a "Manage Lyrics" button appears, none of the automatic methods found lyrics.
 
 ## Romanization and karaoke
 
-- **Romanization** — non-Latin lyrics can be displayed in readable Latin script without contacting a translation service. It is rule-based transliteration (sound, not meaning) and preserves line/word timestamps. Example: `आज की रात` → **aaj ki raat**.
-- **Karaoke mode** — a focused fullscreen lyric presentation with larger text and stronger active-word highlighting. Enable it from the Now Playing karaoke button or `Settings > Lyrics > Karaoke mode`.
+- **Romanization** — non-Latin lyrics can be displayed in readable Latin script without translation. TrK0 uses Google’s public transliteration field online for higher quality, falling back to an offline rule-based engine. Line/word timestamps are preserved. Examples: `आज की रात` → **aaj ki raat**, `নিটোল পায়ে রিনিক-ঝিনিক` → **nitol paye rinik-jhinik**.
+- **Karaoke mode** — a focused fullscreen lyric presentation with larger text and stronger active-word highlighting. Enable it from the karaoke button inside the lyrics overlay or `Settings > Lyrics > Karaoke mode`.
 - Romanization can be toggled independently in Lyrics settings or from the lyric overlay.
+- **Lyrics travel with downloads** — when you download an online track, TrK0 fetches its lyrics and embeds them in the audio file's lyrics tag (`USLT` for MP3/ID3v2, `©lyr` for MP4/M4A, `LYRICS` for FLAC/Ogg/Opus), so the lyrics stay with the song and work offline. The romanized view remains one tap away in the lyric overlay.
+- Built-in providers are ordered by availability: **NetEase Cloud Music** → **LRCLIB** (word/synced/plain) → **Better Lyrics** (syllable TTML) → **lyrics.ovh**. Existing installs receive new built-ins through a lyrics-provider migration.
 
-When one or more lyric providers are defined, you can choose which provider to use on the Now Playing screen. If a provider finds nothing, cached lyrics are shown instead.
+When one or more lyric providers are defined, open the source sheet on the Now Playing screen. TrK0 checks each provider for the current track, lists providers that have lyrics first, and disables providers that do not have a match for that track. If a provider finds nothing, cached lyrics are shown instead.
 
 ## [🧪 Experimental] Lyrics Providers
 

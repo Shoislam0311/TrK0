@@ -17,6 +17,8 @@ type ScriptTable = {
   marks?: Record<string, string>;
   digits?: Record<string, string>;
   virama?: string;
+  /** Combining nukta that may follow a consonant. */
+  nukta?: string;
   /** Latin vowel appended to a bare consonant. */
   inherentVowel?: string;
   /** Indo-Aryan languages drop a word-final inherent vowel (schwa deletion). */
@@ -119,6 +121,7 @@ const Devanagari: ScriptTable = {
     "९": "9",
   },
   virama: "्",
+  nukta: "़",
   inherentVowel: "a",
   finalSchwaDeletion: true,
 };
@@ -202,6 +205,7 @@ const Bengali: ScriptTable = {
     "৯": "9",
   },
   virama: "্",
+  nukta: "়",
   inherentVowel: "a",
   finalSchwaDeletion: true,
 };
@@ -284,6 +288,7 @@ const Gurmukhi: ScriptTable = {
     "੯": "9",
   },
   virama: "੍",
+  nukta: "਼",
   inherentVowel: "a",
   finalSchwaDeletion: true,
 };
@@ -365,6 +370,7 @@ const Gujarati: ScriptTable = {
     "૯": "9",
   },
   virama: "્",
+  nukta: "઼",
   inherentVowel: "a",
   finalSchwaDeletion: true,
 };
@@ -446,6 +452,7 @@ const Odia: ScriptTable = {
     "୯": "9",
   },
   virama: "୍",
+  nukta: "଼",
   inherentVowel: "a",
   finalSchwaDeletion: true,
 };
@@ -869,6 +876,9 @@ const ScriptTables: ScriptTable[] = [
 
 const NativeScriptRegex =
   /[\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0980-\u09ff\u0a00-\u0a7f\u0a80-\u0aff\u0b00-\u0b7f\u0b80-\u0bff\u0c00-\u0c7f\u0c80-\u0cff\u0d00-\u0d7f\u0fb50-\ufdff\ufe70-\ufeff]/;
+/** Any non-Latin script supported by the online transliteration API. */
+const NonLatinScriptRegex =
+  /[\u0370-\u052f\u0530-\u058f\u0590-\u08ff\u0900-\u0dff\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u10a0-\u10ff\u1100-\u11ff\u1200-\u139f\u1780-\u17ff\u19e0-\u19ff\u3040-\u30ff\u3130-\u318f\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\ufb50-\ufdff\ufe70-\ufeff\uff66-\uff9f\uffa0-\uffdc]/;
 
 function tableFor(codePoint: number) {
   return ScriptTables.find((table) =>
@@ -879,7 +889,7 @@ function tableFor(codePoint: number) {
 function transliterate(text: string) {
   if (!NativeScriptRegex.test(text)) return text;
 
-  const chars = [...text];
+  const chars = [...text.normalize("NFC")];
   let output = "";
 
   for (let index = 0; index < chars.length; index++) {
@@ -892,21 +902,28 @@ function transliterate(text: string) {
       continue;
     }
 
-    const next = chars[index + 1];
     if (table.consonants[char] !== undefined) {
+      let nextIndex = index + 1;
+      const hasNukta = table.nukta && chars[nextIndex] === table.nukta;
+      if (hasNukta) nextIndex++;
+      const afterNukta = chars[nextIndex];
+
       output += table.consonants[char];
-      if (next === table.virama) {
-        index++;
-      } else if (next && table.vowelSigns[next] !== undefined) {
-        output += table.vowelSigns[next];
-        index++;
+      if (afterNukta === table.virama) {
+        index = nextIndex;
+      } else if (afterNukta && table.vowelSigns[afterNukta] !== undefined) {
+        output += table.vowelSigns[afterNukta];
+        index = nextIndex;
       } else if (
         table.finalSchwaDeletion &&
-        (next === undefined || /[\s.,!?;:()\[\]{}'"“”‘’\-–—/\\|]/.test(next))
+        (afterNukta === undefined ||
+          /[\s.,!?;:()\[\]{}'"“”‘’\-–—/\\|]/.test(afterNukta))
       ) {
         // Silent word-final schwa (e.g. आज -> "aaj", रात -> "raat").
+        if (hasNukta) index = nextIndex;
       } else {
         output += table.inherentVowel ?? "";
+        if (hasNukta) index = nextIndex;
       }
       continue;
     }
@@ -956,3 +973,189 @@ export function romanizeLyrics(
   }
   return romanizeText(lyrics);
 }
+
+//#region Online transliteration (Google Translate romanization field)
+/** Extract the romanization field from Google Translate's `dt=rm` response. */
+export function parseGoogleTransliteration(payload: unknown): string | null {
+  if (!Array.isArray(payload) || !Array.isArray(payload[0])) return null;
+  const parts: string[] = [];
+  for (const item of payload[0]) {
+    if (Array.isArray(item) && typeof item[3] === "string" && item[3].trim()) {
+      parts.push(item[3]);
+    }
+  }
+  return parts.length > 0 ? parts.join("") : null;
+}
+
+/** Keep each GET URL safely below Google's request URL limit. */
+const MAX_CHUNK_ENCODED_CHARS = 12000;
+
+/** Delimiter used when Google merges newline-separated lines (e.g. Japanese). */
+const LINE_DELIMITER = "|||";
+const LINE_DELIMITER_REGEX = /\s*\|\s*\|\s*\|\s*/;
+
+/** Group lines into chunks without splitting a line in half. */
+export function chunkLinesByEncodedLength(
+  lines: string[],
+  maxEncodedChars = MAX_CHUNK_ENCODED_CHARS,
+) {
+  const chunks: string[][] = [];
+  let current: string[] = [];
+  let currentLength = 0;
+
+  for (const line of lines) {
+    // Reserve room for the worst-case encoded delimiter between lines.
+    const lineLength = encodeURIComponent(line).length + 15;
+    if (current.length > 0 && currentLength + lineLength > maxEncodedChars) {
+      chunks.push(current);
+      current = [];
+      currentLength = 0;
+    }
+    current.push(line);
+    currentLength += lineLength;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
+async function fetchGoogleTransliteration(text: string, signal?: AbortSignal) {
+  const url =
+    "https://translate.googleapis.com/translate_a/single" +
+    `?client=gtx&sl=auto&tl=en&dt=t&dt=rm&q=${encodeURIComponent(text)}`;
+  const response = await fetch(url, {
+    headers: { "User-Agent": "TrK0" },
+    signal,
+  });
+  if (!response.ok) return null;
+  return parseGoogleTransliteration(await response.json());
+}
+
+/**
+ * Romanize lines through Google in bounded chunks. Lines whose chunk failed or
+ * returned an unexpected line count get `null` so callers fall back offline.
+ */
+async function fetchGoogleTransliterationLines(
+  lines: string[],
+  signal?: AbortSignal,
+) {
+  const results: Array<string | null> = [];
+  for (const chunk of chunkLinesByEncodedLength(lines)) {
+    if (signal?.aborted) {
+      results.push(...chunk.map(() => null));
+      continue;
+    }
+    try {
+      const result = await fetchGoogleTransliteration(chunk.join("\n"), signal);
+      let translated: string[] | null = null;
+      if (result) {
+        const split = result.split("\n");
+        if (split.length === chunk.length) {
+          translated = split;
+        } else if (chunk.length > 1) {
+          // Google merges newline-separated Japanese lines into one; retry
+          // with a sentinel it keeps (surfacing either as `|||` or `| | |`).
+          const delimited = await fetchGoogleTransliteration(
+            chunk.join(`\n${LINE_DELIMITER}\n`),
+            signal,
+          );
+          const delimitedSplit = delimited?.split(LINE_DELIMITER_REGEX);
+          if (delimitedSplit?.length === chunk.length) {
+            translated = delimitedSplit;
+          }
+        }
+      }
+      if (translated) results.push(...translated);
+      else results.push(...chunk.map(() => null));
+    } catch {
+      results.push(...chunk.map(() => null));
+    }
+  }
+  return results;
+}
+
+/** Convert text using Google's transliteration API, falling back to offline. */
+export async function romanizeTextOnline(text: string, signal?: AbortSignal) {
+  if (!NonLatinScriptRegex.test(text)) return text;
+  const lines = text.split("\n");
+  const translated = await fetchGoogleTransliterationLines(lines, signal);
+  return lines
+    .map((line, index) => translated[index] ?? romanizeText(line))
+    .join("\n");
+}
+
+function romanizeLineOffline(line: SynchronizedLine): SynchronizedLine {
+  return {
+    ...line,
+    words: line.words.map((word) => ({
+      ...word,
+      word: romanizeText(word.word),
+    })),
+  };
+}
+
+/**
+ * Romanize parsed lyrics online while preserving timestamps. Falls back to
+ * the offline transliteration engine for any line that can't be mapped.
+ */
+export async function romanizeLyricsOnline(
+  lyrics: string | SynchronizedLine[],
+  signal?: AbortSignal,
+): Promise<string | SynchronizedLine[]> {
+  if (!Array.isArray(lyrics)) {
+    return romanizeTextOnline(lyrics, signal);
+  }
+  if (
+    lyrics.every(
+      (line) =>
+        !NonLatinScriptRegex.test(line.words.map((w) => w.word).join("")),
+    )
+  ) {
+    return lyrics;
+  }
+
+  const lineTexts = lyrics.map((line) =>
+    line.words.map((word) => word.word).join(""),
+  );
+  const translatedLines = await fetchGoogleTransliterationLines(
+    lineTexts,
+    signal,
+  );
+
+  return lyrics.map((line, lineIndex) => {
+    const translated = translatedLines[lineIndex];
+    if (!translated?.trim()) return romanizeLineOffline(line);
+
+    const tokens = translated.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length !== line.words.length) {
+      const offline = romanizeLineOffline(line);
+      // CJK scripts aren't covered offline, so keep the online line as a
+      // single untimed-word line instead of showing the original script.
+      if (NonLatinScriptRegex.test(offline.words.map((w) => w.word).join(""))) {
+        return {
+          ...line,
+          words: [
+            {
+              timeMS: line.words[0]?.timeMS ?? line.timeMS,
+              word: translated.trim(),
+            },
+          ],
+        };
+      }
+      return offline;
+    }
+
+    return {
+      ...line,
+      words: line.words.map((word, wordIndex) => {
+        const leading = word.word.match(/^\s*/)?.[0] ?? "";
+        const rest = word.word.slice(leading.length);
+        const trailing = rest.match(/\s*$/)?.[0] ?? "";
+        return {
+          ...word,
+          word: `${leading}${tokens[wordIndex]}${trailing}`,
+        };
+      }),
+    };
+  });
+}
+//#endregion

@@ -16,11 +16,38 @@ const SpanContentsRegex = /<span\b[^>]*>([\s\S]*)<\/span>\s*/;
 const HTMLTagRegex = /<[^>]*>/g;
 /** Identifies the attributes in a HTML tag. */
 const HTMLAttributeRegex = /(\w+)="([^"]*)"/g;
+/** TTML metadata blocks that are not lyric lines. */
+const MetadataBlockRegex =
+  /<div\b[^>]*(?:ttm:role|role)="(?:x-)?metadata"[^>]*>[\s\S]*?<\/div>/gi;
+const MetadataTagRegex = /<metadata\b[^>]*>[\s\S]*?<\/metadata>/gi;
+/** Lines such as "Date: ...", "By: ..." that appear in subtitle metadata. */
+const MetadataLineRegex =
+  /^\s*(date|info|by|artist|album|title|composer|lyricist|writer|producer|duration|language)\s*[:\-]/i;
+
+function cleanText(text: string) {
+  return text
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(HTMLTagRegex, "")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isMetadataLine(text: string) {
+  return !text || MetadataLineRegex.test(text);
+}
 
 export function parseTTML(lyrics: string): SynchronizedLine[] {
   const formattedLines: SynchronizedLine[] = [];
 
-  const lines = Array.from(lyrics.match(PLineRegex) ?? []);
+  const lyricBody = lyrics
+    .replace(MetadataBlockRegex, "")
+    .replace(MetadataTagRegex, "");
+  const lines = Array.from(lyricBody.match(PLineRegex) ?? []);
 
   //? Helper for tracking what goes in a `SynchronizedLine`.
   let lineWords: SynchronizedWord[] = [];
@@ -29,7 +56,7 @@ export function parseTTML(lyrics: string): SynchronizedLine[] {
     if (!attributes.begin) return;
     lineWords.push({
       timeMS: parseTimestampAsMS(attributes.begin),
-      word: wordSpan.replace(HTMLTagRegex, ""),
+      word: wordSpan.replace(HTMLTagRegex, "").replace(/\s+/g, " "),
     });
   };
   const pushWordsAsLine = () => {
@@ -46,12 +73,21 @@ export function parseTTML(lyrics: string): SynchronizedLine[] {
   for (const line of lines) {
     const lineAttributes = parseAttributes(line);
     if (!lineAttributes.begin) continue;
+    if (
+      lineAttributes["ttm:role"]?.includes("metadata") ||
+      lineAttributes.role?.includes("metadata")
+    ) {
+      continue;
+    }
 
     const startMS = parseTimestampAsMS(lineAttributes.begin);
     const wordSpans = line.match(SpanLineRegex);
 
     //? Handle if line is made up of words/syllables.
     if (wordSpans) {
+      const fullLine = cleanText(wordSpans.join(""));
+      if (isMetadataLine(fullLine)) continue;
+
       for (const wordSpan of wordSpans) {
         if (wordSpan.split("</span>").length - 1 === 1) {
           //? Typical case of no nested spans.
@@ -68,9 +104,11 @@ export function parseTTML(lyrics: string): SynchronizedLine[] {
 
       pushWordsAsLine();
     } else {
+      const text = cleanText(line);
+      if (isMetadataLine(text)) continue;
       formattedLines.push({
         timeMS: startMS,
-        words: [{ timeMS: startMS, word: line.replace(HTMLTagRegex, "") }],
+        words: [{ timeMS: startMS, word: text }],
       });
     }
   }

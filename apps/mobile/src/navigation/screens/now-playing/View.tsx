@@ -9,10 +9,7 @@ import type { Track } from "~/data/track/types";
 import { usePlaybackStore } from "~/stores/Playback/store";
 import { usePreferenceStore } from "~/stores/Preference/store";
 import { presentTrackSheet } from "~/stores/Session/actions";
-import {
-  toggleKaraokeMode,
-  toggleLyricStoreKey,
-} from "~/modules/lyric/core/actions";
+import { toggleLyricStoreKey } from "~/modules/lyric/core/actions";
 import { useAlternativeLayout } from "~/hooks/useAlternativeLayout";
 
 import { Back } from "~/navigation/components/Back";
@@ -151,7 +148,7 @@ function Metadata({ track }: { track: Track }) {
         <IconButton
           icon="more-vert"
           accessibilityLabel={t("template.entrySeeMore", { name: track.name })}
-          onPress={() => presentTrackSheet(track.id)}
+          onPressIn={() => presentTrackSheet(track.id)}
           size="lg"
         />
       </View>
@@ -195,7 +192,6 @@ function BottomAppBar(props: {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const isLargeScreen = useAlternativeLayout();
-  const karaoke = useLyricStore((s) => s.karaoke);
 
   return (
     <View className="flex-row items-center justify-between gap-4 pt-4">
@@ -206,14 +202,6 @@ function BottomAppBar(props: {
           icon="lyrics"
           accessibilityLabel={t("feat.lyrics.title")}
           onPress={toggleLyricStoreKey("visible")}
-          size="lg"
-          _fullRipple
-        />
-        <IconButton
-          icon="voice-selection"
-          accessibilityLabel={t("feat.lyrics.extra.karaoke")}
-          onPress={toggleKaraokeMode}
-          _iconColor={karaoke ? "primary" : undefined}
           size="lg"
           _fullRipple
         />
@@ -229,7 +217,7 @@ function BottomAppBar(props: {
         <IconButton
           icon="more-horiz"
           accessibilityLabel={t("feat.playback.extra.options")}
-          onPress={props.presentPlaybackOptionsSheet}
+          onPressIn={props.presentPlaybackOptionsSheet}
           size="lg"
           _fullRipple
         />
