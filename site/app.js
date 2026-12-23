@@ -13,6 +13,34 @@
     x86_64: { slug: "x86_64", label: "x86_64", fileLabel: "x86_64" },
   };
 
+  // Baked fallback so downloads work when live release data is unavailable (for example API rate limits).
+  const FALLBACK_RELEASE = {
+    tag_name: "v1.3.1",
+    name: "TrK0 v1.3.1",
+    html_url: "https://github.com/Shoislam0311/TrK0/releases/tag/v1.3.1",
+    published_at: "2026-12-23T09:59:33Z",
+    prerelease: false,
+    draft: false,
+    body: "Online-library and playback bug-fix release.",
+    assets: [
+      {
+        name: "trk0-v1.3.1-arm64-v8a.apk",
+        size: 54949527,
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.1/trk0-v1.3.1-arm64-v8a.apk",
+      },
+      {
+        name: "trk0-v1.3.1-armeabi-v7a.apk",
+        size: 42283737,
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.1/trk0-v1.3.1-armeabi-v7a.apk",
+      },
+      {
+        name: "trk0-v1.3.1-x86_64.apk",
+        size: 57360634,
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.1/trk0-v1.3.1-x86_64.apk",
+      },
+    ],
+  };
+
   /* Theme ---------------------------------------------------------------- */
 
   const themeMeta = document.querySelector('meta[name="color-scheme"]');
@@ -520,39 +548,47 @@
       });
     });
 
-    updateConsoleDownload();
+    const applyReleases = (data) => {
+      if (!Array.isArray(data)) throw new Error("Unexpected release response");
+      const releases = data.filter((item) => item && !item.draft && typeof item.tag_name === "string");
+      if (!releases.length) throw new Error("No published releases");
 
-    fetch(RELEASES_API, {
-      headers: { Accept: "application/vnd.github+json" },
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error(`GitHub API responded ${response.status}`);
-        return response.json();
-      })
-      .then((data) => {
-        if (!Array.isArray(data)) throw new Error("Unexpected GitHub API response");
-        const releases = data.filter((item) => item && !item.draft && typeof item.tag_name === "string");
-        if (!releases.length) throw new Error("No published releases");
+      state.releases = releases;
+      state.latest = releases.find((item) => !item.prerelease) || releases[0];
 
-        state.releases = releases;
-        state.latest = releases.find((item) => !item.prerelease) || releases[0];
+      const latestMap = assetsByAbi(state.latest);
+      if (latestMap.size) {
+        state.downloadRelease = state.latest;
+        state.assets = latestMap;
+      } else {
+        const withAssets = releases.find((item) => assetsByAbi(item).size);
+        state.downloadRelease = withAssets || state.latest;
+        state.assets = withAssets ? assetsByAbi(withAssets) : new Map();
+      }
 
-        const latestMap = assetsByAbi(state.latest);
-        if (latestMap.size) {
-          state.downloadRelease = state.latest;
-          state.assets = latestMap;
-        } else {
-          const withAssets = releases.find((item) => assetsByAbi(item).size);
-          state.downloadRelease = withAssets || state.latest;
-          state.assets = withAssets ? assetsByAbi(withAssets) : new Map();
-        }
+      renderReleaseUI();
+      renderArchive();
+    };
 
-        renderReleaseUI();
-        renderArchive();
-      })
+    applyReleases([FALLBACK_RELEASE]);
+
+    const parseReleaseResponse = (response) => {
+      if (!response.ok) throw new Error(`Release data responded ${response.status}`);
+      return response.json();
+    };
+
+    fetch("./releases.json")
+      .then(parseReleaseResponse)
+      .catch(() =>
+        fetch(RELEASES_API, {
+          headers: { Accept: "application/vnd.github+json" },
+        }).then(parseReleaseResponse)
+      )
+      .then(applyReleases)
       .catch(() => {
-        if (statusEl) statusEl.textContent = "Live release lookup unavailable — links open GitHub.";
-        if (consoleFile) consoleFile.textContent = "APK links load from GitHub Releases.";
+        if (statusEl) {
+          statusEl.textContent = `Bundled release ${formatTag(state.latest.tag_name)} · Published ${formatDate(state.latest.published_at)}`;
+        }
       });
   };
 
