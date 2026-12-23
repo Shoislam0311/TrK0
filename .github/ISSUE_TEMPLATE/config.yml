@@ -6,3 +6,12 @@ contact_links:
   - name: Documentation and build guide
     url: https://github.com/Shoislam0311/TrK0/blob/main/docs/BUILD.md
     about: Cloud build workflows, artifacts, and test APK installation.
+  - name: Discord community
+    url: https://discord.com/invite/kFajq9R9Ft
+    about: Ask questions, share feedback, and follow releases.
+  - name: Telegram updates
+    url: https://t.me/aniraku_updates
+    about: Release and maintenance updates.
+  - name: Support TrK0
+    url: https://github.com/Shoislam0311/TrK0/blob/main/SUPPORT.md
+    about: Voluntary support options, community channels, and USDT details.

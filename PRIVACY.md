@@ -32,6 +32,7 @@ TrK0 does not send your library or listening history to a TrK0 server. Optional 
 - **Lyrics providers** — only the providers you configure in the app.
 - **App updates** — GitHub Releases, with no account required.
 - **Optional integrations** — services you explicitly enable with your own keys or account, such as Last.fm, ListenBrainz, Discord, Spotify, or casting.
+- **Community and support links** — Discord, Telegram, Patreon, and other links listed in [SUPPORT.md](./SUPPORT.md) open the third-party service directly. TrK0 does not send app data or add tracking parameters to them.
 
 Those third-party services receive the request data needed to answer the query (for example a track title, artist, or IP address) under their own privacy policies. TrK0 does not control them and does not operate a proxy for them.
 
@@ -57,7 +58,7 @@ For privacy questions, open an issue at <https://github.com/Shoislam0311/TrK0/is
 
 `See also`
 
-[README](./README.md) · [Privacy](./PRIVACY.md) · [Terms](./TERMS.md) · [Security](./SECURITY.md) · [Contributing](./CONTRIBUTING.md)
+[README](./README.md) · [Support](./SUPPORT.md) · [Privacy](./PRIVACY.md) · [Terms](./TERMS.md) · [Security](./SECURITY.md) · [Contributing](./CONTRIBUTING.md) · [Code of Conduct](./CODE_OF_CONDUCT.md)
 
 ---
 

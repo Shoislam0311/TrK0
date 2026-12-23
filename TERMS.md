@@ -16,7 +16,7 @@ You must be at least 13 years old to use TrK0. You are responsible for using the
 
 You agree not to use TrK0 for any unlawful purpose, interfere with or probe third-party services, bypass access controls, redistribute or resell content you access through the app, infringe the rights of others, or misrepresent TrK0 as an official service of any upstream project or music provider.
 
-TrK0 has no accounts and no community features. There is no hosted content to upload. Optional integrations (such as Last.fm, ListenBrainz, Discord, Spotify, casting, or an AI provider) are between you and those services under their own terms.
+TrK0 has no accounts and no community features inside the app. There is no hosted content to upload. Community channels and voluntary support options listed in [SUPPORT.md](./SUPPORT.md) are external services operated under their own terms. Optional in-app integrations (such as Last.fm, ListenBrainz, Discord, Spotify, casting, or an AI provider) are between you and those services under their own terms.
 
 ## Third-party services
 
@@ -44,4 +44,4 @@ Questions about these terms may be opened at <https://github.com/Shoislam0311/Tr
 
 `See also`
 
-[README](./README.md) · [Privacy](./PRIVACY.md) · [Terms](./TERMS.md) · [Security](./SECURITY.md) · [Contributing](./CONTRIBUTING.md)
+[README](./README.md) · [Support](./SUPPORT.md) · [Privacy](./PRIVACY.md) · [Terms](./TERMS.md) · [Security](./SECURITY.md) · [Contributing](./CONTRIBUTING.md) · [Code of Conduct](./CODE_OF_CONDUCT.md)

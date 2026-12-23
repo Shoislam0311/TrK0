@@ -134,6 +134,16 @@ Every PR needs one maintainer approval before merge. Reviewers check, in order:
 
 Be direct and specific in review comments. Suggest the fix, not just the flaw. The author owns the rebase; the reviewer owns the bar.
 
+## Community & support
+
+Official community channels are shared with [Aniraku](https://github.com/Aniraku/Aniraku-App):
+
+- Discord: [discord.com/invite/kFajq9R9Ft](https://discord.com/invite/kFajq9R9Ft) — questions, feedback, and release news.
+- Telegram: [t.me/aniraku_updates](https://t.me/aniraku_updates) — release and maintenance updates.
+- Voluntary support: [SUPPORT.md](./SUPPORT.md) — Patreon and USDT (BSC/BEP20) details.
+
+Participation is governed by [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md). TrK0 is free and ad-free; support never changes access to features.
+
 ## Issues
 
 Search existing issues before filing. A good report has: app version or commit, APK/architecture, Android or iOS version and device, steps to reproduce, expected versus actual behavior, and logs or a screen recording where relevant.
@@ -169,4 +179,4 @@ Never hand-edit generated outputs — brand assets come from `brand/tools/`, and
 
 `See also`
 
-[README](./README.md) · [Plan](./docs/PLAN.md) · [Build](./docs/BUILD.md) · [Brand](./docs/BRAND.md) · [Security](./SECURITY.md) · [Privacy](./PRIVACY.md) · [Terms](./TERMS.md)
+[README](./README.md) · [Support](./SUPPORT.md) · [Plan](./docs/PLAN.md) · [Build](./docs/BUILD.md) · [Brand](./docs/BRAND.md) · [Security](./SECURITY.md) · [Privacy](./PRIVACY.md) · [Terms](./TERMS.md) · [Code of Conduct](./CODE_OF_CONDUCT.md)

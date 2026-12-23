@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="./brand/png/icon-1024.png" width="112" alt="TrK0 icon" style="border-radius: 26px;" />
+  <img src="./brand/png/readme-banner-1280x320.png" width="760" alt="TrK0" />
 
-  <br><br>
+  <br>
 
   # TrK0
 
@@ -10,12 +10,22 @@
   <p>
     <a href="https://github.com/Shoislam0311/TrK0/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shoislam0311/TrK0/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=080808&color=D71921" alt="CI status" /></a>
     <a href="https://github.com/Shoislam0311/TrK0/actions/workflows/ios-simulator.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shoislam0311/TrK0/ios-simulator.yml?branch=main&style=for-the-badge&label=iOS%20Simulator&labelColor=080808&color=D71921" alt="iOS Simulator CI status" /></a>
+    <a href="https://github.com/Shoislam0311/TrK0/releases/latest"><img src="https://img.shields.io/github/v/release/Shoislam0311/TrK0?style=for-the-badge&label=Release&labelColor=080808&color=D71921" alt="Latest release" /></a>
+    <a href="https://github.com/Shoislam0311/TrK0/releases"><img src="https://img.shields.io/github/downloads/Shoislam0311/TrK0/total?style=for-the-badge&label=Downloads&labelColor=080808&color=D71921" alt="Downloads" /></a>
     <img src="https://img.shields.io/badge/Platform-Android%20%2B%20iOS-D71921?style=for-the-badge&labelColor=080808" alt="Platform: Android and iOS" />
     <img src="https://img.shields.io/badge/License-AGPL--3.0--only-D71921?style=for-the-badge&labelColor=080808" alt="License: AGPL-3.0-only" />
     <img src="https://img.shields.io/badge/Stack-Rust%20%2B%20React%20Native-D71921?style=for-the-badge&labelColor=080808" alt="Stack: Rust and React Native" />
   </p>
 
   <p>
+    <a href="https://discord.com/invite/kFajq9R9Ft"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the TrK0 Discord" /></a>
+    <a href="https://t.me/aniraku_updates"><img src="https://img.shields.io/badge/Telegram-Updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram updates" /></a>
+    <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Patreon-Support%20TrK0-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support TrK0 on Patreon" /></a>
+  </p>
+
+  <p>
+    <a href="./SUPPORT.md">Support</a> &nbsp;·&nbsp;
+    <a href="./CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp;
     <a href="https://github.com/Shoislam0311/TrK0/releases">Releases</a> &nbsp;·&nbsp;
     <a href="#documentation">Documentation</a> &nbsp;·&nbsp;
     <a href="./docs/BRAND.md">Brand</a> &nbsp;·&nbsp;
@@ -62,7 +72,7 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 - **Downloads everywhere** — download individual tracks from Search, Collections or Track Details, or download an entire playlist in one tap. Already-downloaded tracks are skipped. Downloads are organized into Songs, Artists, Genres and Playlists.
 - **On-device playlists** — create playlists from online tracks and export them as M3U, Spotify CSV (Exportify-compatible) or YouTube Music CSV.
 - **Smooth autoplay** — gapless preloading remains, Flow prefetches related tracks before the queue runs out, and Playback Settings includes an optional 0–12 second crossfade transition.
-- **Lyrics suite** — automatic lyrics lookup per track, cached lyrics, line- and word-synced display, offline Latin-script romanization for non-Latin scripts, and a focused karaoke mode with large active-word highlighting.
+- **Lyrics suite** — automatic lyrics lookup per track, cached and download-embedded lyrics, line- and word-synced display, online + offline Latin-script romanization for non-Latin scripts, and a focused karaoke mode with large active-word highlighting.
 - **Streaming & discovery** — ad-free YouTube Music streaming, a crowded deduped Online Home feed, Search, Collections, Charts, and TrK0 Flow autoplay.
 - **Built-in direct sources** — 320 kbps (JioSaavn) and lossless (six public providers) resolved inside the Rust engine, with provider racing, a circuit breaker, and a provider health panel. No extension servers and no user-supplied URLs.
 - **Audio & integrations** — 10-band EQ with AutoEq, ReplayGain, sleep timer, widgets, Android Auto, scrobbling (Last.fm/ListenBrainz), song.link sharing, listening stats and TrK0 Rewind, and JSON/M3U/CSV backup.
@@ -160,10 +170,30 @@ See [docs/BUILD.md](./docs/BUILD.md) for workflow details, tool versions, the Re
 | [parity-matrix.md](./docs/agency/parity-matrix.md) | Release checklist and feature audit |
 | [PRIVACY.md](./PRIVACY.md) | What stays on your device and what leaves it |
 | [SECURITY.md](./SECURITY.md) | Private vulnerability reporting and security boundary |
+| [SUPPORT.md](./SUPPORT.md) | Community channels, voluntary support, and USDT details |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Build rules, branching, commits, review bar, release flow |
+| [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) | Community expectations and enforcement |
 | [TERMS.md](./TERMS.md) | Acceptable use, third-party services, disclaimers |
 | [CHANGELOG.md](./CHANGELOG.md) | Notable changes |
 | [NOTICE](./NOTICE) · [ATTRIBUTIONS.md](./ATTRIBUTIONS.md) | Upstream licenses, credits, and notices |
+
+---
+
+### Community & support
+
+TrK0 is free, ad-free, and serverless — there is no subscription, login, or paid tier. Voluntary support funds release builds, testing, and open-source maintenance, and never changes access to app features. Official community channels are shared with [Aniraku](https://github.com/Aniraku/Aniraku-App).
+
+| Channel | Where to find us |
+|:--|:--|
+| Discord | [Join the community](https://discord.com/invite/kFajq9R9Ft) — chat and release news |
+| Telegram | [@aniraku_updates](https://t.me/aniraku_updates) — release and maintenance updates |
+| Patreon | [ShoIslam](https://patreon.com/ShoIslam) — recurring support |
+| USDT · BSC (BEP20) | `0x4f30f37d12a55245b30e847bad3e2243d87f8377` — one-time support |
+
+> [!WARNING]
+> Send **USDT on BSC (BEP20) only**. Any other coin or network can be lost permanently. TrK0 maintainers will never DM you first asking for money.
+
+See [SUPPORT.md](./SUPPORT.md) for the full support guide.
 
 ---
 
@@ -172,7 +202,7 @@ See [docs/BUILD.md](./docs/BUILD.md) for workflow details, tool versions, the Re
 - **Contributions:** read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request. Keep the MissingCore parity, the serverless boundary, and the TrK0 brand intact.
 - **Bugs & feature requests:** use [GitHub Issues](https://github.com/Shoislam0311/TrK0/issues). Search existing reports first.
 - **Security:** do **not** open a public issue for vulnerabilities. Report privately per [SECURITY.md](./SECURITY.md).
-- **Support:** TrK0 is free and has no paid tier. There is nothing to buy; the best support is a clear bug report, a fix, or sharing the project.
+- **Support:** TrK0 is free and has no paid tier. Read [SUPPORT.md](./SUPPORT.md) for community links and voluntary support options; a clear bug report, a fix, or sharing the project also helps.
 
 ### License
 
