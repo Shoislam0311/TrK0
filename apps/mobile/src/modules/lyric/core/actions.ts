@@ -48,6 +48,19 @@ export function updateLyricProvider(
 
 type ToggleableKey = "visible" | "fullscreen" | "checkEmbedded" | "romanize";
 
+/** Turn the focused karaoke presentation on or off. */
+export function toggleKaraokeMode() {
+  lyricStore.setState((prev) => {
+    const karaoke = !prev.karaoke;
+    return {
+      karaoke,
+      ...(karaoke
+        ? { visible: true, fullscreen: true }
+        : { fullscreen: false }),
+    };
+  });
+}
+
 export function toggleLyricStoreKey(key: ToggleableKey) {
   return () => {
     lyricStore.setState((prev) => ({ [key]: !prev[key] }));

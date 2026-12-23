@@ -91,6 +91,8 @@ export interface LyricStore {
   fullscreen: boolean;
   /** If non-Latin lyrics are displayed in Latin transliteration. */
   romanize: boolean;
+  /** If lyrics are shown in the large, focused karaoke presentation. */
+  karaoke: boolean;
 }
 
 export const PersistedFields: string[] = [
@@ -100,5 +102,6 @@ export const PersistedFields: string[] = [
   "hasSeededProviders",
   "selectedProviderId",
   "romanize",
+  "karaoke",
 ] satisfies Array<keyof LyricStore>;
 //#endregion

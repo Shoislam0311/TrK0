@@ -86,6 +86,33 @@ export function getDownloadedTracks() {
   });
 }
 
+/**
+ * Download every not-yet-downloaded online track in a list.
+ * Returns the number of newly downloaded and skipped tracks.
+ */
+export async function downloadOnlineTracks(trackIds: string[]) {
+  const uniqueIds = [...new Set(trackIds)];
+  if (uniqueIds.length === 0) return { downloaded: 0, skipped: 0 };
+
+  const rows = await db.query.tracks.findMany({
+    where: (fields, { and, eq, inArray }) =>
+      and(eq(fields.source, "youtube"), inArray(fields.id, uniqueIds)),
+    columns: { id: true, downloadPath: true },
+  });
+
+  let downloaded = 0;
+  let skipped = 0;
+  for (const track of rows) {
+    if (track.downloadPath) {
+      skipped++;
+      continue;
+    }
+    await downloadOnlineTrack(track.id);
+    downloaded++;
+  }
+  return { downloaded, skipped };
+}
+
 /** Remove the downloaded file and clear the local path for a track. */
 export async function deleteDownloadedTrack(trackId: string) {
   const track = await getTrack(trackId);

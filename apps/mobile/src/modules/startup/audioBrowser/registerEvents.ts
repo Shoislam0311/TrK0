@@ -50,10 +50,96 @@ const erroredTrackUris = new Set<string>();
 
 let lyricAbortController: AbortController | null = null;
 
+//#region Crossfade
+const CROSSFADE_TICK_MS = 100;
+let crossfadeTimer: ReturnType<typeof setInterval> | null = null;
+let crossfadeTrackId: string | null = null;
+let crossfadePendingIn = false;
+let flowPrefetching = false;
+let flowPrefetchedSeed: string | null = null;
+
+function stopCrossfade() {
+  if (crossfadeTimer) clearInterval(crossfadeTimer);
+  crossfadeTimer = null;
+  crossfadeTrackId = null;
+}
+
+function fadeOutForTrack(trackId: string, remainingSec: number) {
+  stopCrossfade();
+  crossfadeTrackId = trackId;
+  crossfadePendingIn = true;
+  const startVolume = playbackStore.getState().volume;
+  const startedAt = Date.now();
+  crossfadeTimer = setInterval(() => {
+    const ratio = Math.min(1, (Date.now() - startedAt) / (remainingSec * 1000));
+    AudioBrowser.setVolume(startVolume * (1 - ratio));
+    if (ratio >= 1) {
+      // Keep `crossfadeTrackId` so progress events don't restart the fade.
+      if (crossfadeTimer) clearInterval(crossfadeTimer);
+      crossfadeTimer = null;
+    }
+  }, CROSSFADE_TICK_MS);
+}
+
+function fadeInNextTrack() {
+  stopCrossfade();
+  const targetVolume = playbackStore.getState().volume;
+  const startedAt = Date.now();
+  const duration = Math.max(
+    CROSSFADE_TICK_MS,
+    preferenceStore.getState().crossfadeSeconds * 1000,
+  );
+  AudioBrowser.setVolume(0);
+  crossfadeTimer = setInterval(() => {
+    const ratio = Math.min(1, (Date.now() - startedAt) / duration);
+    AudioBrowser.setVolume(targetVolume * ratio);
+    if (ratio >= 1) stopCrossfade();
+  }, CROSSFADE_TICK_MS);
+}
+
+function cancelCrossfadeAndRestore() {
+  stopCrossfade();
+  crossfadePendingIn = false;
+  AudioBrowser.setVolume(playbackStore.getState().volume);
+}
+
+/** Preload Flow tracks before the current queue runs out. */
+async function prefetchFlowTracks() {
+  const { activeTrack, queue, queuePosition } = playbackStore.getState();
+  if (
+    !activeTrack?.externalId ||
+    flowPrefetching ||
+    flowPrefetchedSeed === activeTrack.externalId ||
+    queuePosition < queue.length - 2
+  ) {
+    return;
+  }
+
+  flowPrefetching = true;
+  flowPrefetchedSeed = activeTrack.externalId;
+  try {
+    const related = await relatedTracks(activeTrack.externalId, 10);
+    if (related.length > 0) {
+      const saved = await saveOnlineList({
+        id: `online:flow-${Date.now()}`,
+        name: "TrK0 Flow",
+        tracks: related,
+      });
+      Queue.addToEnd({ id: saved.trackIds, name: "TrK0 Flow", silent: true });
+    }
+  } catch (err) {
+    flowPrefetchedSeed = null;
+    console.log("[Flow] Could not prefetch related tracks.", err);
+  }
+  flowPrefetching = false;
+}
+//#endregion
+
 /** Register events to handle playback, errors, and tear-down.  */
 export function registerEvents() {
   // This event gets called when `appKilledPlaybackBehavior = "stop-playback-and-remove-notification"`.
   AudioBrowser.handleBeforeServiceKilled(async (permanent) => {
+    cancelCrossfadeAndRestore();
     TrackListeningSession.finalize();
     await revalidateWidgets({ openApp: true });
     if (permanent) {
@@ -91,7 +177,35 @@ export function registerEvents() {
     playbackStore.setState({ lastPosition: e.position });
 
     const { repeat } = playbackStore.getState();
-    const { playbackDelay } = preferenceStore.getState();
+    const { playbackDelay, crossfadeSeconds } = preferenceStore.getState();
+
+    //? Fade out into the next track when crossfade is enabled.
+    const activeTrackId = playbackStore.getState().activeTrack?.id;
+    const remaining = e.duration - e.position;
+    if (
+      repeat !== "repeat-one" &&
+      playbackDelay === 0 &&
+      crossfadeSeconds > 0 &&
+      activeTrackId
+    ) {
+      if (
+        remaining > 0 &&
+        remaining <= crossfadeSeconds &&
+        crossfadeTrackId !== activeTrackId
+      ) {
+        fadeOutForTrack(activeTrackId, remaining);
+      } else if (
+        crossfadeTrackId === activeTrackId &&
+        remaining > crossfadeSeconds + 0.5
+      ) {
+        //? User seeked backwards; cancel the pending fade.
+        cancelCrossfadeAndRestore();
+      }
+    }
+
+    //? Prefetch Flow tracks before the queue reaches its final tracks.
+    const { flowAutoplay } = preferenceStore.getState();
+    if (flowAutoplay && remaining <= 90) void prefetchFlowTracks();
 
     // Taking the playback speed into account when optimally loading the next track.
     const loadingFrame = 5 * Math.max(1, sessionStore.getState().playbackSpeed);
@@ -127,6 +241,7 @@ export function registerEvents() {
 
   // Called when "Smooth Playback Transition" doesn't trigger.
   AudioBrowser.onQueueEnded.addListener(async () => {
+    cancelCrossfadeAndRestore();
     TrackListeningSession.finalize();
     const { playbackDelay, flowAutoplay } = preferenceStore.getState();
     if (playbackDelay > 0) await bgWait(playbackDelay * 1000);
@@ -175,6 +290,14 @@ export function registerEvents() {
       nextSnapshot: undefined,
     };
 
+    //* Fade the new track in if the previous track faded out.
+    if (crossfadePendingIn) {
+      crossfadePendingIn = false;
+      fadeInNextTrack();
+    } else {
+      cancelCrossfadeAndRestore();
+    }
+
     //* Retry EQ setup now that an audio session exists, and auto-fetch lyrics.
     void syncEQWithAudio();
     lyricAbortController?.abort();
@@ -190,6 +313,7 @@ export function registerEvents() {
 
   AudioBrowser.onPlaybackError.addListener(async ({ error: e }) => {
     if (!e) return;
+    cancelCrossfadeAndRestore();
     TrackListeningSession.reset();
 
     //? We don't know exactly what track caused the error, but we can

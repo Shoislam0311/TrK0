@@ -9,7 +9,10 @@ import type { Track } from "~/data/track/types";
 import { usePlaybackStore } from "~/stores/Playback/store";
 import { usePreferenceStore } from "~/stores/Preference/store";
 import { presentTrackSheet } from "~/stores/Session/actions";
-import { toggleLyricStoreKey } from "~/modules/lyric/core/actions";
+import {
+  toggleKaraokeMode,
+  toggleLyricStoreKey,
+} from "~/modules/lyric/core/actions";
 import { useAlternativeLayout } from "~/hooks/useAlternativeLayout";
 
 import { Back } from "~/navigation/components/Back";
@@ -109,7 +112,7 @@ function Metadata({ track }: { track: Track }) {
         {isOnline ? (
           artistNames.length > 0 ? (
             <Marquee center={alternativeLayout}>
-              <StyledText className="text-sm/[1.125] text-primary">
+              <StyledText className="text-primary text-sm/[1.125]">
                 {artistNames.join(", ")}
               </StyledText>
             </Marquee>
@@ -130,7 +133,9 @@ function Metadata({ track }: { track: Track }) {
               </StyledText>
             ) : (
               <Pressable
-                onPress={() => navigation.popTo("Album", { id: track.albumId! })}
+                onPress={() =>
+                  navigation.popTo("Album", { id: track.albumId! })
+                }
               >
                 <StyledText dim className="text-sm/[1.125]">
                   {track.albumName}
@@ -190,16 +195,25 @@ function BottomAppBar(props: {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const isLargeScreen = useAlternativeLayout();
+  const karaoke = useLyricStore((s) => s.karaoke);
 
   return (
     <View className="flex-row items-center justify-between gap-4 pt-4">
       <BackButton />
-      <View className="flex-row items-center gap-1 rounded-full bg-surfaceContainerLowest">
+      <View className="bg-surfaceContainerLowest flex-row items-center gap-1 rounded-full">
         <SleepTimerButton present={props.presentSleepTimerSheet} />
         <IconButton
           icon="lyrics"
           accessibilityLabel={t("feat.lyrics.title")}
           onPress={toggleLyricStoreKey("visible")}
+          size="lg"
+          _fullRipple
+        />
+        <IconButton
+          icon="voice-selection"
+          accessibilityLabel={t("feat.lyrics.extra.karaoke")}
+          onPress={toggleKaraokeMode}
+          _iconColor={karaoke ? "primary" : undefined}
           size="lg"
           _fullRipple
         />

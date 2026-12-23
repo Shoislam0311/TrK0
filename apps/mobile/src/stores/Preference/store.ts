@@ -104,6 +104,7 @@ export const preferenceStore = createPersistedStore<PreferenceStore>(
     nowPlayingArtworkControls: false,
     nowPlayingGestures: false,
     playbackDelay: 0,
+    crossfadeSeconds: 0,
     alternativeInfoLayout: false,
     standardVinylSpeed: false,
     seekbarDesign: "normal",

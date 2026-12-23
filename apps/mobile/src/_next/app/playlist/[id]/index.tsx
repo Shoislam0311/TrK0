@@ -10,6 +10,7 @@ import { useShallow } from "zustand/react/shallow";
 import { PlaybackControls } from "~/stores/Playback/actions";
 
 import { ExportM3USheet } from "~/navigation/screens/playlists/sheets/ExportM3USheet";
+import { BulkDownloadButton } from "~/modules/online/components/BulkDownloadButton";
 import { useBottomActionsOffset } from "~/navigation/components/BottomActions/useBottomActions";
 import { GoBack } from "~/_next/app/_components/go-back";
 import { AdaptiveLayout } from "~/_next/app/_layouts/adaptive-layout";
@@ -128,7 +129,18 @@ function ScreenContents({
           }
         />
       )}
-      ListHeaderComponent={Header}
+      ListHeaderComponent={
+        <>
+          {Header}
+          <View className="px-4 pb-3">
+            <BulkDownloadButton
+              trackIds={tracks.map(({ id }) => id)}
+              textKey="feat.online.downloadPlaylist"
+              className="rounded-full"
+            />
+          </View>
+        </>
+      }
       ListEmptyComponent={
         <View className="p-8">
           <TText

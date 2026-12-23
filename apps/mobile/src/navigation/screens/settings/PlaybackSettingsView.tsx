@@ -4,10 +4,15 @@
 import { useTranslation } from "react-i18next";
 
 import { usePreferenceStore } from "~/stores/Preference/store";
-import { PreferenceTogglers } from "~/stores/Preference/actions";
+import {
+  PreferenceSetters,
+  PreferenceTogglers,
+} from "~/stores/Preference/actions";
+import { CrossfadeConfig } from "~/stores/Preference/utils";
 
 import { ListLayout } from "~/navigation/layouts/ListLayout";
 
+import { NumberStepper } from "~/components/Form/NumberStepper";
 import { Switch } from "~/components/Form/Switch";
 import { SegmentedList } from "~/components/List/Segmented";
 import { TEm } from "~/components/Typography/StyledText";
@@ -29,6 +34,7 @@ export default function PlaybackSettings() {
   const reshuffleOnLaunch = usePreferenceStore((s) => s.reshuffleOnLaunch);
   const restoreLastPosition = usePreferenceStore((s) => s.restoreLastPosition);
   const flowAutoplay = usePreferenceStore((s) => s.flowAutoplay);
+  const crossfadeSeconds = usePreferenceStore((s) => s.crossfadeSeconds);
 
   return (
     <ListLayout>
@@ -64,6 +70,18 @@ export default function PlaybackSettings() {
           supportingText={t("feat.flow.brief")}
           onPress={PreferenceTogglers.toggleKey("flowAutoplay")}
           Trailing={<Switch enabled={flowAutoplay} />}
+        />
+        <SegmentedList.Item
+          labelText="feat.crossfade.title"
+          supportingText={t("feat.crossfade.brief")}
+          Trailing={
+            <NumberStepper
+              value={crossfadeSeconds}
+              onChange={PreferenceSetters.updateCrossfadeByDelta}
+              {...CrossfadeConfig.bound}
+              suffix="s"
+            />
+          }
         />
       </SegmentedList>
 

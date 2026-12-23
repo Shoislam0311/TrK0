@@ -11,11 +11,14 @@ Online-first library update: downloads everywhere, on-device history, derived ar
 - **Downloads section**: new nav tab organizing downloaded music into Songs, Artists, Genres, and Playlists, with per-track download actions across Search/Collection and track details.
 - **On-device History**: new nav tab with listened Songs, Artists, and Genres derived from play events inside TrK0.
 - **Artists & Genres from listening**: nav Artists and Genres are now derived from listened/downloaded online tracks; tapping opens a playable group screen.
-- **On-device playlists + export**: save online tracks to playlists and export as M3U or CSV ready for Spotify (Exportify) and YouTube Music importers.
+- **On-device playlists + export**: save online tracks to playlists, download a whole playlist in one tap, and export as M3U or CSV ready for Spotify (Exportify) and YouTube Music importers.
 - **Automatic lyrics**: lyrics are fetched automatically when a track changes and cached per track.
+- **Karaoke mode**: a focused fullscreen lyric view with larger active-line highlighting, one-tap from Now Playing or Lyrics settings.
+- **Crossfade**: optional 0–12 second fade-out/fade-in between tracks in Playback settings.
 - **Offline Latin-script romanization**: non-Latin lyrics (Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, Arabic/Urdu, and more) can be transliterated offline into Latin script with a toggle; timings are preserved.
 - **Polished Offline Screen**: branded full-screen offline state with Retry and Go to Downloads; Downloads and History remain usable offline.
 - **New loading indicator**: replaced the three-dot loader with a branded animated music glyph.
+- **Bulk downloads**: one-tap download for user playlists, skipping tracks that are already downloaded.
 - **Crowded Online Home**: multiple playable trending/chart sections aggregated and deduped.
 - **Genre metadata for online tracks**: JioSaavn language/genre now flows through Rust/UniFFI into the local DB (`online_genre`, migration 0022).
 

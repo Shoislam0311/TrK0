@@ -26,6 +26,8 @@ interface QueueInsertionProps {
   id: string | string[];
   name: string;
   afterQueuedNext?: boolean;
+  /** Skip the "added to queue" toast for background prefetching. */
+  silent?: boolean;
 }
 
 /** Add track(s) after the current playing track. */
@@ -41,9 +43,9 @@ export function add({ id, name }: QueueInsertionProps) {
 }
 
 /** Add track(s) after the end of the queue. */
-export function addToEnd({ id, name }: QueueInsertionProps) {
+export function addToEnd({ id, name, silent = false }: QueueInsertionProps) {
   const { queue } = playbackStore.getState();
-  insertIntoQueue({ id, name, after: queue.length });
+  insertIntoQueue({ id, name, after: queue.length, silent });
 }
 
 /** Move a track in the queue. */
@@ -216,9 +218,10 @@ function insertIntoQueue({
   name,
   afterQueuedNext = false,
   after,
+  silent = false,
 }: QueueInsertionProps & { after: number }) {
   const { queue, numQueuedNext } = playbackStore.getState();
-  toast(i18next.t("feat.queue.extra.toast", { name }));
+  if (!silent) toast(i18next.t("feat.queue.extra.toast", { name }));
 
   if (queue.length === 0) return;
   const uniqueId = createId();

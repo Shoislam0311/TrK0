@@ -30,3 +30,10 @@ export const PlaybackDelayConfig = {
     return clamp(this.bound.min, value, this.bound.max);
   },
 };
+
+export const CrossfadeConfig = {
+  bound: { min: 0, max: 12 },
+  clamp(value: number) {
+    return clamp(this.bound.min, value, this.bound.max);
+  },
+};

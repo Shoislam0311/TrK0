@@ -282,7 +282,8 @@
         "providersInstructions": {
           "line1": "For legal reasons, we do not automatically provide online sources for displaying lyrics as we do not have a license for doing so. Instead we support providers, which you can use to specify where we can pull lyrics from.",
           "line2": "Learn how to create a lyric provider."
-        }
+        },
+        "karaoke": "Karaoke mode"
       }
     },
     "scanning": {
@@ -541,7 +542,14 @@
       "emptyGroup": "No tracks here yet.",
       "emptyLibrary": "Listen to or download music to see artists and genres here.",
       "emptyPlaylists": "No playlists with downloaded tracks yet.",
-      "playCount": "Played {{count}}×"
+      "playCount": "Played {{count}}×",
+      "downloadAll": "Download all",
+      "downloadPlaylist": "Download playlist",
+      "alreadyDownloaded": "All selected tracks are already downloaded."
+    },
+    "crossfade": {
+      "title": "Crossfade",
+      "brief": "Fade the ending of a track into the next. 0 disables."
     }
   }
 }

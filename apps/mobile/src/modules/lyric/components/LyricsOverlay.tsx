@@ -406,6 +406,7 @@ const MemoLyricList = memo(
     },
   ) {
     const { offset, extraTop } = use(LyricOffsetContext);
+    const karaoke = useLyricStore((s) => s.karaoke);
     return (
       <RNGHFlatList
         {...props}
@@ -419,7 +420,12 @@ const MemoLyricList = memo(
             );
           } else {
             return (
-              <Em className="text-xl">
+              <Em
+                className={cn("text-xl", {
+                  "text-2xl": karaoke,
+                  "text-primary": karaoke,
+                })}
+              >
                 {line[0]}
                 {line[1].length > 0 && (
                   <Text className="text-onSurfaceVariant/50">{line[1]}</Text>

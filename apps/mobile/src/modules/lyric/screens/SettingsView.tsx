@@ -9,7 +9,11 @@ import { View } from "react-native";
 
 import { Icon } from "~/resources/icons";
 import { useLyricStore } from "../core/store";
-import { moveLyricProvider, toggleLyricStoreKey } from "../core/actions";
+import {
+  moveLyricProvider,
+  toggleKaraokeMode,
+  toggleLyricStoreKey,
+} from "../core/actions";
 import type { LyricProvider } from "../core/constants";
 
 import { ListLayout } from "~/navigation/layouts/ListLayout";
@@ -29,6 +33,7 @@ export default function LyricsSettings() {
   const navigation = useNavigation();
   const checkEmbeddedLyrics = useLyricStore((s) => s.checkEmbedded);
   const romanizeLyrics = useLyricStore((s) => s.romanize);
+  const karaoke = useLyricStore((s) => s.karaoke);
   const lyricProviders = useLyricStore((s) => s.providers);
 
   return (
@@ -42,6 +47,11 @@ export default function LyricsSettings() {
         labelText="feat.lyrics.extra.romanize"
         onPress={toggleLyricStoreKey("romanize")}
         Trailing={<Switch enabled={romanizeLyrics} />}
+      />
+      <SegmentedList.Item
+        labelText="feat.lyrics.extra.karaoke"
+        onPress={toggleKaraokeMode}
+        Trailing={<Switch enabled={karaoke} />}
       />
 
       <TEm textKey="feat.lyrics.extra.providers" className="-mb-4" />

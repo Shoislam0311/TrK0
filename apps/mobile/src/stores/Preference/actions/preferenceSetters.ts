@@ -8,6 +8,7 @@ import i18next from "~/modules/i18n";
 import { preferenceStore } from "../store";
 import type { NowPlayingDesign, SeekbarDesign } from "../constants";
 import {
+  CrossfadeConfig,
   MinAlbumLengthConfig,
   PlaybackDelayConfig,
   resolveLanguageConfigs,
@@ -102,5 +103,11 @@ export function updateMinAlbumLengthByDelta(delta: number) {
 export function updatePlaybackDelayByDelta(delta: number) {
   preferenceStore.setState((prev) => ({
     playbackDelay: PlaybackDelayConfig.clamp(prev.playbackDelay + delta),
+  }));
+}
+
+export function updateCrossfadeByDelta(delta: number) {
+  preferenceStore.setState((prev) => ({
+    crossfadeSeconds: CrossfadeConfig.clamp(prev.crossfadeSeconds + delta),
   }));
 }
