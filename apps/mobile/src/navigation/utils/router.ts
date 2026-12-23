@@ -28,15 +28,14 @@ export function getMediaLinkContext({
   if (type === "album") return ["Album", { id }] as const;
   else if (type === "artist") return ["Artist", { id }] as const;
   else if (type === "folder") {
-    return [
-      "HomeScreens",
-      { screen: "Folders", params: { path: id } },
-    ] as const;
+    // Local-folder tabs were removed in v1.3.0; fall back to Online.
+    return ["HomeScreens", { screen: "Online" }] as const;
   } else if (type === "genre") {
     return ["Genre", { id }] as const;
   } else if (type === "playlist") {
     if (id === ReservedPlaylists.tracks) {
-      return ["HomeScreens", { screen: "Tracks" }] as const;
+      // Local "Tracks" tab was removed in v1.3.0; fall back to Online.
+      return ["HomeScreens", { screen: "Online" }] as const;
     }
     return ["Playlist", { id }] as const;
   }

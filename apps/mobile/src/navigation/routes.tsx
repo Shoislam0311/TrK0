@@ -34,10 +34,7 @@ import { genreQuery } from "~/_next/app/genre/[id]/_loader";
 import Playlist from "~/_next/app/playlist/[id]";
 import { playlistQuery } from "~/_next/app/playlist/[id]/_loader";
 
-import Home from "./screens/HomeView";
-import Albums from "./screens/albums/View";
 import Artists from "./screens/artists/View";
-import Folders from "./screens/folders/View";
 import Genres from "./screens/genres/View";
 import Upcoming from "./screens/now-playing/UpcomingView";
 import NowPlaying from "./screens/now-playing/View";
@@ -49,11 +46,9 @@ import AppUpdate from "./screens/settings/AppUpdateView";
 import ExperimentalSettings from "./screens/settings/ExperimentalSettingsView";
 import PackageLicense from "./screens/settings/PackageLicenseView";
 import PlaybackSettings from "./screens/settings/PlaybackSettingsView";
-import ScanningSettings from "./screens/settings/ScanningSettingsView";
 import ThirdParty from "./screens/settings/ThirdPartyView";
 import Settings from "./screens/settings/View";
 import ModifyTrack from "./screens/tracks/ModifyView";
-import Tracks from "./screens/tracks/View";
 import { TrackSheet } from "./screens/tracks/sheets/TrackSheet";
 import { ArtistsSheet } from "./sheets/ArtistsSheet";
 import AudioEffectScreenGroup from "~/modules/audio/_screens";
@@ -62,13 +57,12 @@ import ThemeScreenGroup from "~/modules/customization/theme/screens";
 import InsightsScreenGroup from "~/modules/insights/screens";
 import LyricScreenGroup from "~/modules/lyric/screens";
 import Downloads from "~/modules/online/screens/DownloadsView";
+import HistoryView from "~/modules/online/screens/HistoryView";
+import OnlineGroupView from "~/modules/online/screens/OnlineGroupView";
 import OnlineCollection from "~/modules/online/screens/OnlineCollectionView";
-import OnlineDiscover from "~/modules/online/screens/OnlineDiscoverView";
 import OnlineHome from "~/modules/online/screens/OnlineHomeView";
 import OnlineSearch from "~/modules/online/screens/OnlineSearchView";
 import SourcesSettings from "~/modules/online/screens/SourcesSettingsView";
-import SpotifyImport from "~/modules/online/screens/SpotifyImportView";
-import Search from "~/modules/search/screens/View";
 
 import { PlayFromProvider } from "~/_next/features/media/modules/play-from";
 import ScrobblingSettings from "~/modules/integrations/screens/ScrobblingSettingsView";
@@ -78,7 +72,6 @@ import { useBackHandler } from "~/hooks/useBackHandler";
 
 import type { MediaList } from "~/_next/features/media/types";
 import { ensureQueryData } from "~/lib/react-query";
-import { capitalize } from "~/utils/string";
 import type { Tab } from "~/stores/Preference/types";
 import { MultiSelectListeners } from "~/_next/features/multi-select";
 import { TrackMultiSelectListeners } from "~/modules/media/multiSelect/TrackMultiSelectListeners";
@@ -103,38 +96,39 @@ let canResetHomeScreens = false;
 const noop = () => null;
 
 const RootScreenComponents = {
-  album: Albums,
-  artist: Artists,
-  folder: Folders,
-  genre: Genres,
-  home: Home,
   online: OnlineHome,
+  downloads: Downloads,
+  history: HistoryView,
   playlist: Playlists,
-  track: Tracks,
+  artist: Artists,
+  genre: Genres,
 } as const;
 
 type RootScreensProps = StaticScreenProps<
   NavigatorScreenParams<{
-    Home: undefined;
     Online: undefined;
-    Folders: { path?: string } | undefined;
+    Downloads: undefined;
+    History: undefined;
     Playlists: undefined;
-    Tracks: undefined;
-    Albums: undefined;
     Artists: undefined;
     Genres: undefined;
   }>
 >;
 
 type HomeScreenNames =
-  | "Home"
-  | "Online"
-  | `${Capitalize<Exclude<Tab, "home" | "online">>}s`;
+  "Online" | "Downloads" | "History" | "Playlists" | "Artists" | "Genres";
+
+const HomeScreenNamesMap: Record<Tab, HomeScreenNames> = {
+  online: "Online",
+  downloads: "Downloads",
+  history: "History",
+  playlist: "Playlists",
+  artist: "Artists",
+  genre: "Genres",
+};
 
 function getHomeScreenName(tabKey: Tab) {
-  if (tabKey === "home") return "Home";
-  if (tabKey === "online") return "Online";
-  return `${capitalize(tabKey)}s` as const;
+  return HomeScreenNamesMap[tabKey];
 }
 
 function RootScreens(_: RootScreensProps) {
@@ -163,23 +157,19 @@ function RootScreens(_: RootScreensProps) {
           homeTab: "online",
           tabsOrder: [
             "online",
-            "home",
-            "folder",
+            "downloads",
+            "history",
             "playlist",
-            "track",
-            "album",
             "artist",
             "genre",
           ],
           tabsVisibility: {
-            album: true,
-            artist: true,
-            folder: true,
-            genre: true,
-            home: true,
             online: true,
+            downloads: true,
+            history: true,
             playlist: true,
-            track: true,
+            artist: true,
+            genre: true,
           },
         });
       }
@@ -245,9 +235,7 @@ function RootScreens(_: RootScreensProps) {
         <MaterialTopTab.Screen
           key={tabKey}
           name={getHomeScreenName(tabKey)}
-          // @ts-expect-error - Typing for screens should be compatible.
           component={RootScreenComponents[tabKey]}
-          initialParams={tabKey === "folder" ? { path: undefined } : {}}
           options={{ inactiveBehavior: "none", lazy: true }}
         />
       ))}
@@ -296,7 +284,6 @@ export const RootStack = createNativeStackNavigator({
         sheetShouldOverflowTopInset: true,
       },
     },
-    Search,
     OnlineHome: {
       screen: OnlineHome,
       options: { title: "feat.online.title" },
@@ -305,18 +292,14 @@ export const RootStack = createNativeStackNavigator({
       screen: OnlineSearch,
       options: { title: "feat.online.search" },
     },
-    OnlineDiscover: {
-      screen: OnlineDiscover,
-      options: { title: "feat.online.discover" },
-    },
-    SpotifyImport: {
-      screen: SpotifyImport,
-      options: { title: "feat.online.import" },
-    },
     OnlineCollection,
     Downloads: {
       screen: Downloads,
       options: { title: "feat.online.downloads" },
+    },
+    OnlineGroup: {
+      screen: OnlineGroupView,
+      options: { title: "feat.online.title" },
     },
     Settings: {
       screen: Settings,
@@ -439,10 +422,6 @@ export const RootStack = createNativeStackNavigator({
         PlaybackSettings: {
           screen: PlaybackSettings,
           options: { title: "feat.playback.title" },
-        },
-        ScanningSettings: {
-          screen: ScanningSettings,
-          options: { title: "feat.scanning.title" },
         },
         ExperimentalSettings: {
           screen: ExperimentalSettings,

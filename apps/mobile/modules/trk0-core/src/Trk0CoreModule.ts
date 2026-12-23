@@ -9,6 +9,7 @@ export type Trk0Track = {
   thumbnailUrl: string | null;
   artistId: string | null;
   albumId: string | null;
+  genre: string | null;
 };
 
 export type Trk0Album = {
@@ -76,6 +77,7 @@ export type Trk0StreamInfo = {
   bitrateKbps: number | null;
   expiresInSeconds: number | null;
   source: string;
+  genre: string | null;
 };
 
 export type Trk0DownloadInfo = {
@@ -101,11 +103,7 @@ export type Trk0SourceHealth = {
 };
 
 export type Trk0SearchFilter =
-  | "all"
-  | "songs"
-  | "albums"
-  | "artists"
-  | "playlists";
+  "all" | "songs" | "albums" | "artists" | "playlists";
 
 declare class Trk0CoreModule extends NativeModule {
   /** Bridge smoke-test: returns the Rust engine's echo response. */
@@ -140,10 +138,7 @@ declare class Trk0CoreModule extends NativeModule {
     prefer320: boolean,
   ): Promise<Trk0StreamInfo>;
   sourceHealth(): Promise<Trk0SourceHealth[]>;
-  relatedTracks(
-    videoId: string,
-    limit: number | null,
-  ): Promise<Trk0Track[]>;
+  relatedTracks(videoId: string, limit: number | null): Promise<Trk0Track[]>;
   downloadTrack(trackId: string, destPath: string): Promise<Trk0DownloadInfo>;
   downloadBestTrack(
     trackId: string,
@@ -234,9 +229,7 @@ export async function browseCollection(
   return getNativeModule().browse(browseId, limit);
 }
 
-export async function resolveStream(
-  trackId: string,
-): Promise<Trk0StreamInfo> {
+export async function resolveStream(trackId: string): Promise<Trk0StreamInfo> {
   await initializeEngine();
   return getNativeModule().resolveStream(trackId);
 }

@@ -3,7 +3,7 @@
 
 import { getActualPath } from "@missingcore/react-native-actual-path";
 import { inArray } from "drizzle-orm";
-import { Paths } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
 
 import { db } from "~/db";
 
@@ -12,7 +12,12 @@ import { getPlaylist } from "~/data/playlist/api";
 import { getTracks } from "~/data/track/api";
 import { structuredTracksView } from "~/data/views";
 
-import { joinPaths, pickDirectory, pickFile } from "~/lib/file-system";
+import {
+  joinPaths,
+  pickDirectory,
+  pickFile,
+  shareFile,
+} from "~/lib/file-system";
 
 //#region Import
 export async function readM3UPlaylist() {
@@ -114,5 +119,48 @@ export async function exportPlaylistAsM3U(id: string, absolute?: boolean) {
 
   // Write to file.
   m3uFile.write(fileContent.join("\r\n"));
+}
+
+const CsvHeaders = {
+  spotify: ["Track name", "Artist name", "Album name"],
+  youtube: ["Title", "Artist", "Album"],
+} as const;
+
+/** Escapes a value for CSV (RFC 4180). */
+function escapeCsvValue(value: string) {
+  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+export async function exportPlaylistAsCSV(
+  id: string,
+  format: "spotify" | "youtube",
+) {
+  const playlist = await getPlaylist(id);
+
+  const rows = [
+    CsvHeaders[format],
+    ...playlist.tracks.map(({ name, artists, albumName }) => [
+      name,
+      artists?.join("; ") ?? "",
+      albumName ?? "",
+    ]),
+  ];
+
+  // Strip characters that aren't safe in a filename.
+  const fileName = `${playlist.name.replace(/[^\w\-. ]+/g, "_").trim() || "playlist"}.csv`;
+  const csvFile = new File(Paths.cache, fileName);
+  if (csvFile.exists) csvFile.delete();
+
+  // BOM so Excel detects UTF-8; CRLF per RFC 4180.
+  await csvFile.create();
+  csvFile.write(
+    "\uFEFF" +
+      rows
+        .map((row) => row.map((value) => escapeCsvValue(value)).join(","))
+        .join("\r\n") +
+      "\r\n",
+  );
+
+  await shareFile(csvFile.uri, "text/csv");
 }
 //#endregion

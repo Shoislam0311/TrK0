@@ -46,7 +46,7 @@ export function updateLyricProvider(
 }
 //#endregion
 
-type ToggleableKey = "visible" | "fullscreen" | "checkEmbedded";
+type ToggleableKey = "visible" | "fullscreen" | "checkEmbedded" | "romanize";
 
 export function toggleLyricStoreKey(key: ToggleableKey) {
   return () => {

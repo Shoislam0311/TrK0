@@ -140,9 +140,9 @@ async function saveImage({ hash, uri }: { hash: string; uri: string }) {
 }
 
 /** Opens action sheet showing apps we can share the file to. */
-export async function shareFile(uri: string) {
+export async function shareFile(uri: string, mimeType = "audio/*") {
   try {
-    await shareAsync(uri, { mimeType: "audio/*" });
+    await shareAsync(uri, { mimeType });
   } catch (err) {
     console.log(err);
   }

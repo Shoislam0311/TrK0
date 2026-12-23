@@ -21,7 +21,6 @@ import { useHasNewUpdate } from "~/navigation/hooks/useHasNewUpdate";
 
 import { OnRTL } from "~/lib/react";
 import { cn } from "~/lib/style";
-import { capitalize } from "~/utils/string";
 import { FlatList, useFlatListRef } from "~/components/Base/List";
 import { Pressable } from "~/components/Base/Pressable";
 import { FilledIconButton } from "~/components/Form/Button/Icon";
@@ -40,7 +39,7 @@ export function SearchButton() {
       <FilledIconButton
         icon="search"
         accessibilityLabel={t("feat.search.title")}
-        onPress={() => navigation.navigate("Search")}
+        onPress={() => navigation.navigate("OnlineSearch")}
         size="lg"
         className="size-14"
       />
@@ -66,7 +65,7 @@ export function SettingsButton() {
         className="size-14"
       />
       {hasNewUpdate && (
-        <View className="absolute top-3 right-3 size-2 rounded-full bg-primary" />
+        <View className="bg-primary absolute top-3 right-3 size-2 rounded-full" />
       )}
     </Animated.View>
   );
@@ -103,7 +102,7 @@ export function Navbar() {
       entering={SlideInDown}
       exiting={SlideOutDown}
       color="surfaceContainerLowest"
-      className="h-14 w-full shrink grow overflow-hidden rounded-full bg-surfaceContainerLowest"
+      className="bg-surfaceContainerLowest h-14 w-full shrink grow overflow-hidden rounded-full"
     >
       <FlatList
         ref={listRef}
@@ -135,11 +134,16 @@ export function Navbar() {
   );
 }
 
+const HomeScreenRoutes = {
+  online: { term: "term.online", screen: "Online" },
+  downloads: { term: "term.downloads", screen: "Downloads" },
+  history: { term: "term.history", screen: "History" },
+  playlist: { term: "term.playlists", screen: "Playlists" },
+  artist: { term: "term.artists", screen: "Artists" },
+  genre: { term: "term.genres", screen: "Genres" },
+} as const;
+
 function getHomeScreenRoute(tabKey: Tab) {
-  if (tabKey === "home") return { term: "term.home", screen: "Home" } as const;
-  if (tabKey === "online") {
-    return { term: "term.online", screen: "Online" } as const;
-  }
-  return { term: `term.${tabKey}s`, screen: `${capitalize(tabKey)}s` } as const;
+  return HomeScreenRoutes[tabKey];
 }
 //#endregion

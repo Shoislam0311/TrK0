@@ -56,6 +56,7 @@ export async function recordStreamQuality(
   trackId: string,
   mimeType: string,
   bitrateKbps: number | null,
+  genre: string | null = null,
 ) {
   const format = mimeType.split(";")[0]?.trim().toLowerCase() || null;
   await db
@@ -63,6 +64,8 @@ export async function recordStreamQuality(
     .set({
       format,
       bitrate: bitrateKbps ? bitrateKbps * 1000 : null,
+      // Don't erase a known genre when a source doesn't report one.
+      ...(genre ? { onlineGenre: genre } : {}),
     })
     .where(eq(tracks.id, trackId));
 }
@@ -73,6 +76,7 @@ const UpsertFields = getExcludedColumns([
   "name",
   "onlineArtist",
   "onlineAlbum",
+  "onlineGenre",
   "duration",
   "altArtwork",
 ]);
@@ -91,6 +95,7 @@ export async function upsertOnlineTracks(entries: Trk0Track[]) {
     externalId: track.id,
     onlineArtist: track.artist || null,
     onlineAlbum: track.album || null,
+    onlineGenre: track.genre ?? null,
     source: "youtube",
     duration: Math.round((track.durationMs ?? 0) / 1000),
     size: 0,
@@ -148,13 +153,16 @@ export async function getOnlineListTracks(listId: string) {
   });
   if (!list) return [];
 
-  const trackIds = listId === "online:downloads"
-    ? (await db.query.tracks.findMany({
-        where: (fields, { and, eq, isNotNull }) =>
-          and(eq(fields.source, "youtube"), isNotNull(fields.downloadPath)),
-        columns: { id: true },
-      })).map((track) => track.id)
-    : parseTrackIds(list.trackIds);
+  const trackIds =
+    listId === "online:downloads"
+      ? (
+          await db.query.tracks.findMany({
+            where: (fields, { and, eq, isNotNull }) =>
+              and(eq(fields.source, "youtube"), isNotNull(fields.downloadPath)),
+            columns: { id: true },
+          })
+        ).map((track) => track.id)
+      : parseTrackIds(list.trackIds);
   if (trackIds.length === 0) return [];
 
   // Preserve the saved order (SQLite `IN` does not).

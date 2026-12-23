@@ -104,6 +104,7 @@ impl SaavnClient {
             codec: "aac".to_string(),
             bitrate_kbps: Some(chosen.bitrate_kbps),
             via_loopback_relay: false,
+            genre: best.genre.clone(),
         })
     }
 
@@ -159,6 +160,7 @@ pub(crate) struct SongCandidate {
     pub image: Option<String>,
     pub supports_320: bool,
     pub encrypted_media_url: Option<String>,
+    pub genre: Option<String>,
 }
 
 /// Parses a `search.getResults` body into candidates.
@@ -209,6 +211,13 @@ fn parse_song(song: &Value) -> Option<SongCandidate> {
         .and_then(Value::as_str)
         .filter(|url| !url.trim().is_empty())
         .map(str::to_string);
+    let genre = song
+        .get("language")
+        .and_then(Value::as_str)
+        .or_else(|| more.and_then(|info| info.get("language")).and_then(Value::as_str))
+        .map(str::trim)
+        .filter(|language| !language.is_empty())
+        .map(str::to_string);
     Some(SongCandidate {
         id: id.to_string(),
         title: decode_entities(&title),
@@ -218,6 +227,7 @@ fn parse_song(song: &Value) -> Option<SongCandidate> {
         image,
         supports_320,
         encrypted_media_url,
+        genre,
     })
 }
 
@@ -311,6 +321,7 @@ mod tests {
           "title": "Tum Hi Ho &amp; More",
           "subtitle": "Aashiqui 2 - Arijit Singh",
           "image": "http://c.saavncdn.com/000/cover-150x150.jpg",
+          "language": "hindi",
           "more_info": {
             "album": "Aashiqui 2",
             "primary_artists": "Arijit Singh",
@@ -380,6 +391,8 @@ mod tests {
         assert_eq!(first.image.as_deref(), Some("https://c.saavncdn.com/000/cover-500x500.jpg"));
         assert!(first.supports_320);
         assert!(first.encrypted_media_url.is_some());
+        assert_eq!(first.genre.as_deref(), Some("hindi"));
+        assert_eq!(songs[1].genre, None);
         assert!(!songs[1].supports_320);
         assert_eq!(songs[1].encrypted_media_url, None);
         assert_eq!(songs[1].image.as_deref(), Some("https://c.saavncdn.com/111/cover-500x500.jpg"));

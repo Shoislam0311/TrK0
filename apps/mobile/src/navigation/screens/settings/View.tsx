@@ -41,7 +41,7 @@ export default function Settings() {
             supportingText={t("feat.appUpdate.brief")}
             onPress={() => navigation.navigate("AppUpdate")}
             Leading={<Icon name="mobile-arrow-down" color="onSecondary" />}
-            className="rounded-full bg-secondary"
+            className="bg-secondary rounded-full"
             rippleColor="secondaryDim"
             _textColor="onSecondary"
           />
@@ -88,39 +88,9 @@ export default function Settings() {
             onPress={() => navigation.navigate("PlaybackSettings")}
             Leading={<Icon name="autoplay" />}
           />
-          <SegmentedList.Item
-            labelText="feat.scanning.title"
-            onPress={() => navigation.navigate("ScanningSettings")}
-            Leading={<Icon name="document-search" />}
-          />
         </SegmentedList>
 
         <SegmentedList>
-          <SegmentedList.Item
-            labelText="feat.online.home"
-            onPress={() => navigation.navigate("OnlineHome")}
-            Leading={<Icon name="home" />}
-          />
-          <SegmentedList.Item
-            labelText="feat.online.search"
-            onPress={() => navigation.navigate("OnlineSearch")}
-            Leading={<Icon name="search" />}
-          />
-          <SegmentedList.Item
-            labelText="feat.online.discover"
-            onPress={() => navigation.navigate("OnlineDiscover")}
-            Leading={<Icon name="bar-chart-4-bars" />}
-          />
-          <SegmentedList.Item
-            labelText="feat.online.import"
-            onPress={() => navigation.navigate("SpotifyImport")}
-            Leading={<Icon name="document-search" />}
-          />
-          <SegmentedList.Item
-            labelText="feat.online.downloads"
-            onPress={() => navigation.navigate("Downloads")}
-            Leading={<Icon name="mobile-arrow-down" />}
-          />
           <SegmentedList.Item
             labelText="feat.online.sources"
             supportingText={t("feat.online.sourcesBrief")}

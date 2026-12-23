@@ -237,6 +237,7 @@ impl Engine {
                         bitrate_kbps: resolved.bitrate_kbps.map(i64::from),
                         expires_in_seconds: Some(SOURCE_STREAM_TTL_SECS),
                         source: "jiosaavn".to_string(),
+                        genre: resolved.genre,
                     };
                     self.cache
                         .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
@@ -325,6 +326,7 @@ impl Engine {
             bitrate_kbps: resolved.bitrate_kbps.map(i64::from),
             expires_in_seconds: Some(SOURCE_STREAM_TTL_SECS),
             source: format!("lossless:{}", resolved.provider),
+            genre: None,
         })
     }
 
@@ -617,6 +619,7 @@ mod tests {
             thumbnail_url: None,
             artist_id: None,
             album_id: None,
+            genre: None,
         };
         results.tracks = vec![track.clone(), track];
         truncate_search_results(&mut results, 1);
@@ -708,6 +711,7 @@ mod tests {
             bitrate_kbps: Some(160),
             expires_in_seconds: Some(3600),
             source: "innertube:VISIONOS".into(),
+            genre: None,
         };
         assert_eq!(stream_ttl(&stream), 3540);
         stream.expires_in_seconds = Some(10);

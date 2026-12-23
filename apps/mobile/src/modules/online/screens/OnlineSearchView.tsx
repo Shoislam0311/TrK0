@@ -2,36 +2,74 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useNavigation } from "@react-navigation/native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { toast } from "@missingcore/ui/toast";
 
 import type { Trk0SearchFilter, Trk0Track } from "@trk0/core";
+import { upsertOnlineTracks } from "~/data/online/api";
+import {
+  downloadOnlineTrack,
+  getDownloadedTracks,
+} from "~/data/online/downloads";
 import { useOnlineSearch } from "~/data/online/queries";
 import { playOnlineTrack } from "../actions";
 
 import { ContentPlaceholder } from "~/navigation/components/Placeholder";
+import { OfflineScreen } from "~/navigation/components/OfflineScreen";
 
 import { FlatList } from "~/components/Base/List";
 import { Button } from "~/components/Form/Button";
+import { IconButton } from "~/components/Form/Button/Icon";
 import { StyledText } from "~/components/Typography/StyledText";
 import { cn } from "~/lib/style";
 import { SearchBar } from "~/modules/search/components/SearchBar";
 import { SearchResult } from "~/modules/search/components/SearchResult";
 
-const FILTERS: Trk0SearchFilter[] = [
-  "songs",
-  "albums",
-  "artists",
-  "playlists",
-];
+const FILTERS: Trk0SearchFilter[] = ["songs", "albums", "artists", "playlists"];
 
 export default function OnlineSearch() {
   const { t } = useTranslation();
   const navigation = useNavigation();
+  const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Trk0SearchFilter>("songs");
-  const { isPending, isFetching, error, data } = useOnlineSearch(query, filter);
+  const [downloadingIds, setDownloadingIds] = useState<string[]>([]);
+  const { isPending, isFetching, error, data, refetch } = useOnlineSearch(
+    query,
+    filter,
+  );
+  // Same cache entry as `DownloadsView`, so the check state stays in sync.
+  const downloads = useQuery({
+    queryKey: ["online", "downloads"],
+    queryFn: getDownloadedTracks,
+    staleTime: 0,
+  });
+  const downloadedExternalIds = new Set(
+    (downloads.data ?? []).map((entry) => entry.externalId).filter(Boolean),
+  );
+
+  const downloadTrack = async (track: Trk0Track) => {
+    setDownloadingIds((prev) => [...prev, track.id]);
+    toast.t("feat.online.downloading");
+    try {
+      const idMap = await upsertOnlineTracks([track]);
+      const trackId = idMap.get(track.id);
+      if (trackId) {
+        await downloadOnlineTrack(trackId);
+        toast.t("feat.online.downloaded");
+        qc.invalidateQueries({ queryKey: ["online", "downloads"] });
+        qc.invalidateQueries({ queryKey: ["online", "library"] });
+      } else {
+        toast.tError("feat.online.downloadFailed");
+      }
+    } catch {
+      toast.tError("feat.online.downloadFailed");
+    }
+    setDownloadingIds((prev) => prev.filter((id) => id !== track.id));
+  };
 
   const rows: Array<{
     key: string;
@@ -113,44 +151,62 @@ export default function OnlineSearch() {
           );
         })}
       </View>
-      <FlatList
-        data={rows}
-        keyExtractor={(item) => item.key}
-        renderItem={({ item }) => (
-          <SearchResult
-            type={
-              item.kind === "album"
-                ? "album"
-                : item.kind === "artist"
-                  ? "artist"
-                  : "track"
-            }
-            title={item.title}
-            description={item.description}
-            imageSource={item.thumbnailUrl}
-            className="mb-2"
-            onPress={() => {
-              if (item.kind === "track" && item.track) {
-                void playOnlineTrack(item.track);
-              } else {
-                navigation.navigate("OnlineCollection", { id: item.id });
-              }
-            }}
-          />
-        )}
-        ListEmptyComponent={
-          query.trim().length === 0 ? (
-            <ContentPlaceholder errMsgKey="feat.online.searchPlaceholder" />
-          ) : isPending || isFetching ? (
-            <ContentPlaceholder isPending />
-          ) : error ? (
-            <ContentPlaceholder errMsg={t("err.msg.noOnline")} />
-          ) : (
-            <ContentPlaceholder errMsgKey="feat.online.noResults" />
-          )
-        }
-        contentContainerClassName="pb-safe-offset-4"
-      />
+      {error && query.trim().length > 0 ? (
+        <OfflineScreen onRetry={() => void refetch()} />
+      ) : (
+        <FlatList
+          data={rows}
+          keyExtractor={(item) => item.key}
+          renderItem={({ item }) => {
+            const isDownloading =
+              item.track !== null && downloadingIds.includes(item.track.id);
+            const isDownloaded =
+              item.track !== null && downloadedExternalIds.has(item.track.id);
+            return (
+              <SearchResult
+                type={
+                  item.kind === "album"
+                    ? "album"
+                    : item.kind === "artist"
+                      ? "artist"
+                      : "track"
+                }
+                title={item.title}
+                description={item.description}
+                imageSource={item.thumbnailUrl}
+                className="mb-2"
+                onPress={() => {
+                  if (item.kind === "track" && item.track) {
+                    void playOnlineTrack(item.track);
+                  } else {
+                    navigation.navigate("OnlineCollection", { id: item.id });
+                  }
+                }}
+                Trailing={
+                  item.kind === "track" && item.track ? (
+                    <IconButton
+                      icon={isDownloaded ? "check" : "mobile-arrow-down"}
+                      accessibilityLabel={t("feat.online.download")}
+                      disabled={isDownloading || isDownloaded}
+                      onPress={() => void downloadTrack(item.track!)}
+                    />
+                  ) : undefined
+                }
+              />
+            );
+          }}
+          ListEmptyComponent={
+            query.trim().length === 0 ? (
+              <ContentPlaceholder errMsgKey="feat.online.searchPlaceholder" />
+            ) : isPending || isFetching ? (
+              <ContentPlaceholder isPending />
+            ) : (
+              <ContentPlaceholder errMsgKey="feat.online.noResults" />
+            )
+          }
+          contentContainerClassName="pb-safe-offset-4"
+        />
+      )}
     </View>
   );
 }

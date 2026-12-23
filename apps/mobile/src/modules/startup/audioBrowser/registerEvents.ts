@@ -21,6 +21,8 @@ import { router } from "~/navigation/utils/router";
 import { clearAllQueries } from "~/lib/react-query";
 import { bgWait } from "~/utils/promise";
 import { applyReplayGainToTrack } from "~/modules/audio/replayGain/core/apply";
+import { syncEQWithAudio } from "~/modules/audio/equalizer/core/actions";
+import { autoDiscoverLyrics } from "~/modules/lyric/helpers/autoDiscoverLyrics";
 import { revalidateWidgets } from "~/modules/widget/utils";
 
 //#region "Smooth Playback Transition" Constants
@@ -45,6 +47,8 @@ const ValidErrors = ["io-file-not-found", "failed-runtime-check"];
 /** List of track URIs which have errored. */
 const erroredTrackUris = new Set<string>();
 //#endregion
+
+let lyricAbortController: AbortController | null = null;
 
 /** Register events to handle playback, errors, and tear-down.  */
 export function registerEvents() {
@@ -73,6 +77,7 @@ export function registerEvents() {
       await TrackListeningSession.finalize();
     } else if (e.state === "playing") {
       playbackStore.setState({ isPlaying: true });
+      void syncEQWithAudio();
       await TrackListeningSession.start(
         playbackStore.getState().activeTrack?.id,
         true,
@@ -170,6 +175,12 @@ export function registerEvents() {
       nextSnapshot: undefined,
     };
 
+    //* Retry EQ setup now that an audio session exists, and auto-fetch lyrics.
+    void syncEQWithAudio();
+    lyricAbortController?.abort();
+    lyricAbortController = new AbortController();
+    void autoDiscoverLyrics(lyricAbortController);
+
     //* Playback Session Tracking (Play Count + Time)
     await TrackListeningSession.start(playbackStore.getState().activeTrack?.id);
 
@@ -227,7 +238,10 @@ export function registerEvents() {
       // Delete the track that caused the error from certain scenarios.
       //  - We've encountered no code when AudioBrowser naturally plays
       //  the next track that throws an error because it doesn't exist.
-      if (ValidErrors.includes(e.code) && erroredTrackObj.source !== "youtube") {
+      if (
+        ValidErrors.includes(e.code) &&
+        erroredTrackObj.source !== "youtube"
+      ) {
         let errorMessage = "File not found.";
         if (e.code === "failed-runtime-check")
           errorMessage =

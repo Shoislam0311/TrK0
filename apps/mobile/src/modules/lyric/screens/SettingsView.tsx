@@ -28,6 +28,7 @@ export default function LyricsSettings() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const checkEmbeddedLyrics = useLyricStore((s) => s.checkEmbedded);
+  const romanizeLyrics = useLyricStore((s) => s.romanize);
   const lyricProviders = useLyricStore((s) => s.providers);
 
   return (
@@ -37,9 +38,14 @@ export default function LyricsSettings() {
         onPress={toggleLyricStoreKey("checkEmbedded")}
         Trailing={<Switch enabled={checkEmbeddedLyrics} />}
       />
+      <SegmentedList.Item
+        labelText="feat.lyrics.extra.romanize"
+        onPress={toggleLyricStoreKey("romanize")}
+        Trailing={<Switch enabled={romanizeLyrics} />}
+      />
 
       <TEm textKey="feat.lyrics.extra.providers" className="-mb-4" />
-      <View className="flex-row items-center gap-3 rounded-lg border border-outlineVariant p-3">
+      <View className="border-outlineVariant flex-row items-center gap-3 rounded-lg border p-3">
         <Icon name="info" size={20} color="onSurfaceVariant" />
         <TStyledText
           textKey="feat.lyrics.extra.providersInstructions.line1"
@@ -70,7 +76,7 @@ export default function LyricsSettings() {
                 icon="add"
                 accessibilityLabel={t("form.create")}
                 onPress={() => navigation.navigate("LyricProviderForm", {})}
-                className="mt-2 self-center bg-onSurface px-6"
+                className="bg-onSurface mt-2 self-center px-6"
                 _fullRipple
                 _iconColor="surface"
               />

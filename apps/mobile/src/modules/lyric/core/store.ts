@@ -31,6 +31,7 @@ export const lyricStore = createPersistedStore<LyricStore>(
     selectedProviderId: null,
 
     fullscreen: false,
+    romanize: true,
   }),
   {
     name: "music::lyric",

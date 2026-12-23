@@ -82,13 +82,15 @@ const MigrationFunctionMap: Record<
   //? v2.6.0
   "hide-home-tab": async () => {
     preferenceStore.setState((prev) => {
-      const updatedTabOrder = [...prev.tabsOrder];
+      const updatedTabOrder = [...prev.tabsOrder] as Tab[];
       // Don't add "home" if it's already in there.
-      if (!prev.tabsOrder.includes("home")) updatedTabOrder.unshift("home");
+      if (!(prev.tabsOrder as string[]).includes("home")) {
+        updatedTabOrder.unshift("home" as Tab);
+      }
 
       const updatedTabsVisibility = Object.fromEntries(
         Object.entries(prev.tabsVisibility).concat([["home", true]]),
-      ) as Record<Tab, boolean>;
+      ) as unknown as Record<Tab, boolean>;
 
       return {
         tabsOrder: updatedTabOrder,
@@ -104,11 +106,13 @@ const MigrationFunctionMap: Record<
       preferenceStore.setState((prev) => {
         const updatedTabOrder = [...prev.tabsOrder];
         // Don't add "genre" if it's already in there.
-        if (!prev.tabsOrder.includes("genre")) updatedTabOrder.push("genre");
+        if (!(prev.tabsOrder as string[]).includes("genre")) {
+          updatedTabOrder.push("genre");
+        }
 
         const updatedTabsVisibility = Object.fromEntries(
           Object.entries(prev.tabsVisibility).concat([["genre", true]]),
-        ) as Record<Tab, boolean>;
+        ) as unknown as Record<Tab, boolean>;
 
         return {
           completedOnboarding: true,
@@ -309,19 +313,19 @@ const MigrationFunctionMap: Record<
   "online-first": async () => {
     preferenceStore.setState((prev) => {
       const updatedTabOrder = [...prev.tabsOrder];
-      if (!prev.tabsOrder.includes("online")) {
+      if (!(prev.tabsOrder as string[]).includes("online")) {
         updatedTabOrder.unshift("online");
       }
 
       const updatedTabsVisibility = Object.fromEntries(
         Object.entries(prev.tabsVisibility).concat([["online", true]]),
-      ) as Record<Tab, boolean>;
+      ) as unknown as Record<Tab, boolean>;
 
       return {
         tabsOrder: updatedTabOrder,
         tabsVisibility: updatedTabsVisibility,
-        // Keep a user-chosen library tab; only rewrite the default "home".
-        homeTab: prev.homeTab === "home" ? "online" : prev.homeTab,
+        // The old "home" tab no longer exists; default to Online.
+        homeTab: (prev.homeTab as string) === "home" ? "online" : prev.homeTab,
       };
     });
   },
@@ -336,9 +340,8 @@ const MigrationFunctionMap: Record<
   //? v1.2.0 — upgrade built-in lyrics providers to fuzzy search + word-sync.
   "lyric-providers": async () => {
     const { lyricStore } = await import("~/modules/lyric/core/store");
-    const { DefaultLyricProviders } = await import(
-      "~/modules/lyric/core/constants"
-    );
+    const { DefaultLyricProviders } =
+      await import("~/modules/lyric/core/constants");
     const existing = lyricStore.getState().providers;
     const updated = existing.map((provider) => {
       if (!provider.id.startsWith("builtin-")) return provider;
@@ -354,5 +357,28 @@ const MigrationFunctionMap: Record<
       updated.unshift(wordProvider);
     }
     lyricStore.setState({ providers: [...updated] });
+  },
+
+  //? v1.3.0 — online-only navigation: download/history/library tabs.
+  "online-tabs": async () => {
+    preferenceStore.setState({
+      homeTab: "online",
+      tabsOrder: [
+        "online",
+        "downloads",
+        "history",
+        "playlist",
+        "artist",
+        "genre",
+      ],
+      tabsVisibility: {
+        online: true,
+        downloads: true,
+        history: true,
+        playlist: true,
+        artist: true,
+        genre: true,
+      },
+    });
   },
 };

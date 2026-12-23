@@ -2,6 +2,34 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.3.0] - 2026-12-23
+
+Online-first library update: downloads everywhere, on-device history, derived artists/genres, playlists with export, lyrics automation/romanization, and UI polish.
+
+### Added
+
+- **Downloads section**: new nav tab organizing downloaded music into Songs, Artists, Genres, and Playlists, with per-track download actions across Search/Collection and track details.
+- **On-device History**: new nav tab with listened Songs, Artists, and Genres derived from play events inside TrK0.
+- **Artists & Genres from listening**: nav Artists and Genres are now derived from listened/downloaded online tracks; tapping opens a playable group screen.
+- **On-device playlists + export**: save online tracks to playlists and export as M3U or CSV ready for Spotify (Exportify) and YouTube Music importers.
+- **Automatic lyrics**: lyrics are fetched automatically when a track changes and cached per track.
+- **Offline Latin-script romanization**: non-Latin lyrics (Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, Arabic/Urdu, and more) can be transliterated offline into Latin script with a toggle; timings are preserved.
+- **Polished Offline Screen**: branded full-screen offline state with Retry and Go to Downloads; Downloads and History remain usable offline.
+- **New loading indicator**: replaced the three-dot loader with a branded animated music glyph.
+- **Crowded Online Home**: multiple playable trending/chart sections aggregated and deduped.
+- **Genre metadata for online tracks**: JioSaavn language/genre now flows through Rust/UniFFI into the local DB (`online_genre`, migration 0022).
+
+### Changed
+
+- Removed local-music tabs/navigation and the old onboarding scanning flow; onboarding is now app-update settings + continue.
+- Removed cluttered Search/Browse/Discover/Import/Downloads/Scanning shortcuts from Settings; kept sources, scrobbling, appearance, playback, lyrics, audio effects, and links.
+- **Audio Effects fixed**: equalizer initialization now retries until the native audio session exposes settings, applies persisted enabled/preset/custom bands, and avoids duplicate "Custom" presets.
+
+### Fixed
+
+- Online track album/artist metadata now resolves in playlist detail views.
+- Version bumped to `1.3.0` (versionCode `1300`).
+
 ## [1.2.1] - 2026-12-22
 
 ### Fixed

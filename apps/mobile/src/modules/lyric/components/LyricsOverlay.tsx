@@ -46,6 +46,7 @@ import { useIsAtmosphereActive } from "~/modules/customization/atmosphere/store"
 import { useTheme } from "~/modules/customization/theme/hooks";
 import { autoDiscoverLyrics } from "../helpers/autoDiscoverLyrics";
 import { parseLyrics } from "../helpers/parser";
+import { romanizeLyrics } from "../helpers/transliterate";
 import type { SynchronizedLine } from "../helpers/parser/utils";
 
 const SCROLL_OFFSET = 64;
@@ -102,6 +103,7 @@ function LyricsContent({ trackId }: { trackId: string }) {
     ),
   );
 
+  const romanize = useLyricStore((s) => s.romanize);
   const cachedLyricsQuery = useTrackLyrics(trackId);
   const providerLyricsQuery = useQuery({
     queryKey: ["tracks", trackId, "lyrics", "provider", selectedProvider],
@@ -119,8 +121,9 @@ function LyricsContent({ trackId }: { trackId: string }) {
 
   const formattedLyrics = useMemo(() => {
     if (!data) return;
-    return parseLyrics(data);
-  }, [data]);
+    const parsed = parseLyrics(data);
+    return romanize ? romanizeLyrics(parsed) : parsed;
+  }, [data, romanize]);
 
   if (!data) {
     if (cachedLyricsQuery.isPending) return null;
@@ -155,12 +158,20 @@ function ExtraActions({ trackId }: { trackId?: string }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const expandLyrics = useLyricStore((s) => s.fullscreen);
+  const romanize = useLyricStore((s) => s.romanize);
   const showLyricsSourceSheet = useLyricStore((s) => s.providers.length > 0);
   const sourceSheetRef = useSheetRef();
 
   return (
     <>
       <View className="absolute right-4 bottom-0 z-100 flex-row gap-2">
+        <IconButton
+          icon="translate"
+          accessibilityLabel={t("feat.lyrics.extra.romanize")}
+          onPress={toggleLyricStoreKey("romanize")}
+          _iconColor={romanize ? "primary" : undefined}
+          size="xs"
+        />
         <IconButton
           icon={expandLyrics ? "fullscreen-exit" : "fullscreen"}
           accessibilityLabel={t(`term.${expandLyrics ? "minimize" : "expand"}`)}
@@ -403,7 +414,7 @@ const MemoLyricList = memo(
           if (typeof line === "string") {
             return (
               <Pressable onPress={() => PlaybackControls.seekTo(timeMS / 1000)}>
-                <Em className="text-xl text-onSurfaceVariant/50">{line}</Em>
+                <Em className="text-onSurfaceVariant/50 text-xl">{line}</Em>
               </Pressable>
             );
           } else {

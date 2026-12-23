@@ -36,6 +36,8 @@ pub struct ResolvedSource {
     pub bitrate_kbps: Option<u32>,
     /// Whether playback must go through the on-device loopback relay.
     pub via_loopback_relay: bool,
+    /// Language/genre label reported by the source when available.
+    pub genre: Option<String>,
 }
 
 /// Errors produced while resolving a built-in source.

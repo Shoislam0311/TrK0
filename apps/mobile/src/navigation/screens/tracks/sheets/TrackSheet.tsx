@@ -3,13 +3,19 @@
 
 import { TrueSheet } from "@lodev09/react-native-true-sheet";
 import { useNavigation, useNavigationState } from "@react-navigation/native";
-import { useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Share, View } from "react-native";
+import { toast } from "@missingcore/ui/toast";
 
 import type { SupportedIconName } from "~/resources/icons";
 import { Icon } from "~/resources/icons";
 import { toggleTrackInPlaylist } from "~/data/track/api";
+import {
+  deleteDownloadedTrack,
+  downloadOnlineTrack,
+} from "~/data/online/downloads";
 import {
   useHideTrack,
   useToggleTrackInPlaylist,
@@ -55,7 +61,7 @@ export function TrackSheet() {
         {data !== null ? (
           <>
             <TrackIntro data={data} />
-            <TrackMetadata data={data} />
+            {data.source === "youtube" ? null : <TrackMetadata data={data} />}
             <IconActions
               data={data}
               editArtwork={() => trackArtworkSheetRef.current?.present()}
@@ -65,7 +71,7 @@ export function TrackSheet() {
         ) : null}
       </DetachedSheet>
       <TrackToPlaylistsSheet key={data?.id} id={data?.id ?? ""} />
-      {data !== null ? (
+      {data !== null && data.source !== "youtube" ? (
         <TrackArtworkSheet ref={trackArtworkSheetRef} id={data.id} />
       ) : null}
     </>
@@ -115,24 +121,39 @@ function TrackIntro({ data }: { data: Track }) {
             {data.name}
           </StyledText>
         </Marquee>
-        <ArtistsLink
-          artists={data.artists}
-          beforeNavigation={() => TrueSheet.dismiss(TRACK_GLOBAL_SHEET_KEY)}
-          popStrategy={onNowPlaying ? "popScreen" : undefined}
-          marqueeShadowColor="surfaceBright"
-        />
-        {data.albumName ? (
-          <Marquee color="surfaceBright">
-            <Pressable
-              onPress={sheetAction(() => {
-                if (onNowPlaying) navigation.goBack();
-                navigation.navigate("Album", { id: data.albumId! });
-              })}
-            >
-              <StyledText dim>{data.albumName}</StyledText>
-            </Pressable>
-          </Marquee>
-        ) : null}
+        {data.source === "youtube" ? (
+          <>
+            <StyledText dim numberOfLines={1}>
+              {data.onlineArtist ?? "—"}
+            </StyledText>
+            {data.onlineAlbum ? (
+              <StyledText dim numberOfLines={1}>
+                {data.onlineAlbum}
+              </StyledText>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <ArtistsLink
+              artists={data.artists}
+              beforeNavigation={() => TrueSheet.dismiss(TRACK_GLOBAL_SHEET_KEY)}
+              popStrategy={onNowPlaying ? "popScreen" : undefined}
+              marqueeShadowColor="surfaceBright"
+            />
+            {data.albumName ? (
+              <Marquee color="surfaceBright">
+                <Pressable
+                  onPress={sheetAction(() => {
+                    if (onNowPlaying) navigation.goBack();
+                    navigation.navigate("Album", { id: data.albumId! });
+                  })}
+                >
+                  <StyledText dim>{data.albumName}</StyledText>
+                </Pressable>
+              </Marquee>
+            ) : null}
+          </>
+        )}
       </View>
     </View>
   );
@@ -142,7 +163,7 @@ function TrackIntro({ data }: { data: Track }) {
 //#region Metadata
 function TrackMetadata({ data }: { data: Track }) {
   return (
-    <View className="gap-4 rounded-md bg-surfaceContainerLowest p-4">
+    <View className="bg-surfaceContainerLowest gap-4 rounded-md p-4">
       <Marquee
         color="surfaceContainerLowest"
         contentContainerClassName="grow justify-between gap-4"
@@ -170,7 +191,9 @@ function TrackMetadata({ data }: { data: Track }) {
         </Marquee>
         <View className="flex-row gap-2">
           {data.source === "youtube" ? (
-            <Badge icon="home">{data.downloadPath ? "Downloaded" : "Stream"}</Badge>
+            <Badge icon="home">
+              {data.downloadPath ? "Downloaded" : "Stream"}
+            </Badge>
           ) : null}
           {data.format ? <Badge>{data.format.toUpperCase()}</Badge> : null}
           <Badge icon="schedule">{Seconds.toReadableTime(data.duration)}</Badge>
@@ -186,15 +209,46 @@ function TrackMetadata({ data }: { data: Track }) {
 function IconActions(props: { data: Track; editArtwork: VoidFunction }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
+  const qc = useQueryClient();
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [isDownloaded, setIsDownloaded] = useState(
+    props.data.downloadPath !== null,
+  );
   const { data: favoriteStatus } = useTrackFavoriteStatus(props.data.id);
   const toggleInPlaylist = useToggleTrackInPlaylist(props.data.id);
   const hideTrack = useHideTrack();
 
   const favStatus = favoriteStatus ?? false;
   const isFav = toggleInPlaylist.isPending ? !favStatus : favStatus;
+  const isOnline = props.data.source === "youtube";
+
+  const download = async () => {
+    setIsDownloading(true);
+    toast.t("feat.online.downloading");
+    try {
+      await downloadOnlineTrack(props.data.id);
+      setIsDownloaded(true);
+      toast.t("feat.online.downloaded");
+      qc.invalidateQueries({ queryKey: ["online", "downloads"] });
+      qc.invalidateQueries({ queryKey: ["online", "library"] });
+      qc.invalidateQueries({ queryKey: ["tracks"] });
+    } catch {
+      toast.tError("feat.online.downloadFailed");
+    }
+    setIsDownloading(false);
+  };
+
+  const removeDownload = async () => {
+    await deleteDownloadedTrack(props.data.id);
+    setIsDownloaded(false);
+    toast.t("feat.online.removeDownload");
+    qc.invalidateQueries({ queryKey: ["online", "downloads"] });
+    qc.invalidateQueries({ queryKey: ["online", "library"] });
+    qc.invalidateQueries({ queryKey: ["tracks"] });
+  };
 
   return (
-    <View className="flex-row justify-between gap-1 rounded-md bg-surfaceContainerLowest px-1">
+    <View className="bg-surfaceContainerLowest flex-row justify-between gap-1 rounded-md px-1">
       <IconButton
         icon={`favorite${isFav ? "-filled" : ""}`}
         accessibilityLabel={t(`term.${isFav ? "unF" : "f"}avorite`)}
@@ -207,28 +261,51 @@ function IconActions(props: { data: Track; editArtwork: VoidFunction }) {
         onPress={sheetAction(() => TrueSheet.present("TrackToPlaylistsSheet"))}
         size="md"
       />
-      <IconButton
-        icon="edit"
-        accessibilityLabel={t("form.edit")}
-        onPress={sheetAction(() =>
-          navigation.navigate("ModifyTrack", { id: props.data.id }),
-        )}
-        size="md"
-      />
-      <IconButton
-        icon="image"
-        accessibilityLabel={t("feat.artwork.extra.change")}
-        onPress={sheetAction(props.editArtwork)}
-        size="md"
-      />
-      <IconButton
-        icon="delete"
-        accessibilityLabel={t("template.entryHide", { name: props.data.name })}
-        onPress={sheetAction(() =>
-          mutateGuard(hideTrack, { track: props.data }),
-        )}
-        size="md"
-      />
+      {isOnline ? (
+        isDownloaded ? (
+          <IconButton
+            icon="delete"
+            accessibilityLabel={t("feat.online.removeDownload")}
+            onPress={sheetAction(() => void removeDownload())}
+            size="md"
+          />
+        ) : (
+          <IconButton
+            icon="mobile-arrow-down"
+            accessibilityLabel={t("feat.online.download")}
+            onPress={() => void download()}
+            disabled={isDownloading}
+            size="md"
+          />
+        )
+      ) : (
+        <>
+          <IconButton
+            icon="edit"
+            accessibilityLabel={t("form.edit")}
+            onPress={sheetAction(() =>
+              navigation.navigate("ModifyTrack", { id: props.data.id }),
+            )}
+            size="md"
+          />
+          <IconButton
+            icon="image"
+            accessibilityLabel={t("feat.artwork.extra.change")}
+            onPress={sheetAction(props.editArtwork)}
+            size="md"
+          />
+          <IconButton
+            icon="delete"
+            accessibilityLabel={t("template.entryHide", {
+              name: props.data.name,
+            })}
+            onPress={sheetAction(() =>
+              mutateGuard(hideTrack, { track: props.data }),
+            )}
+            size="md"
+          />
+        </>
+      )}
       <IconButton
         icon="share"
         accessibilityLabel={t("term.share")}
@@ -261,7 +338,7 @@ function QueueActions({ id, name }: Record<"id" | "name", string>) {
 //#region Track Sheet Helpers
 function Badge(props: { icon?: SupportedIconName; children: string }) {
   return (
-    <View className="flex-row items-center gap-1 rounded-[6px] bg-surfaceContainerHigh px-2 py-1">
+    <View className="bg-surfaceContainerHigh flex-row items-center gap-1 rounded-[6px] px-2 py-1">
       {props.icon ? <Icon name={props.icon} size={14} /> : null}
       <StyledText className="text-xxs/tight">{props.children}</StyledText>
     </View>

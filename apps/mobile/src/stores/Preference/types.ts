@@ -3,11 +3,4 @@
 
 /** Tabs available on the Home screen. */
 export type Tab =
-  | "album"
-  | "artist"
-  | "folder"
-  | "genre"
-  | "home"
-  | "online"
-  | "playlist"
-  | "track";
+  "online" | "downloads" | "history" | "playlist" | "artist" | "genre";

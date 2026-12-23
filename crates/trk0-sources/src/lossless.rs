@@ -111,6 +111,7 @@ impl From<&ResolvedLossless> for ResolvedSource {
             codec: value.format.clone().unwrap_or_else(|| "flac".to_string()),
             bitrate_kbps: value.bitrate_kbps,
             via_loopback_relay: value.via_loopback_relay,
+            genre: None,
         }
     }
 }

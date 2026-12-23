@@ -23,6 +23,7 @@ import m0018 from "./0018_young_dexter_bennett.sql";
 import m0019 from "./0019_unique_rocket_racer.sql";
 import m0020 from "./0020_first_talos.sql";
 import m0021 from "./0021_online_tracks.sql";
+import m0022 from "./0022_online_genre.sql";
 
 export default {
   journal,
@@ -49,5 +50,6 @@ export default {
     m0019,
     m0020,
     m0021,
+    m0022,
   },
 };

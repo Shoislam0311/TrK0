@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { StaticScreenProps } from "@react-navigation/native";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { toast } from "@missingcore/ui/toast";
@@ -14,7 +15,7 @@ import {
   CurrentListSkeleton,
 } from "~/navigation/layouts/CurrentListLayout";
 import { useBottomActionsOffset } from "~/navigation/components/BottomActions/useBottomActions";
-import { ContentPlaceholder } from "~/navigation/components/Placeholder";
+import { OfflineScreen } from "~/navigation/components/OfflineScreen";
 
 import { FilledIconButton } from "~/components/Form/Button/Icon";
 import { PlayMediaListButton } from "~/modules/media/components/MediaListControls";
@@ -29,7 +30,8 @@ export default function OnlineCollection({
 }: Props) {
   const { t } = useTranslation();
   const bottomOffset = useBottomActionsOffset();
-  const { isPending, error, data } = useOnlineCollection(browseId);
+  const { isPending, error, data, refetch } = useOnlineCollection(browseId);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const collection = data?.collection;
   const trackSource = {
@@ -63,29 +65,27 @@ export default function OnlineCollection({
   });
 
   const downloadCollection = async () => {
-    if (!data || data.trackIds.length === 0) return;
+    if (!data || data.trackIds.length === 0 || isDownloading) return;
     const total = data.trackIds.length;
     let completed = 0;
-    toast(`Downloading ${total} tracks...`);
+    setIsDownloading(true);
+    toast.t("feat.online.downloading");
     try {
       for (const trackId of data.trackIds) {
         await downloadOnlineTrack(trackId);
         completed++;
       }
-      toast(`Downloaded ${completed} tracks.`);
-    } catch (err) {
-      toast.error(
-        `Download stopped after ${completed}/${total} tracks: ${
-          err instanceof Error ? err.message : "unknown error"
-        }`,
-      );
+      toast(t("feat.online.downloadedCount", { count: completed }));
+    } catch {
+      toast(t("feat.online.downloadStopped", { completed, total }));
     }
+    setIsDownloading(false);
   };
 
   if (error) {
     return (
       <View className="grow justify-center">
-        <ContentPlaceholder errMsg={t("err.msg.noOnline")} />
+        <OfflineScreen onRetry={() => void refetch()} />
       </View>
     );
   }
@@ -112,7 +112,8 @@ export default function OnlineCollection({
           <FilledIconButton
             icon="mobile-arrow-down"
             accessibilityLabel={t("feat.online.download")}
-            onPress={() => downloadCollection()}
+            onPress={() => void downloadCollection()}
+            disabled={isDownloading}
           />
         </View>
       }

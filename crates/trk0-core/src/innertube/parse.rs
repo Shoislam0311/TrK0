@@ -383,6 +383,7 @@ pub fn parse_stream(track_id: &str, response: &Value) -> CoreResult<StreamInfo> 
         bitrate_kbps: chosen.bitrate_kbps,
         expires_in_seconds,
         source: "innertube".to_string(),
+        genre: None,
     })
 }
 
@@ -449,6 +450,7 @@ pub fn parse_related_tracks(seed_video_id: &str, response: &Value, limit: usize)
             thumbnail_url: pick_thumbnail(renderer),
             artist_id: None,
             album_id: None,
+            genre: None,
         });
     }
     tracks
@@ -729,6 +731,7 @@ fn parse_track(renderer: &Value) -> Option<Track> {
         thumbnail_url: pick_thumbnail(renderer),
         artist_id,
         album_id,
+        genre: None,
     })
 }
 

@@ -2,12 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { ParseKeys } from "i18next";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 
 import { cn } from "~/lib/style";
 import { StyledText, TStyledText } from "~/components/Typography/StyledText";
-import { useColor } from "~/modules/customization/theme/hooks";
+import { Icon } from "~/resources/icons";
 
 type ErrorMsgProps = {
   /** Key to error messaeg in translations. */
@@ -16,43 +23,30 @@ type ErrorMsgProps = {
   errMsg?: string;
 };
 
-/** Nothing loading animation. */
+/** Branded loading animation. */
 export function Loading() {
-  const onSurfaceVariant = useColor(undefined, "onSurfaceVariant");
-  const outline = useColor(undefined, "outline");
-  const outlineVariant = useColor(undefined, "outlineVariant");
-  const [idx, setIdx] = useState(0);
+  const pulse = useSharedValue(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setIdx((prev) => (prev + 1) % 3);
-    }, 250);
-    return () => clearInterval(interval);
-  }, []);
+    pulse.set(
+      withRepeat(
+        withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }),
+        -1,
+        true,
+      ),
+    );
+  }, [pulse]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: 0.4 + pulse.value * 0.6,
+    transform: [{ scale: 0.85 + pulse.value * 0.15 }],
+  }));
 
   return (
-    <View className="w-full flex-row justify-center gap-3">
-      <View
-        style={{
-          backgroundColor:
-            idx === 0 ? outlineVariant : idx === 1 ? onSurfaceVariant : outline,
-        }}
-        className="size-4 rounded-full"
-      />
-      <View
-        style={{
-          backgroundColor:
-            idx === 0 ? outline : idx === 1 ? outlineVariant : onSurfaceVariant,
-        }}
-        className="size-4 rounded-full"
-      />
-      <View
-        style={{
-          backgroundColor:
-            idx === 0 ? onSurfaceVariant : idx === 1 ? outline : outlineVariant,
-        }}
-        className="size-4 rounded-full"
-      />
+    <View className="w-full flex-row justify-center">
+      <Animated.View style={animatedStyle}>
+        <Icon name="glyph-music" size={32} color="primary" />
+      </Animated.View>
     </View>
   );
 }

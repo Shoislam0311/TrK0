@@ -42,19 +42,24 @@ export const Columns = {
     id: tracks.id,
     name: tracks.name,
     artwork: sql<string | null>`coalesce(${tracks.artwork}, ${albums.artwork})`,
-    album: albums.name,
+    album: sql<string | null>`coalesce(${albums.name}, ${tracks.onlineAlbum})`,
     //? Left-joining on `tracksToArtists` will mess up some calculations (ie:
     //? when calculating play-count for tracks).
-    artists: sql`(
-      SELECT NULLIF(
-        json_group_array(${tracksToArtists.artistName} ORDER BY ${iAsc(tracksToArtists.artistName)}),
-        '[]'
-      )
-      FROM ${tracksToArtists}
-      WHERE ${tracksToArtists.trackId} = ${tracks.id}
-    )`.mapWith((val): string[] | null =>
-      val !== null ? JSON.parse(val) : null,
-    ),
+    artists: sql`coalesce(
+      (
+        SELECT NULLIF(
+          json_group_array(${tracksToArtists.artistName} ORDER BY ${iAsc(tracksToArtists.artistName)}),
+          '[]'
+        )
+        FROM ${tracksToArtists}
+        WHERE ${tracksToArtists.trackId} = ${tracks.id}
+      ),
+      CASE WHEN ${tracks.onlineArtist} IS NOT NULL
+        THEN json_array(${tracks.onlineArtist}) END
+    )`.mapWith((val): string[] | null => {
+      if (val !== null) return JSON.parse(val) as string[];
+      return null;
+    }),
   },
 
   /**

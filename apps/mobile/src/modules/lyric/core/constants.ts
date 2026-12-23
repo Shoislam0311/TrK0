@@ -89,6 +89,8 @@ export interface LyricStore {
 
   /** If we should adjust the "Now Playing" screen layout to fit more lyrics. */
   fullscreen: boolean;
+  /** If non-Latin lyrics are displayed in Latin transliteration. */
+  romanize: boolean;
 }
 
 export const PersistedFields: string[] = [
@@ -97,5 +99,6 @@ export const PersistedFields: string[] = [
   "providers",
   "hasSeededProviders",
   "selectedProviderId",
+  "romanize",
 ] satisfies Array<keyof LyricStore>;
 //#endregion

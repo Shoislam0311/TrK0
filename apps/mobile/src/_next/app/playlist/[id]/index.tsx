@@ -9,6 +9,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import { PlaybackControls } from "~/stores/Playback/actions";
 
+import { ExportM3USheet } from "~/navigation/screens/playlists/sheets/ExportM3USheet";
 import { useBottomActionsOffset } from "~/navigation/components/BottomActions/useBottomActions";
 import { GoBack } from "~/_next/app/_components/go-back";
 import { AdaptiveLayout } from "~/_next/app/_layouts/adaptive-layout";
@@ -22,6 +23,8 @@ import { FavoritesPlaylistKey } from "~/_next/features/media/tokens";
 import { useLayoutColumn } from "~/_next/hooks/use-layout-column";
 import { useSearchStore } from "~/_next/shared/modules/search";
 import { containSorter } from "~/_next/shared/modules/search/utils";
+import { BlurIconButton } from "~/_next/shared/ui/button/icon-button";
+import { useSheetRef } from "~/_next/shared/ui/overlay/sheet";
 import { TText } from "~/_next/shared/ui/typography";
 
 type ScreenData = ExtractQueryData<typeof usePlaylist>;
@@ -35,6 +38,7 @@ export default function Playlist({
 }: Props) {
   const { t } = useTranslation();
   const navigation = useNavigation();
+  const exportSheetRef = useSheetRef();
   const { error, data } = usePlaylist(id);
 
   if (error)
@@ -55,6 +59,7 @@ export default function Playlist({
       //! FIXME: Temporary until we can handle image arrays.
       artwork={Array.isArray(data.artwork) ? data.artwork[0] : data.artwork}
     >
+      <ExportM3USheet ref={exportSheetRef} id={id} />
       <MediaListLayout.Accessories searchEnabled />
       <ScreenContents
         tracks={data.tracks}
@@ -78,10 +83,12 @@ export default function Playlist({
                 key="edit"
                 onPress={() => navigation.navigate("ModifyPlaylist", { id })}
               />,
-              <MediaListLayout.AddToQueueAction
-                key="add-to-queue"
-                name={data.name}
-                trackIds={data.tracks.map(({ id }) => id)}
+              <BlurIconButton
+                key="export"
+                icon="share"
+                aria-label={t("feat.playlist.extra.exportPlaylist")}
+                onPress={() => exportSheetRef.current?.present()}
+                size="lg"
               />,
             ]}
           />

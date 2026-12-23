@@ -13,6 +13,9 @@ pub struct Track {
     pub thumbnail_url: Option<String>,
     pub artist_id: Option<String>,
     pub album_id: Option<String>,
+    /// Language/genre label from the resolving source (JioSaavn language).
+    #[serde(default)]
+    pub genre: Option<String>,
 }
 
 /// An album result.
@@ -101,6 +104,9 @@ pub struct StreamInfo {
     /// Remaining validity of the stream URL from the time it was resolved.
     pub expires_in_seconds: Option<i64>,
     pub source: String,
+    /// Language/genre label reported by the source that resolved this stream.
+    #[serde(default)]
+    pub genre: Option<String>,
 }
 
 /// Health snapshot for one built-in audio source provider.

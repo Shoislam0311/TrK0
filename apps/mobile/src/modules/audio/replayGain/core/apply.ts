@@ -47,12 +47,13 @@ async function resolveTrackUri(track: Track) {
     // Providers may all be down; fall back to InnerTube so playback works.
   }
   stream ??= await resolveStream(trackId);
-  // Cache codec/bitrate metadata for quality badges once resolved.
-  if (!track.format || !track.bitrate) {
+  // Cache codec/bitrate/genre metadata for quality badges once resolved.
+  if (!track.format || !track.bitrate || !track.onlineGenre) {
     void recordStreamQuality(
       track.id,
       stream.mimeType,
       stream.bitrateKbps,
+      stream.genre,
     ).catch(() => {});
   }
   return stream.url;

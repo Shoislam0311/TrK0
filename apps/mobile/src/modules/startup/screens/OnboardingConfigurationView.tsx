@@ -8,11 +8,6 @@ import { preferenceStore, usePreferenceStore } from "~/stores/Preference/store";
 import { PreferenceTogglers } from "~/stores/Preference/actions";
 
 import { ListLayout } from "~/navigation/layouts/ListLayout";
-import {
-  MediaStoreScannerSetting,
-  OptimizedImageSavingSetting,
-  ScanningConfigurations,
-} from "~/navigation/screens/settings/ScanningSettingsView";
 
 import { ExtendedTButton } from "~/components/Form/Button";
 import { Switch } from "~/components/Form/Switch";
@@ -20,27 +15,20 @@ import { SegmentedList } from "~/components/List/Segmented";
 import { AccentText } from "~/components/Typography/AccentText";
 import { TEm } from "~/components/Typography/StyledText";
 
-/** Have the user configure settings before initiating the first-time scan. */
+/** Have the user configure settings before continuing into the app. */
 export function OnboardingConfiguration() {
   const { t } = useTranslation();
-  const sheetRefs = ScanningConfigurations.useScanningSheetRefs();
 
   return (
     <Animated.View entering={FadeIn} className="flex-1">
-      <ScanningConfigurations.Sheets {...sheetRefs} />
-
       <ListLayout contentContainerClassName="pt-safe-offset-16 pb-safe-offset-4">
         <AccentText>{t("feat.onboarding.extra.configureSettings")}</AccentText>
 
-        <TEm textKey="feat.scanning.title" className="-mb-4" />
-        <ScanningConfigurations.Settings {...sheetRefs} />
-        <OptimizedImageSavingSetting />
-        <MediaStoreScannerSetting />
         <TEm textKey="feat.appUpdate.title" className="-mb-4" />
         <AppUpdateConfigurations />
 
         <ExtendedTButton
-          textKey="feat.onboarding.extra.startScan"
+          textKey="feat.onboarding.extra.continue"
           onPress={() =>
             preferenceStore.setState({ completedOnboarding: true })
           }

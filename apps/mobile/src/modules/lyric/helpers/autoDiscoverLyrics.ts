@@ -4,6 +4,7 @@
 import { getLyric } from "@missingcore/react-native-metadata-retriever";
 import { File } from "expo-file-system";
 
+import { db } from "~/db";
 import { queries as q } from "~/data/keyStore";
 import { getArtistsString } from "~/data/artist/utils";
 import { createLyric } from "~/data/lyric/api";
@@ -17,6 +18,7 @@ import { getSafeUri } from "~/utils/string";
 
 const BUFFER_MS = 30000;
 let lastRequestAt = 0;
+const inFlightTracks = new Set<string>();
 
 /** Find lyrics for the current active track. */
 export async function autoDiscoverLyrics(abortController: AbortController) {
@@ -24,7 +26,16 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
   const { providers: lyricsProviders, checkEmbedded } = lyricStore.getState();
 
   if (!activeTrack || abortController.signal.aborted) return;
+  if (inFlightTracks.has(activeTrack.id)) return;
+  inFlightTracks.add(activeTrack.id);
   try {
+    // Skip tracks that already have lyrics cached locally.
+    const cached = await db.query.lyrics.findFirst({
+      where: (fields, { eq }) => eq(fields.trackId, activeTrack.id),
+      columns: { trackId: true },
+    });
+    if (cached || abortController.signal.aborted) return;
+
     let foundLyrics: string | null = null;
     const isOnlineTrack = activeTrack.source === "youtube";
 
@@ -85,5 +96,7 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
     });
   } catch (err) {
     console.log(err);
+  } finally {
+    inFlightTracks.delete(activeTrack.id);
   }
 }

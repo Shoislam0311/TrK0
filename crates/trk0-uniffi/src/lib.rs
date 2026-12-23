@@ -101,6 +101,7 @@ pub struct Track {
     pub thumbnail_url: Option<String>,
     pub artist_id: Option<String>,
     pub album_id: Option<String>,
+    pub genre: Option<String>,
 }
 
 impl From<CoreTrack> for Track {
@@ -114,6 +115,7 @@ impl From<CoreTrack> for Track {
             thumbnail_url: track.thumbnail_url,
             artist_id: track.artist_id,
             album_id: track.album_id,
+            genre: track.genre,
         }
     }
 }
@@ -282,6 +284,7 @@ pub struct StreamInfo {
     pub bitrate_kbps: Option<i64>,
     pub expires_in_seconds: Option<i64>,
     pub source: String,
+    pub genre: Option<String>,
 }
 
 impl From<CoreStreamInfo> for StreamInfo {
@@ -293,6 +296,7 @@ impl From<CoreStreamInfo> for StreamInfo {
             bitrate_kbps: info.bitrate_kbps,
             expires_in_seconds: info.expires_in_seconds,
             source: info.source,
+            genre: info.genre,
         }
     }
 }

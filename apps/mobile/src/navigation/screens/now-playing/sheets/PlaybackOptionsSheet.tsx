@@ -45,6 +45,10 @@ export function PlaybackOptionsSheet(props: {
       navigation.navigate("Downloads");
       return;
     }
+    if (playingSource.id === "online:history") {
+      navigation.navigate("HomeScreens", { screen: "History" });
+      return;
+    }
     if (playingSource.id.startsWith("online:")) {
       navigation.navigate("OnlineCollection", {
         id: playingSource.id.slice("online:".length),

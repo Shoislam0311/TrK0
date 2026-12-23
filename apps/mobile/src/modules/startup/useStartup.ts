@@ -22,7 +22,7 @@ import { viewPreferenceStore } from "~/stores/ViewPreference/store";
 import { equalizerStore } from "~/modules/audio/equalizer/core/store";
 import {
   _initEQStore,
-  setEQPreset,
+  syncEQWithAudio,
 } from "~/modules/audio/equalizer/core/actions";
 import { lyricStore } from "~/modules/lyric/core/store";
 import { integrationStore } from "~/modules/integrations/core/store";
@@ -178,12 +178,8 @@ async function startupFlow() {
   else playbackStore.setState({ volume: 1 }); //? Ensure it's reset after turning setting off.
   AudioBrowser.setReplayGainStatus(isReplayGainEnabled);
 
-  // Ensure equalizer settings are loaded.
-  const { enabled, preset } = equalizerStore.getState();
-  if (enabled) {
-    AudioBrowser.setEqualizerEnabled(true);
-    setEQPreset(preset);
-  }
+  // Ensure equalizer settings are loaded once native EQ is available.
+  syncEQWithAudio();
 
   // Ensure the current list is at the top of recently played lists.
   if (playingFrom) await PlayedListsTracker.add(playingFrom);

@@ -151,6 +151,7 @@ impl Cache {
             bitrate_kbps,
             expires_in_seconds: Some(remaining),
             source,
+            genre: None,
         }))
     }
 
@@ -286,6 +287,7 @@ mod tests {
             bitrate_kbps: Some(160),
             expires_in_seconds: Some(3600),
             source: "innertube:VISIONOS".into(),
+            genre: None,
         };
         cache.put_stream(&stream, 600).unwrap();
         let cached = cache.get_stream("abc").unwrap().unwrap();

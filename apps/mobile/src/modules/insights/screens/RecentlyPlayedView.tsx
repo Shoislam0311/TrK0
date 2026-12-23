@@ -76,11 +76,7 @@ function RecentlyPlayedLists(props: { data?: MediaCardContent[] }) {
           <MediaCard
             {...item}
             size={width}
-            onPress={() => {
-              const [screen, config] = getMediaLinkContext(item);
-              if (screen === "HomeScreens") navigation.popTo(screen, config);
-              else navigation.navigate(screen, config);
-            }}
+            onPress={() => navigation.navigate(...getMediaLinkContext(item))}
             className={index > 0 ? "ml-2" : undefined}
           />
         )}

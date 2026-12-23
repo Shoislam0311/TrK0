@@ -1,130 +1,207 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigation } from "@react-navigation/native";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { deleteDownloadedTrack } from "~/data/online/downloads";
 import {
-  deleteDownloadedTrack,
-  getDownloadedTracks,
-} from "~/data/online/downloads";
-import { saveOnlineList } from "~/data/online/api";
-import { PlaybackControls } from "~/stores/Playback/actions";
+  useDownloadedPlaylists,
+  useDownloadedTracks,
+  useLibraryGroups,
+} from "~/data/online/library";
+import { playLibraryTracks } from "../libraryPlayback";
 
 import { FlatList } from "~/components/Base/List";
+import { Button } from "~/components/Form/Button";
 import { IconButton } from "~/components/Form/Button/Icon";
 import { Modal, ModalActions } from "~/components/Modal";
 import { StyledText, TStyledText } from "~/components/Typography/StyledText";
 import { ContentPlaceholder } from "~/navigation/components/Placeholder";
 import { SearchResult } from "~/modules/search/components/SearchResult";
-import { getTrackBadges } from "~/modules/media/components/TrackBadges";
 import { abbreviateSize } from "~/utils/number";
+import { cn } from "~/lib/style";
+
+const Tabs = ["songs", "artists", "genres", "playlists"] as const;
+type DownloadTab = (typeof Tabs)[number];
 
 export default function Downloads() {
   const { t } = useTranslation();
+  const navigation = useNavigation();
   const qc = useQueryClient();
+  const [activeTab, setActiveTab] = useState<DownloadTab>("songs");
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
-  const { isPending, data } = useQuery({
-    queryKey: ["online", "downloads"],
-    queryFn: getDownloadedTracks,
-    gcTime: 0,
-    staleTime: 0,
-  });
+
+  const downloads = useDownloadedTracks();
+  const artists = useLibraryGroups("artist", "downloaded");
+  const genres = useLibraryGroups("genre", "downloaded");
+  const playlists = useDownloadedPlaylists();
 
   const removeDownload = async (trackId: string) => {
     await deleteDownloadedTrack(trackId);
     qc.invalidateQueries({ queryKey: ["online", "downloads"] });
+    qc.invalidateQueries({ queryKey: ["online", "library"] });
   };
 
-  const playDownloaded = async (trackId: string) => {
-    if (!data) return;
-    // Persist the downloaded list so playback/resync can resolve its order.
-    const saved = await saveOnlineList({
-      id: "online:downloads",
-      name: "Downloads",
-      tracks: data.map((track) => ({
-        id: track.externalId ?? track.id,
-        title: track.name,
-        artist: track.onlineArtist ?? "",
-        album: track.onlineAlbum,
-        durationMs: track.duration * 1000,
-        thumbnailUrl: track.altArtwork,
-        artistId: null,
-        albumId: null,
-      })),
-    });
-    const index = data.findIndex((track) => track.id === trackId);
-    const appTrackId = saved.trackIds[index];
-    await PlaybackControls.playFromList({
-      source: { type: "playlist", id: "online:downloads" },
-      trackId: appTrackId,
-    });
-  };
-
-  const totalBytes = data?.reduce((sum, track) => sum + (track.size ?? 0), 0);
+  const totalBytes = downloads.data?.reduce(
+    (sum, track) => sum + (track.size ?? 0),
+    0,
+  );
+  const groupsOf = activeTab === "artists" ? artists : genres;
+  const groupKind = activeTab === "artists" ? "artist" : "genre";
 
   return (
     <>
-      <FlatList
-        data={data}
-        keyExtractor={(item) => item.id}
-        ListHeaderComponent={
-          data && data.length > 0 ? (
-            <View className="mb-3 flex-row items-center justify-between px-1">
-              <StyledText dim className="text-xs">
-                {t("plural.track", { count: data.length })}
-              </StyledText>
-              <StyledText dim className="text-xs">
-                {abbreviateSize(totalBytes ?? 0)}
-              </StyledText>
-            </View>
-          ) : undefined
-        }
-        renderItem={({ item }) => {
-          const badges = [
-            ...getTrackBadges({
-              source: "youtube",
-              format: item.format,
-              bitrate: item.bitrate,
-              downloadPath: item.downloadPath,
-            }),
-            ...(item.size > 0 ? [abbreviateSize(item.size)] : []),
-          ];
-          return (
-            <SearchResult
-              type="track"
-              title={item.name}
-              description={[
-                [item.onlineArtist, item.onlineAlbum].filter(Boolean).join(" • "),
-                badges.filter((b) => b !== "YouTube Music").join(" • "),
-              ]
-                .filter(Boolean)
-                .join("  ·  ")}
-              imageSource={item.altArtwork}
-              className="mb-2"
-              onPress={() => playDownloaded(item.id)}
-              Trailing={
-                <IconButton
-                  icon="delete"
-                  accessibilityLabel={t("form.delete")}
-                  onPress={() => setPendingDelete(item.id)}
-                />
-              }
-            />
-          );
-        }}
-        ListEmptyComponent={<ContentPlaceholder isPending={isPending} />}
-        contentContainerClassName="p-4 pb-safe-offset-4"
-      />
+      <View className="shrink grow gap-3 p-4 pt-safe">
+        <View className="flex-row gap-1.5">
+          {Tabs.map((tab) => {
+            const selected = activeTab === tab;
+            const label = t(
+              tab === "songs"
+                ? "feat.online.songs"
+                : tab === "artists"
+                  ? "term.artists"
+                  : tab === "genres"
+                    ? "term.genres"
+                    : "term.playlists",
+            );
+            return (
+              <Button
+                key={tab}
+                onPress={() => setActiveTab(tab)}
+                disabled={selected}
+                className={cn(
+                  "min-h-0 flex-1 rounded-sm px-2 py-1.5 disabled:opacity-100",
+                  { "bg-primary": selected },
+                )}
+              >
+                <StyledText
+                  bold
+                  className={cn("text-xs", { "text-onPrimary": selected })}
+                >
+                  {label.toLocaleUpperCase()}
+                </StyledText>
+              </Button>
+            );
+          })}
+        </View>
+
+        {activeTab === "songs" ? (
+          <FlatList
+            data={downloads.data}
+            keyExtractor={(item) => item.id}
+            ListHeaderComponent={
+              downloads.data && downloads.data.length > 0 ? (
+                <View className="mb-3 flex-row items-center justify-between px-1">
+                  <StyledText dim className="text-xs">
+                    {t("plural.track", { count: downloads.data.length })}
+                  </StyledText>
+                  <StyledText dim className="text-xs">
+                    {abbreviateSize(totalBytes ?? 0)}
+                  </StyledText>
+                </View>
+              ) : undefined
+            }
+            renderItem={({ item }) => (
+              <SearchResult
+                type="track"
+                title={item.name}
+                description={[item.onlineArtist, item.onlineAlbum]
+                  .filter(Boolean)
+                  .join(" • ")}
+                imageSource={item.altArtwork}
+                className="mb-2"
+                onPress={() =>
+                  playLibraryTracks(
+                    "online:downloads",
+                    "Downloads",
+                    downloads.data ?? [],
+                    item.id,
+                  )
+                }
+                Trailing={
+                  <IconButton
+                    icon="delete"
+                    accessibilityLabel={t("feat.online.removeDownload")}
+                    onPress={() => setPendingDelete(item.id)}
+                  />
+                }
+              />
+            )}
+            ListEmptyComponent={
+              <ContentPlaceholder
+                isPending={downloads.isPending}
+                errMsgKey="feat.online.emptyDownloads"
+              />
+            }
+            contentContainerClassName="pb-safe-offset-4"
+          />
+        ) : activeTab === "playlists" ? (
+          <FlatList
+            data={playlists.data}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <SearchResult
+                type="playlist"
+                title={item.name}
+                description={t("plural.track", { count: item.trackCount })}
+                imageSource={item.artwork}
+                className="mb-2"
+                onPress={() => navigation.navigate("Playlist", { id: item.id })}
+              />
+            )}
+            ListEmptyComponent={
+              <ContentPlaceholder
+                isPending={playlists.isPending}
+                errMsgKey="feat.online.emptyPlaylists"
+              />
+            }
+            contentContainerClassName="pb-safe-offset-4"
+          />
+        ) : (
+          <FlatList
+            data={groupsOf.data}
+            keyExtractor={(item) => item.name}
+            renderItem={({ item }) => (
+              <SearchResult
+                type={groupKind}
+                title={item.name}
+                description={t("plural.track", { count: item.trackCount })}
+                imageSource={item.artwork}
+                className="mb-2"
+                onPress={() =>
+                  navigation.navigate("OnlineGroup", {
+                    kind: groupKind,
+                    value: item.name,
+                    downloadedOnly: true,
+                  })
+                }
+              />
+            )}
+            ListEmptyComponent={
+              <ContentPlaceholder
+                isPending={groupsOf.isPending}
+                errMsgKey="feat.online.emptyDownloads"
+              />
+            }
+            contentContainerClassName="pb-safe-offset-4"
+          />
+        )}
+      </View>
+
       <Modal
         visible={pendingDelete !== null}
         onClose={() => setPendingDelete(null)}
       >
-        <TStyledText textKey="form.delete" style={{ fontSize: 18 }} />
+        <TStyledText
+          textKey="feat.online.removeDownload"
+          style={{ fontSize: 18 }}
+        />
         <StyledText dim style={{ fontSize: 14 }}>
-          Removing this download deletes the file from this device.
+          {t("feat.online.removeDownloadConfirm")}
         </StyledText>
         <ModalActions
           topAction={{

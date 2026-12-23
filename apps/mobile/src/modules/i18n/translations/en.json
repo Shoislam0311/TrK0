@@ -28,6 +28,8 @@
     "more": "More",
     "home": "Home",
     "online": "Online",
+    "downloads": "Downloads",
+    "history": "History",
     "settings": "Settings",
     "upcoming": "Upcoming",
     "playingFrom": "Playing From",
@@ -276,6 +278,7 @@
         "providers": "Lyrics Providers",
         "source": "Lyrics Source",
         "cached": "Cached Lyrics",
+        "romanize": "Romanize Lyrics",
         "providersInstructions": {
           "line1": "For legal reasons, we do not automatically provide online sources for displaying lyrics as we do not have a license for doing so. Instead we support providers, which you can use to specify where we can pull lyrics from.",
           "line2": "Learn how to create a lyric provider."
@@ -390,6 +393,7 @@
     "onboarding": {
       "extra": {
         "configureSettings": "Configure Settings",
+        "continue": "Continue",
         "startScan": "Start Scanning Tracks",
         "saveTracks": "Saving Tracks",
         "saveImages": "Saving Images"
@@ -425,8 +429,11 @@
       "extra": {
         "m3uImport": "Import M3U Playlist",
         "m3uExport": "Export as M3U",
+        "exportPlaylist": "Export Playlist",
         "absolute": "Absolute",
         "relative": "Relative",
+        "spotifyCsv": "Spotify CSV",
+        "youtubeMusicCsv": "YouTube Music CSV",
         "insertionOrder": "Insert Tracks At End of Playlist"
       }
     },
@@ -515,7 +522,26 @@
       "sources": "Audio Sources",
       "sourcesBrief": "Prefer 320 kbps or lossless streams when available.",
       "scrobbling": "Scrobbling",
-      "scrobblingBrief": "Send your listening history to ListenBrainz or Last.fm."
+      "scrobblingBrief": "Send your listening history to ListenBrainz or Last.fm.",
+      "songs": "Songs",
+      "history": "History",
+      "offlineTitle": "You're offline",
+      "offlineMessage": "Connect to the internet to stream and discover music. Your downloads are still available.",
+      "retry": "Retry",
+      "goToDownloads": "Go to Downloads",
+      "downloading": "Downloading…",
+      "downloaded": "Downloaded",
+      "downloadFailed": "Download failed.",
+      "downloadedCount": "Downloaded {{count}} tracks.",
+      "downloadStopped": "Download stopped after {{completed}}/{{total}} tracks.",
+      "removeDownload": "Remove download",
+      "removeDownloadConfirm": "Removing this download deletes the file from this device.",
+      "emptyDownloads": "No downloads yet.",
+      "emptyHistory": "No listening history yet.",
+      "emptyGroup": "No tracks here yet.",
+      "emptyLibrary": "Listen to or download music to see artists and genres here.",
+      "emptyPlaylists": "No playlists with downloaded tracks yet.",
+      "playCount": "Played {{count}}×"
     }
   }
 }

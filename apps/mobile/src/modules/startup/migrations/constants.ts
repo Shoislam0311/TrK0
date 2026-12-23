@@ -14,7 +14,8 @@ export type MigrationOption =
   | "populate-added-time"
   | "online-first"
   | "prefer-320"
-  | "lyric-providers";
+  | "lyric-providers"
+  | "online-tabs";
 
 /**
  * History of data migrations due to "breaking" changes.
@@ -55,5 +56,9 @@ export const MigrationHistory: Record<
   9: {
     version: "v1.2.0",
     changes: ["prefer-320", "lyric-providers"],
+  },
+  10: {
+    version: "v1.3.0",
+    changes: ["online-tabs"],
   },
 };

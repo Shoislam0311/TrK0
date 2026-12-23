@@ -40,8 +40,10 @@ export async function downloadOnlineTrack(trackId: string) {
   if (!dir.exists) dir.create({ intermediates: true });
 
   const { preferLossless, prefer320 } = preferenceStore.getState();
-  const artist = getArtistsString(track.artists, "") || track.onlineArtist || "";
-  const durationMs = track.duration > 0 ? Math.round(track.duration * 1000) : null;
+  const artist =
+    getArtistsString(track.artists, "") || track.onlineArtist || "";
+  const durationMs =
+    track.duration > 0 ? Math.round(track.duration * 1000) : null;
   const stream = await resolveBestStream(
     track.externalId,
     track.name,
@@ -81,19 +83,6 @@ export function getDownloadedTracks() {
     where: (fields, { and, eq, isNotNull }) =>
       and(eq(fields.source, "youtube"), isNotNull(fields.downloadPath)),
     orderBy: (fields, { asc }) => asc(fields.name),
-    columns: {
-      id: true,
-      externalId: true,
-      name: true,
-      onlineArtist: true,
-      onlineAlbum: true,
-      altArtwork: true,
-      duration: true,
-      downloadPath: true,
-      size: true,
-      format: true,
-      bitrate: true,
-    },
   });
 }
 

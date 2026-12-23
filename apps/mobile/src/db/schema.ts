@@ -113,6 +113,8 @@ export const tracks = sqliteTable("tracks", {
   onlineArtist: text(),
   /** Display album for online tracks (no local album relation). */
   onlineAlbum: text(),
+  /** Display genre/language for online tracks (no local genre relation). */
+  onlineGenre: text(),
   /** Local file URI once an online track has been downloaded. */
   downloadPath: text(),
   addedTime: integer().notNull().default(-1),

@@ -20,6 +20,15 @@ import type { Tab } from "~/stores/Preference/types";
 
 type RenderItemProps = DragListRenderItemInfo<Tab>;
 
+const TabLabelKeys = {
+  online: "term.online",
+  downloads: "term.downloads",
+  history: "term.history",
+  playlist: "term.playlists",
+  artist: "term.artists",
+  genre: "term.genres",
+} as const satisfies Record<Tab, string>;
+
 export function TabOrderSheet(props: { ref: TrueSheetRef }) {
   const data = usePreferenceStore((s) => s.tabsOrder);
   const [draggable, setDraggable] = useState(true);
@@ -52,12 +61,7 @@ const RenderItem = memo(
 
     const isVisible = tabsVisibility[item];
     const isHomeTab = homeTab === item;
-    const tabNameKey =
-      item === "home"
-        ? "term.home"
-        : item === "online"
-          ? "term.online"
-          : (`term.${item}s` as const);
+    const tabNameKey = TabLabelKeys[item];
     const tabName = t(tabNameKey);
 
     return (
