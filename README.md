@@ -10,6 +10,7 @@
   <p>
     <a href="https://github.com/Shoislam0311/TrK0/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shoislam0311/TrK0/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=080808&color=D71921" alt="CI status" /></a>
     <a href="https://github.com/Shoislam0311/TrK0/actions/workflows/ios-simulator.yml"><img src="https://img.shields.io/github/actions/workflow/status/Shoislam0311/TrK0/ios-simulator.yml?branch=main&style=for-the-badge&label=iOS%20Simulator&labelColor=080808&color=D71921" alt="iOS Simulator CI status" /></a>
+    <a href="https://shoislam0311.github.io/TrK0/"><img src="https://img.shields.io/badge/Website-TrK0-D71921?style=for-the-badge&labelColor=080808" alt="TrK0 website" /></a>
     <a href="https://github.com/Shoislam0311/TrK0/releases/latest"><img src="https://img.shields.io/github/v/release/Shoislam0311/TrK0?style=for-the-badge&label=Release&labelColor=080808&color=D71921" alt="Latest release" /></a>
     <a href="https://github.com/Shoislam0311/TrK0/releases"><img src="https://img.shields.io/github/downloads/Shoislam0311/TrK0/total?style=for-the-badge&label=Downloads&labelColor=080808&color=D71921" alt="Downloads" /></a>
     <img src="https://img.shields.io/badge/Platform-Android%20%2B%20iOS-D71921?style=for-the-badge&labelColor=080808" alt="Platform: Android and iOS" />
@@ -24,6 +25,7 @@
   </p>
 
   <p>
+    <a href="https://shoislam0311.github.io/TrK0/">Website</a> &nbsp;·&nbsp;
     <a href="./SUPPORT.md">Support</a> &nbsp;·&nbsp;
     <a href="./CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp;
     <a href="https://github.com/Shoislam0311/TrK0/releases">Releases</a> &nbsp;·&nbsp;
