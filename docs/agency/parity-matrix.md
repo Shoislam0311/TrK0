@@ -1,6 +1,6 @@
 # v1.0 Parity Matrix
 
-> **Source of truth for release scope.** Public v1.0 ships only when every row below is checked and signed off. **Status:** M0–M6 complete; M3–M6 done on Android (320 kbps/lossless direct sources, built-in lyrics, Discover/Flow, scrobbling, Sources UI); early Android release `v0.2.0` shipped. Rows marked `◐` are implemented but not device-verified; unchecked rows are deferred, not dropped. iOS is deferred.
+> **Source of truth for release scope.** **Status:** Android `v1.3.0` prepared with the online-only library, bulk playlist downloads, automatic lyrics, romanization, karaoke mode, Flow prefetch and optional fade crossfade. Rows marked `◐` are implemented but not device-verified; unchecked rows are deferred, not dropped. iOS is deferred.
 
 **Removed by design:** TrK0 Rooms / group listening, hosted add-on servers, custom add-on server URLs, and AI lyrics translation. Platform constraints are documented, not cuts.
 
@@ -12,8 +12,8 @@
 - [ ] YouTube Music account sign-in + library sync
 - [x] Background playback + media notification / lock-screen / Control Center controls
 - [x] Queue management: play next, add to queue, reorder, remove, clear (MissingCore queue UX)
-- [x] Offline downloads (tracks/albums/playlists) + download manager + offline playback
-- [ ] Crossfade and gapless playback
+- [x] Offline downloads (tracks/albums/playlists, bulk playlist download) + download manager + offline playback
+- [x] Gapless playback + Flow prefetch; optional fade-out/fade-in crossfade (no true dual-stream overlap API)
 - [x] Sleep timer (MissingCore timer UI)
 - [x] Local media playback alongside streaming
 - [ ] Skip silence, audio normalization, playback speed
@@ -39,11 +39,12 @@
 - [x] Up Next / queue sheet with drag reorder
 - [ ] Hide player thumbnail; crop album art
 - [◐] Multi-provider synced lyrics (LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison) with provider manager
-- [ ] Word-by-word lyrics + lyric animations
-- [ ] Full-screen lyrics / player modes and missing-lyrics states
+- [x] Word-by-word lyrics with synchronized highlighting + offline romanization
+- [x] Full-screen lyrics + karaoke mode and missing-lyrics states
 
 ## C. Library & personalization
 
+- [x] Online Downloads / History / Playlists, with Artists and Genres derived from listened + downloaded tracks
 - [x] Tracks, Albums, Artists (multi-artist), Genres, Playlists, Favorites, Recently Played
 - [x] Folder browsing
 - [x] Local metadata editor (DB-level, non-destructive)

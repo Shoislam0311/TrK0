@@ -28,7 +28,7 @@
 <br>
 
 > [!IMPORTANT]
-> **Status — M2 + M3 · Streaming & player (early Android release, `v0.2.0`).** The Rust streaming core, UniFFI bridge, and online streaming UI are live on Android: search, home, album/artist/playlist browsing, direct stream playback, and offline downloads. Player hardening (quality badges, downloads manager, stream error retry) has landed; the full v1.0 feature set still tracks the [parity matrix](./docs/agency/parity-matrix.md). Top-level CI is green (Rust tests, Kotlin bindings, Android APK); every release APK is built and signed in GitHub Actions. iOS work is deferred for now.
+> **Status — v1.3.0 · Online-only Android release.** TrK0 is now built around an online music library: Online, Downloads, History, Playlists, Artists and Genres. Downloads are available across the app, playlists can be downloaded in one tap, listening history stays on-device, and lyrics support automatic lookup, offline Latin-script romanization and karaoke mode. Gapless playback, Flow prefetching and an optional crossfade transition are included. The full v1.0 parity audit still tracks [the parity matrix](./docs/agency/parity-matrix.md); iOS work remains deferred.
 
 TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. It is built to combine the exact frontend and player experience of [MissingCore/Music](https://github.com/MissingCore/Music) with a shared **Rust engine** and the complete [Echo Music](https://github.com/EchoMusicApp/Echo-Music) feature set.
 
@@ -40,29 +40,35 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 
 ### How TrK0 compares
 
-| Feature | TrK0 (v1.0 target) | [MissingCore/Music](https://github.com/MissingCore/Music) | [Echo Music](https://github.com/EchoMusicApp/Echo-Music) |
+| Feature | TrK0 (v1.3) | [MissingCore/Music](https://github.com/MissingCore/Music) | [Echo Music](https://github.com/EchoMusicApp/Echo-Music) |
 |:--|:--:|:--:|:--:|
 | Open source | Yes (AGPL-3.0-only) | Yes (AGPL-3.0-only) | Yes (GPL-3.0) |
 | MissingCore UI & vinyl player | Yes | Yes | No |
-| Local library & metadata tools | Yes | Yes | No |
+| Online-only library (downloads, history, playlists) | Yes | No | Partial |
+| Local-library tabs & scanner | Removed in v1.3 | Yes | No |
 | Ad-free YouTube Music streaming | Yes | No | Yes |
 | Built-in 320 kbps audio | Direct, in-app | No | Via add-on server |
 | Built-in lossless audio | Direct, in-app | No | Via add-on server |
 | Hosted server required | **No — serverless** | No | For Rooms & add-ons |
 | Group listening (Rooms) | Removed by design | No | Yes |
-| Android + iOS | Android in v1.0 (iOS deferred) | Android | Android |
+| Gapless + optional crossfade | Yes | Yes | No |
+| Word-synced lyrics + karaoke mode | Yes | Partial | Yes |
+| Android + iOS | Android in v1.3 (iOS deferred) | Android | Android |
 | Ads, accounts or paywalls | None | None | None |
 
-### What ships in v1.0 (Android)
+### What ships in v1.3.0 (Android)
 
-- **Playback & library** — the MissingCore Now Playing screen, vinyl-record seekbar, queue sheet, local library, metadata editor, custom themes and fonts, widgets, Android Auto, gapless playback, sleep timer, ReplayGain, equalizer.
-- **Streaming & discovery** — ad-free YouTube Music streaming, Home, Search, Explore, Charts, Moods & Genres, Podcasts, and TrK0 Flow (related-track autoplay).
+- **Online music library** — six root tabs: Online, Downloads, History, Playlists, Artists and Genres. Artists and genres are derived from listened and downloaded tracks; History is built from on-device play events.
+- **Downloads everywhere** — download individual tracks from Search, Collections or Track Details, or download an entire playlist in one tap. Already-downloaded tracks are skipped. Downloads are organized into Songs, Artists, Genres and Playlists.
+- **On-device playlists** — create playlists from online tracks and export them as M3U, Spotify CSV (Exportify-compatible) or YouTube Music CSV.
+- **Smooth autoplay** — gapless preloading remains, Flow prefetches related tracks before the queue runs out, and Playback Settings includes an optional 0–12 second crossfade transition.
+- **Lyrics suite** — automatic lyrics lookup per track, cached lyrics, line- and word-synced display, offline Latin-script romanization for non-Latin scripts, and a focused karaoke mode with large active-word highlighting.
+- **Streaming & discovery** — ad-free YouTube Music streaming, a crowded deduped Online Home feed, Search, Collections, Charts, and TrK0 Flow autoplay.
 - **Built-in direct sources** — 320 kbps (JioSaavn) and lossless (six public providers) resolved inside the Rust engine, with provider racing, a circuit breaker, and a provider health panel. No extension servers and no user-supplied URLs.
-- **Lyrics & Audio Lab** — multi-provider synced/plain lyrics (LRCLIB, lyrics.ovh) with a provider manager, 10-band EQ with AutoEq, ReplayGain.
-- **Integrations** — Last.fm and ListenBrainz scrobbling with an offline outbox, song.link sharing, listening stats and TrK0 Rewind, M3U/JSON/CSV backup, and Spotify-style list import.
-- **Removed by design** — TrK0 Rooms / group listening, hosted add-on servers, and AI lyrics translation are not part of the product.
+- **Audio & integrations** — 10-band EQ with AutoEq, ReplayGain, sleep timer, widgets, Android Auto, scrobbling (Last.fm/ListenBrainz), song.link sharing, listening stats and TrK0 Rewind, and JSON/M3U/CSV backup.
+- **Removed by design** — local-library tabs, local scanning, online discovery/import shortcuts, TrK0 Rooms / group listening, hosted add-on servers, and AI lyrics translation.
 
-**Not in v1.0.0** (deferred, not silently dropped): iOS/CarPlay, Google Cast/AirPlay, Discord Rich Presence, TrK0 Link LAN sync, USB DAC/spatial suite, YouTube account sign-in, music recognition, Ambient Mode, Music DNA, Music Flow, crossfade, SponsorBlock, Canvas, community translations, and the screenshot parity audit. See the parity matrix for per-row status.
+**Not in v1.3.0** (deferred, not silently dropped): iOS/CarPlay, Google Cast/AirPlay, Discord Rich Presence, TrK0 Link LAN sync, USB DAC/spatial suite, YouTube account sign-in, music recognition, Ambient Mode, Music DNA, Music Flow, true overlapping crossfade (the native player exposes no dual-stream API; TrK0 uses a configurable fade transition), SponsorBlock, Canvas, community translations, and the screenshot parity audit. See the parity matrix for per-row status.
 
 ---
 
@@ -87,14 +93,14 @@ All compilation and packaging runs in **GitHub Actions**; no local build toolcha
 | **M0** | Foundation — monorepo, MissingCore fork, Rust workspace, UniFFI bridge, cloud CI | Done (device baseline pending) |
 | **M1** | Identity + iOS shell — full TrK0 branding, iOS target boots with the MissingCore UI shell | Branding done; iOS shell deferred |
 | **M2** | Rust core v1 + streaming — InnerTube client, SQLite cache, downloads, native audio | Done on Android (InnerTube streaming; direct 320 kbps/lossless land in M6); iOS deferred |
-| **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless, download manager | Done on Android: gapless, built-in lyrics providers, badges, download manager (crossfade deferred — no exposed native API) |
+| **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless, download manager | Done on Android: gapless, optional fade crossfade, karaoke lyrics, romanization, badges, download manager |
 | **M4** | Discovery + library — Home/Explore/Charts/Podcasts, Flow, stats + Rewind, metadata tools, themes, imports | Done on Android: Discover, Flow autoplay, Spotify list import, CSV helpers (recognition/Ambient/DNA deferred) |
 | **M5** | Integrations + platform — scrobbling, sharing, widgets, Android Auto | Done on Android: ListenBrainz/Last.fm outbox + song.link share (Discord/Link/Cast deferred) |
 | **M6** | Audio Lab + direct sources — 10-band EQ, 320 kbps + lossless direct playback, loopback relay | Done in Rust: JioSaavn 320, six lossless providers, loopback relay, Sources health panel (spatial/USB DAC deferred) |
 | **M7** | iOS parity + polish — CarPlay, Live Activities, background downloads, HIG polish, TestFlight/self-build packaging | Deferred (Android-first v1.0) |
-| **M8** | Hardening + v1.0 — full test suites, screenshot regression, audits, signed APKs, release candidate | In progress: Rust + typecheck green; signed APK via release workflow |
+| **M8** | Hardening + release — full test suites, screenshot regression, audits, signed APKs, release candidate | v1.3.0: Rust + typecheck + Jest green; signed APK via release workflow; on-device verification pending |
 
-The [parity matrix](./docs/agency/parity-matrix.md) is the single source of truth for v1.0 scope.
+The [parity matrix](./docs/agency/parity-matrix.md) is the single source of truth for release scope.
 
 ### Brand
 
@@ -109,7 +115,7 @@ TrK0's identity is a five-row dot-matrix wordmark and a 5×5 dot-matrix **0** ri
 ### Install
 
 > [!NOTE]
-> Signed Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). `v0.2.0` is an early Android checkpoint; the next and final release is `v1.0.0`, published once M3–M6 and the parity matrix are complete. There are no intermediate versions between `v0.2.0` and `v1.0.0`. Debug builds remain available as CI artifacts.
+> Signed Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). The current release is **v1.3.0** (`com.trk0.music`). There is no Google Play listing. Debug builds remain available as CI artifacts.
 
 | Platform | Install today | Public release plan |
 |:--|:--|:--|
@@ -151,7 +157,7 @@ See [docs/BUILD.md](./docs/BUILD.md) for workflow details, tool versions, the Re
 | [UPSTREAM.md](./docs/UPSTREAM.md) | Tracked upstream repositories and sync policy |
 | [lyrics.md](./docs/lyrics.md) | Lyrics lookup order, formats, and provider setup |
 | [android-auto.md](./docs/android-auto.md) | Android Auto status and developer testing |
-| [parity-matrix.md](./docs/agency/parity-matrix.md) | v1.0 release checklist and feature audit |
+| [parity-matrix.md](./docs/agency/parity-matrix.md) | Release checklist and feature audit |
 | [PRIVACY.md](./PRIVACY.md) | What stays on your device and what leaves it |
 | [SECURITY.md](./SECURITY.md) | Private vulnerability reporting and security boundary |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Build rules, branching, commits, review bar, release flow |

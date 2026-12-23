@@ -1,7 +1,7 @@
 # Product & build plan
 
-> **Version:** 1.2 — Serverless · **Updated:** 2026-12-22
-> **Status:** Final and in execution — M0 foundation complete (cloud CI green), M2 streaming core landed on Android; M3–M6 complete (Direct 320 kbps/lossless sources, lyrics providers, Discover/Flow, scrobbling, Sources UI); early Android release `v0.2.0` published. Next release is **`v1.0.0`** directly — no intermediate versions between 0.2 and 1.0. iOS work deferred.
+> **Version:** 1.3 — Online-only library · **Updated:** 2026-12-23
+> **Status:** Android release `v1.3.0` prepared — online-only navigation, Downloads/History/derived Artists/Genres, on-device playlists with bulk download and CSV export, automatic lyrics with offline romanization and karaoke mode, gapless/Flow autoplay and optional fade crossfade. M0–M6 are complete on Android; iOS work remains deferred.
 
 | Field | Value |
 | --- | --- |
@@ -21,7 +21,7 @@
 2. [Locked decisions](#2-locked-decisions)
 3. [Architecture](#3-architecture)
 4. [APIs, keys & accounts](#4-apis-keys--accounts)
-5. [Feature scope — v1.0 release gates](#5-feature-scope--v10-release-gates)
+5. [Feature scope — v1.3 release gates](#5-feature-scope--v13-release-gates)
 6. [Hosting — none](#6-hosting--none)
 7. [Milestones](#7-milestones)
 8. [Execution model](#8-execution-model)
@@ -66,7 +66,7 @@ It runs on **Android and iOS**, with a shared **Rust engine** that does the heav
 | **Sources UI** | Built-in source controls only (toggle 320 kbps / Lossless, quality preference, provider priority/health). No custom add-on server URLs. |
 | **Rooms** | **Removed.** No group listening, no relay. |
 | **TrK0 Link** | Echo Connect adapted to mobile-to-mobile LAN use (Android ↔ iOS, phone ↔ tablet): mDNS + 6-digit pairing + library/playlist/preferences sync + playback handoff/remote. Protocol designed so a future desktop client can join. |
-| **Release scope** | **Every remaining feature ships in v1.0.** Only two public releases are planned: early Android checkpoint `v0.2.0`, then final `v1.0.0` directly after M3–M6 and the parity matrix are complete — no intermediate versions. Milestones M3–M6 are the build order. Exclusions are Rooms, hosted add-on servers, and AI lyrics translation listed above. |
+| **Release scope** | Android `v1.3.0` is the current online-only library release. It includes downloads, history, derived artists/genres, on-device playlists, playlist CSV/M3U export, automatic lyrics, romanization, karaoke mode, Flow prefetch, optional crossfade and the EQ fix. Local-library tabs/scanner are removed. Deferred exclusions remain Rooms, hosted add-on servers, AI lyrics translation, iOS, Cast, Discord, LAN sync, recognition and spatial audio. |
 | **License** | **AGPL-3.0-only** for the mobile app (required by the MissingCore fork; compatible with Echo's GPL-3.0). The 320 kbps port keeps MIT attribution; the lossless port keeps GPL-3.0 attribution. |
 | **Distribution** | Android signed APK via GitHub Releases (optional F-Droid later); iOS self-build / TestFlight. No App Store or Play Store. No monetization. |
 | **iOS builds & QA** | Cloud macOS CI; no Apple ID yet → iOS Simulator until a free Apple ID (7-day device builds) or Apple Developer Program ($99/yr: TestFlight, push, CarPlay) is set up. QA hardware: Android phone + iOS Simulator. |
@@ -194,9 +194,9 @@ See [API_KEYS.md](./API_KEYS.md) for the full checklist and secret-handling rule
 
 ---
 
-## 5. Feature scope — v1.0 release gates
+## 5. Feature scope — v1.3 release gates
 
-Excluded by design: **TrK0 Rooms / group listening** and **hosted/custom add-on server support**. Everything else below ships in v1.0. Rows marked **platform equivalent** use native iOS capabilities where Android's exact mechanism does not exist. Track live status in the [parity matrix](./agency/parity-matrix.md).
+Excluded by design: **TrK0 Rooms / group listening**, **hosted/custom add-on server support**, and **local-library tabs/scanner** in v1.3. The online library ships with Downloads, History, Playlists and derived Artists/Genres. Rows marked **platform equivalent** use native iOS capabilities where Android's exact mechanism does not exist. Track live status in the [parity matrix](./agency/parity-matrix.md).
 
 ### A. Playback & streaming
 
@@ -310,7 +310,7 @@ See [HOSTING.md](./HOSTING.md). Summary:
 
 ## 7. Milestones
 
-Internal build order — all remaining features ship in v1.0. **Release policy:** `v0.2.0` is the only pre-v1.0 public release; the next release is final **`v1.0.0`**, cut once M3–M6 are complete and the parity/hardening gate is signed off. No versions between 0.2 and 1.0.
+Internal build order. **Release policy:** Android **`v1.3.0`** is the current online-only library release; iOS, Cast, Discord, LAN sync, recognition, spatial audio and true overlapping crossfade remain deferred until their platform/native prerequisites exist.
 
 **Progress (2026-12-22):**
 
@@ -329,7 +329,7 @@ Internal build order — all remaining features ship in v1.0. **Release policy:*
 | **M5** | Integrations + platform | Last.fm/ListenBrainz, Discord, Odesli, share card, ringtone, Cast/AirPlay, Android Auto/CarPlay shell, widgets + Live Activities/Dynamic Island, TrK0 Link, source status surfaces | Integration tests; widgets/CarPlay demos; Link E2E between two devices | XL |
 | **M6** | Audio Lab + built-in direct sources | 10-band EQ/AutoEq, spatial audio, USB DAC/bit-perfect + telemetry; port JioSaavn 320 kbps + lossless providers into `trk0-sources`; on-device loopback relay; Sources UI; real 320 kbps + lossless direct playback on both platforms | §5 E checked; 320k + lossless playback verified on device with no server | XL |
 | **M7** | iOS parity + polish | Full iOS UX adaptation, CarPlay, Live Activities/Dynamic Island, background downloads, local-network Link, HIG polish; TestFlight/self-build packaging | §5 iOS rows checked; iOS checklist 100% or documented platform limits | L |
-| **M8** | Hardening + v1.0 release | Full test suites (Rust, Jest, XCTest, Maestro/Detox E2E), screenshot regression, memory/perf/battery budgets, security audit, a11y, i18n, CI; signed Android APK; iOS release build; full parity audit sign-off; README, privacy, disclaimers | Every §5 checkbox signed off; all gates green; release candidate built | M |
+| **M8** | Hardening + release | Full test suites (Rust, Jest, XCTest, Maestro/Detox E2E), screenshot regression, memory/perf/battery budgets, security audit, a11y, i18n, CI; signed Android APK; iOS release build; full parity audit sign-off; README, privacy, disclaimers | Every §5 checkbox signed off; all gates green; release candidate built | M |
 
 **Critical path:** M0 → M1 → M2 → M3 → M4 → M5/M6 (parallelizable) → M7 → M8.
 

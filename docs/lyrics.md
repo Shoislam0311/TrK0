@@ -7,12 +7,18 @@ TrK0 displays lyrics that are user-owned, locally stored, or served by a provide
 Lyrics can be attached in two ways:
 
 1. **Manually** — by writing out the lyrics or importing a `.lrc` or `.txt` file containing the lyrics.
-2. **Automatically** — while on the Now Playing screen with lyrics enabled, in this order:
+2. **Automatically** — TrK0 looks for lyrics whenever the active track changes (no need to open the Now Playing screen first), in this order:
    1. Embedded lyrics in the audio file.
    2. An adjacent `.lrc` file with the same name as the playing track (excluding the extension). `.txt` files are not read automatically for security reasons.
    3. **User-provided** lyrics providers.
 
-If lyrics are enabled and a "Manage Lyrics" button appears, none of the automatic methods found lyrics.
+If a "Manage Lyrics" button appears, none of the automatic methods found lyrics.
+
+## Romanization and karaoke
+
+- **Romanization** — non-Latin lyrics can be displayed in readable Latin script without contacting a translation service. It is rule-based transliteration (sound, not meaning) and preserves line/word timestamps. Example: `आज की रात` → **aaj ki raat**.
+- **Karaoke mode** — a focused fullscreen lyric presentation with larger text and stronger active-word highlighting. Enable it from the Now Playing karaoke button or `Settings > Lyrics > Karaoke mode`.
+- Romanization can be toggled independently in Lyrics settings or from the lyric overlay.
 
 When one or more lyric providers are defined, you can choose which provider to use on the Now Playing screen. If a provider finds nothing, cached lyrics are shown instead.
 
@@ -69,12 +75,13 @@ If `isJSONResponse` is `false`, leave traversed fields empty because the respons
 
 ## Supported lyric formats
 
-Unless a provided format is supported, lyrics render as a static string. For synchronized lyrics, clicking a line seeks to the start of that line — seeking to a specific word is not supported.
+Unless a provided format is supported, lyrics render as a static string. For line-synchronized lyrics, clicking a line seeks to the start of that line. Word-synced lyrics highlight individual words and stay aligned with playback; clicking still seeks by line.
 
 | Format | Notes |
 | --- | --- |
 | `LRC` | Every line starts with `[mm:ss.ms]` or `[mm:ss]`. Tags at the start of the lyrics with a similar format (for example `[ti:]`) are ignored. |
 | `LRC A2` | In addition to `LRC`: supports word/syllable timestamps with square or angle brackets (for example `[mm:ss.ms]`, `<mm:ss.ms>`). |
+| `LRCLIB lyricsfile` | Word-synced YAML from the built-in LRCLIB word-synced provider, including per-word timings. |
 | `TTML` | Not every feature of `TTML` is supported. For example, inline assistant content (background vocals) renders as a separate line. |
 
 ## Attribution
