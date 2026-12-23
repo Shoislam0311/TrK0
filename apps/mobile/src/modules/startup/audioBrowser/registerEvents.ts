@@ -11,7 +11,7 @@ import { playbackStore } from "~/stores/Playback/store";
 import { PlaybackControls, Queue } from "~/stores/Playback/actions";
 import { preferenceStore } from "~/stores/Preference/store";
 import { sessionStore } from "~/stores/Session/store";
-import { saveOnlineList } from "~/data/online/api";
+import { recordTrackDuration, saveOnlineList } from "~/data/online/api";
 import { relatedTracks } from "@trk0/core";
 import { TrackListeningSession } from "~/modules/insights/core/TrackListeningSession";
 import { AppCleanUp } from "../scanning/core/cleanup";
@@ -174,6 +174,23 @@ export function registerEvents() {
   AudioBrowser.onProgressUpdated.addListener(async (e) => {
     //? Ignore the 1st emitted event as it returns `duration = 0`.
     if (e.duration === 0) return;
+    const currentTrack = playbackStore.getState().activeTrack;
+    if (currentTrack) {
+      const duration = Math.round(e.duration);
+      if (
+        duration > 0 &&
+        (!currentTrack.duration ||
+          Math.abs(currentTrack.duration - duration) > 2)
+      ) {
+        playbackStore.setState({
+          activeTrack: { ...currentTrack, duration },
+        });
+        void recordTrackDuration(currentTrack.id, duration).catch(() => {});
+      }
+      if (gaplessPlaybackContext.duration <= 0) {
+        gaplessPlaybackContext.duration = e.duration;
+      }
+    }
     playbackStore.setState({ lastPosition: e.position });
 
     const { repeat } = playbackStore.getState();
@@ -286,7 +303,7 @@ export function registerEvents() {
     }
     gaplessPlaybackContext = {
       buffering: false,
-      duration: e.track.duration!,
+      duration: e.track.duration ?? -1,
       nextSnapshot: undefined,
     };
 

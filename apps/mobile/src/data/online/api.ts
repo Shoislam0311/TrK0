@@ -1,7 +1,7 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import {
   browseCollection,
@@ -68,6 +68,19 @@ export async function recordStreamQuality(
       ...(genre ? { onlineGenre: genre } : {}),
     })
     .where(eq(tracks.id, trackId));
+}
+
+/** Fill in a missing track duration once the player reports the real length. */
+export async function recordTrackDuration(
+  trackId: string,
+  durationSeconds: number,
+) {
+  const duration = Math.round(durationSeconds);
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  await db
+    .update(tracks)
+    .set({ duration })
+    .where(and(eq(tracks.id, trackId), sql`${tracks.duration} <= 0`));
 }
 //#endregion
 

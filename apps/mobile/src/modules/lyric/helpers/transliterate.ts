@@ -4,7 +4,7 @@
 import type { SynchronizedLine } from "./parser/utils";
 
 /**
- * Offline rule-based romanization for Indic and Arabic-script lyrics.
+ * Offline rule-based romanization for lyrics in major non-Latin scripts.
  * This is transliteration (sound), never translation, and runs fully on-device.
  */
 
@@ -19,6 +19,8 @@ type ScriptTable = {
   virama?: string;
   /** Combining nukta that may follow a consonant. */
   nukta?: string;
+  /** Base consonant + nukta romanizations (when the input is decomposed). */
+  nuktaConsonants?: Record<string, string>;
   /** Latin vowel appended to a bare consonant. */
   inherentVowel?: string;
   /** Indo-Aryan languages drop a word-final inherent vowel (schwa deletion). */
@@ -98,14 +100,14 @@ const Devanagari: ScriptTable = {
     स: "s",
     ह: "h",
     ळ: "l",
-    क़: "q",
-    ख़: "kh",
-    ग़: "gh",
-    ज़: "z",
-    ड़: "r",
-    ढ़: "rh",
-    फ़: "f",
-    य़: "y",
+    "\u0958": "q",
+    "\u0959": "kh",
+    "\u095a": "gh",
+    "\u095b": "z",
+    "\u095c": "r",
+    "\u095d": "rh",
+    "\u095e": "f",
+    "\u095f": "y",
   },
   marks: { "ं": "n", "ँ": "n", "ः": "h", "़": "", "्": "", ॐ: "om", "।": "." },
   digits: {
@@ -122,6 +124,16 @@ const Devanagari: ScriptTable = {
   },
   virama: "्",
   nukta: "़",
+  nuktaConsonants: {
+    क: "q",
+    ख: "kh",
+    ग: "gh",
+    ज: "z",
+    ड: "r",
+    ढ: "rh",
+    फ: "f",
+    य: "y",
+  },
   inherentVowel: "a",
   finalSchwaDeletion: true,
 };
@@ -186,9 +198,9 @@ const Bengali: ScriptTable = {
     ষ: "sh",
     স: "s",
     হ: "h",
-    ড়: "r",
-    ঢ়: "rh",
-    য়: "y",
+    "\u09dc": "r",
+    "\u09dd": "rh",
+    "\u09df": "y",
     ৎ: "t",
   },
   marks: { "ং": "ng", "ঁ": "n", "ঃ": "h", "্": "" },
@@ -206,6 +218,11 @@ const Bengali: ScriptTable = {
   },
   virama: "্",
   nukta: "়",
+  nuktaConsonants: {
+    ড: "r",
+    ঢ: "rh",
+    য: "y",
+  },
   inherentVowel: "a",
   finalSchwaDeletion: true,
 };
@@ -273,6 +290,7 @@ const Gurmukhi: ScriptTable = {
     ਜ਼: "z",
     ਫ਼: "f",
     ੜ: "r",
+    "\u0a33": "l",
   },
   marks: { "ਂ": "n", "ੰ": "n", "ਃ": "h", ੴ: "ik onkar", "੍": "" },
   digits: {
@@ -289,6 +307,13 @@ const Gurmukhi: ScriptTable = {
   },
   virama: "੍",
   nukta: "਼",
+  nuktaConsonants: {
+    ਖ: "kh",
+    ਗ: "gh",
+    ਜ: "z",
+    ਫ: "f",
+    ਸ: "sh",
+  },
   inherentVowel: "a",
   finalSchwaDeletion: true,
 };
@@ -799,14 +824,18 @@ const Arabic: ScriptTable = {
   consonants: {
     ب: "b",
     ت: "t",
+    ٹ: "t",
     ث: "th",
     ج: "j",
     ح: "h",
     خ: "kh",
     د: "d",
+    ڈ: "d",
     ذ: "dh",
     ر: "r",
+    ڑ: "r",
     ز: "z",
+    ژ: "zh",
     س: "s",
     ش: "sh",
     ص: "s",
@@ -818,22 +847,25 @@ const Arabic: ScriptTable = {
     ف: "f",
     ق: "q",
     ك: "k",
+    ک: "k",
     ل: "l",
     م: "m",
     ن: "n",
+    ں: "n",
     ه: "h",
+    ہ: "h",
+    ھ: "h",
     ة: "h",
+    ۃ: "h",
+    ۂ: "h",
     ء: "'",
-    ژ: "zh",
     چ: "ch",
     پ: "p",
     گ: "g",
-    ک: "k",
     ی: "y",
     ے: "e",
-    ں: "n",
-    ھ: "h",
-    ۃ: "h",
+    ۓ: "e",
+    ۀ: "e",
   },
   marks: { "ْ": "", "ّ": "", ـ: "", "ٔ": "", "ٕ": "" },
   digits: {
@@ -861,6 +893,421 @@ const Arabic: ScriptTable = {
   inherentVowel: "",
 };
 
+function alphabetTable(
+  ranges: Array<[number, number]>,
+  letters: Record<string, string>,
+  extras?: Partial<ScriptTable>,
+): ScriptTable {
+  const consonants: Record<string, string> = {};
+  for (const [char, roman] of Object.entries(letters)) {
+    consonants[char] = roman;
+    const upper = char.toUpperCase();
+    if (upper !== char) {
+      consonants[upper] =
+        roman.length > 0 ? roman[0]!.toUpperCase() + roman.slice(1) : "";
+    }
+  }
+  return {
+    ranges,
+    independentVowels: {},
+    vowelSigns: {},
+    consonants,
+    marks: {},
+    inherentVowel: "",
+    ...extras,
+  };
+}
+
+const Cyrillic = alphabetTable([[0x0400, 0x052f]], {
+  а: "a",
+  б: "b",
+  в: "v",
+  г: "g",
+  д: "d",
+  е: "e",
+  ё: "yo",
+  ж: "zh",
+  з: "z",
+  и: "i",
+  й: "y",
+  к: "k",
+  л: "l",
+  м: "m",
+  н: "n",
+  о: "o",
+  п: "p",
+  р: "r",
+  с: "s",
+  т: "t",
+  у: "u",
+  ф: "f",
+  х: "kh",
+  ц: "ts",
+  ч: "ch",
+  ш: "sh",
+  щ: "shch",
+  ъ: "",
+  ы: "y",
+  ь: "",
+  э: "e",
+  ю: "yu",
+  я: "ya",
+  і: "i",
+  ї: "yi",
+  є: "ye",
+  ґ: "g",
+  ў: "w",
+  ј: "j",
+  љ: "lj",
+  њ: "nj",
+  ћ: "ch",
+  ђ: "dj",
+  џ: "dzh",
+  ѕ: "dz",
+  ѓ: "gj",
+  ќ: "kj",
+});
+
+const Greek = alphabetTable([[0x0370, 0x03ff]], {
+  α: "a",
+  β: "v",
+  γ: "g",
+  δ: "d",
+  ε: "e",
+  ζ: "z",
+  η: "i",
+  θ: "th",
+  ι: "i",
+  κ: "k",
+  λ: "l",
+  μ: "m",
+  ν: "n",
+  ξ: "x",
+  ο: "o",
+  π: "p",
+  ρ: "r",
+  σ: "s",
+  ς: "s",
+  τ: "t",
+  υ: "y",
+  φ: "f",
+  χ: "ch",
+  ψ: "ps",
+  ω: "o",
+  ά: "a",
+  έ: "e",
+  ή: "i",
+  ί: "i",
+  ό: "o",
+  ύ: "y",
+  ώ: "o",
+  ϊ: "i",
+  ϋ: "y",
+  ΐ: "i",
+  ΰ: "y",
+});
+
+const Hebrew = alphabetTable(
+  [[0x0590, 0x05ff]],
+  {
+    א: "'",
+    ב: "b",
+    ג: "g",
+    ד: "d",
+    ה: "h",
+    ו: "v",
+    ז: "z",
+    ח: "ch",
+    ט: "t",
+    י: "y",
+    כ: "k",
+    ך: "k",
+    ל: "l",
+    מ: "m",
+    ם: "m",
+    נ: "n",
+    ן: "n",
+    ס: "s",
+    ע: "'",
+    פ: "p",
+    ף: "f",
+    צ: "ts",
+    ץ: "ts",
+    ק: "k",
+    ר: "r",
+    ש: "sh",
+    ת: "t",
+  },
+  {
+    marks: {
+      "\u05b0": "e",
+      "\u05b1": "e",
+      "\u05b2": "a",
+      "\u05b3": "o",
+      "\u05b4": "i",
+      "\u05b5": "e",
+      "\u05b6": "e",
+      "\u05b7": "a",
+      "\u05b8": "a",
+      "\u05b9": "o",
+      "\u05bb": "u",
+      "\u05bc": "",
+      "\u05bf": "",
+      "\u05c1": "",
+      "\u05c2": "",
+      "\u05c7": "o",
+      "\u05be": "-",
+      "\u05f3": "'",
+      "\u05f4": '"',
+    },
+  },
+);
+
+const HangulInitials = [
+  "g",
+  "kk",
+  "n",
+  "d",
+  "tt",
+  "r",
+  "m",
+  "b",
+  "pp",
+  "s",
+  "ss",
+  "",
+  "j",
+  "jj",
+  "ch",
+  "k",
+  "t",
+  "p",
+  "h",
+];
+const HangulMedials = [
+  "a",
+  "ae",
+  "ya",
+  "yae",
+  "eo",
+  "e",
+  "yeo",
+  "ye",
+  "o",
+  "wa",
+  "wae",
+  "oe",
+  "yo",
+  "u",
+  "wo",
+  "we",
+  "wi",
+  "yu",
+  "eu",
+  "ui",
+  "i",
+];
+const HangulFinals = [
+  "",
+  "g",
+  "kk",
+  "gs",
+  "n",
+  "nj",
+  "nh",
+  "d",
+  "l",
+  "lg",
+  "lm",
+  "lb",
+  "ls",
+  "lt",
+  "lp",
+  "lh",
+  "m",
+  "b",
+  "bs",
+  "s",
+  "ss",
+  "ng",
+  "j",
+  "ch",
+  "k",
+  "t",
+  "p",
+  "h",
+];
+
+function romanizeHangulSyllable(codePoint: number) {
+  const index = codePoint - 0xac00;
+  const initial = Math.floor(index / 588);
+  const medial = Math.floor((index % 588) / 28);
+  const final = index % 28;
+  return (
+    (HangulInitials[initial] ?? "") +
+    (HangulMedials[medial] ?? "") +
+    (HangulFinals[final] ?? "")
+  );
+}
+
+const HiraganaRomanization: Record<string, string> = {
+  あ: "a",
+  い: "i",
+  う: "u",
+  え: "e",
+  お: "o",
+  か: "ka",
+  き: "ki",
+  く: "ku",
+  け: "ke",
+  こ: "ko",
+  さ: "sa",
+  し: "shi",
+  す: "su",
+  せ: "se",
+  そ: "so",
+  た: "ta",
+  ち: "chi",
+  つ: "tsu",
+  て: "te",
+  と: "to",
+  な: "na",
+  に: "ni",
+  ぬ: "nu",
+  ね: "ne",
+  の: "no",
+  は: "ha",
+  ひ: "hi",
+  ふ: "fu",
+  へ: "he",
+  ほ: "ho",
+  ま: "ma",
+  み: "mi",
+  む: "mu",
+  め: "me",
+  も: "mo",
+  や: "ya",
+  ゆ: "yu",
+  よ: "yo",
+  ら: "ra",
+  り: "ri",
+  る: "ru",
+  れ: "re",
+  ろ: "ro",
+  わ: "wa",
+  ゐ: "i",
+  ゑ: "e",
+  を: "o",
+  ん: "n",
+  が: "ga",
+  ぎ: "gi",
+  ぐ: "gu",
+  げ: "ge",
+  ご: "go",
+  ざ: "za",
+  じ: "ji",
+  ず: "zu",
+  ぜ: "ze",
+  ぞ: "zo",
+  だ: "da",
+  ぢ: "ji",
+  づ: "zu",
+  で: "de",
+  ど: "do",
+  ば: "ba",
+  び: "bi",
+  ぶ: "bu",
+  べ: "be",
+  ぼ: "bo",
+  ぱ: "pa",
+  ぴ: "pi",
+  ぷ: "pu",
+  ぺ: "pe",
+  ぽ: "po",
+  ゔ: "vu",
+  ぁ: "a",
+  ぃ: "i",
+  ぅ: "u",
+  ぇ: "e",
+  ぉ: "o",
+  ゃ: "ya",
+  ゅ: "yu",
+  ょ: "yo",
+  ゎ: "wa",
+  ゕ: "ka",
+  ゖ: "ke",
+};
+
+const KanaCombinations: Record<string, string> = {
+  きゃ: "kya",
+  きゅ: "kyu",
+  きょ: "kyo",
+  しゃ: "sha",
+  しゅ: "shu",
+  しょ: "sho",
+  しぇ: "she",
+  ちゃ: "cha",
+  ちゅ: "chu",
+  ちょ: "cho",
+  ちぇ: "che",
+  にゃ: "nya",
+  にゅ: "nyu",
+  にょ: "nyo",
+  ひゃ: "hya",
+  ひゅ: "hyu",
+  ひょ: "hyo",
+  みゃ: "mya",
+  みゅ: "myu",
+  みょ: "myo",
+  りゃ: "rya",
+  りゅ: "ryu",
+  りょ: "ryo",
+  ぎゃ: "gya",
+  ぎゅ: "gyu",
+  ぎょ: "gyo",
+  じゃ: "ja",
+  じゅ: "ju",
+  じょ: "jo",
+  じぇ: "je",
+  びゃ: "bya",
+  びゅ: "byu",
+  びょ: "byo",
+  ぴゃ: "pya",
+  ぴゅ: "pyu",
+  ぴょ: "pyo",
+  てぃ: "ti",
+  でぃ: "di",
+  とぅ: "tu",
+  どぅ: "du",
+  ふぁ: "fa",
+  ふぃ: "fi",
+  ふぇ: "fe",
+  ふぉ: "fo",
+  うぃ: "wi",
+  うぇ: "we",
+  うぉ: "wo",
+  ゔぁ: "va",
+  ゔぃ: "vi",
+  ゔぇ: "ve",
+  ゔぉ: "vo",
+};
+
+function toHiraganaChar(char: string) {
+  const codePoint = char.codePointAt(0) ?? 0;
+  if (codePoint >= 0x30a1 && codePoint <= 0x30f6) {
+    return String.fromCodePoint(codePoint - 0x60);
+  }
+  return char;
+}
+
+function isKanaCodePoint(codePoint: number) {
+  return (
+    (codePoint >= 0x3041 && codePoint <= 0x3096) ||
+    (codePoint >= 0x30a1 && codePoint <= 0x30fa) ||
+    codePoint === 0x30fc
+  );
+}
+
 const ScriptTables: ScriptTable[] = [
   Devanagari,
   Bengali,
@@ -872,10 +1319,15 @@ const ScriptTables: ScriptTable[] = [
   Kannada,
   Malayalam,
   Arabic,
+  Cyrillic,
+  Greek,
+  Hebrew,
 ];
 
 const NativeScriptRegex =
-  /[\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0980-\u09ff\u0a00-\u0a7f\u0a80-\u0aff\u0b00-\u0b7f\u0b80-\u0bff\u0c00-\u0c7f\u0c80-\u0cff\u0d00-\u0d7f\u0fb50-\ufdff\ufe70-\ufeff]/;
+  /[\u0370-\u03ff\u0400-\u052f\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0980-\u09ff\u0a00-\u0a7f\u0a80-\u0aff\u0b00-\u0b7f\u0b80-\u0bff\u0c00-\u0c7f\u0c80-\u0cff\u0d00-\u0d7f\u3041-\u3096\u30a1-\u30fa\u30fc\uac00-\ud7a3\u0fb50-\ufdff\ufe70-\ufeff]/;
+const KanaRegex = /[\u3041-\u3096\u30a1-\u30fa\u30fc]/;
+const HanRegex = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
 /** Any non-Latin script supported by the online transliteration API. */
 const NonLatinScriptRegex =
   /[\u0370-\u052f\u0530-\u058f\u0590-\u08ff\u0900-\u0dff\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u10a0-\u10ff\u1100-\u11ff\u1200-\u139f\u1780-\u17ff\u19e0-\u19ff\u3040-\u30ff\u3130-\u318f\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\ufb50-\ufdff\ufe70-\ufeff\uff66-\uff9f\uffa0-\uffdc]/;
@@ -888,15 +1340,77 @@ function tableFor(codePoint: number) {
 
 function transliterate(text: string) {
   if (!NativeScriptRegex.test(text)) return text;
+  // Kanji readings need a dictionary/online lookup; keep mixed Japanese text
+  // intact rather than half-romanizing only the kana around it.
+  if (KanaRegex.test(text) && HanRegex.test(text)) return text;
 
-  const chars = [...text.normalize("NFC")];
+  // No `String.prototype.normalize` dependency: Android JS engines may omit it.
+  const chars = [...text];
   let output = "";
+  let geminate = false;
 
   for (let index = 0; index < chars.length; index++) {
     const char = chars[index]!;
     const codePoint = char.codePointAt(0) ?? 0;
-    const table = tableFor(codePoint);
 
+    // Combining marks that aren't part of a table's own script block.
+    if (
+      (codePoint >= 0x0300 && codePoint <= 0x036f) ||
+      codePoint === 0x3099 ||
+      codePoint === 0x309a
+    ) {
+      continue;
+    }
+
+    if (codePoint >= 0xac00 && codePoint <= 0xd7a3) {
+      output += romanizeHangulSyllable(codePoint);
+      geminate = false;
+      continue;
+    }
+
+    if (codePoint === 0x30fc) {
+      const last = output.slice(-1).toLowerCase();
+      if ("aeiou".includes(last)) output += last;
+      geminate = false;
+      continue;
+    }
+
+    if (isKanaCodePoint(codePoint)) {
+      const hiragana = toHiraganaChar(char);
+      if (hiragana === "っ") {
+        geminate = true;
+        continue;
+      }
+      let romaji: string | undefined;
+      const next = chars[index + 1];
+      if (next) {
+        const combination = KanaCombinations[hiragana + toHiraganaChar(next)];
+        if (combination) {
+          romaji = combination;
+          index++;
+        }
+      }
+      romaji ??= HiraganaRomanization[hiragana];
+      if (romaji === undefined) {
+        output += char;
+        geminate = false;
+        continue;
+      }
+      if (geminate) {
+        const first = romaji.match(/^[a-z]/)?.[0];
+        if (first) romaji = first + romaji;
+        geminate = false;
+      }
+      output += romaji;
+      continue;
+    }
+
+    if (geminate) {
+      output += "tsu";
+      geminate = false;
+    }
+
+    const table = tableFor(codePoint);
     if (!table) {
       output += char;
       continue;
@@ -908,7 +1422,10 @@ function transliterate(text: string) {
       if (hasNukta) nextIndex++;
       const afterNukta = chars[nextIndex];
 
-      output += table.consonants[char];
+      output +=
+        hasNukta && table.nuktaConsonants?.[char] !== undefined
+          ? table.nuktaConsonants[char]!
+          : table.consonants[char]!;
       if (afterNukta === table.virama) {
         index = nextIndex;
       } else if (afterNukta && table.vowelSigns[afterNukta] !== undefined) {
@@ -993,6 +1510,22 @@ const MAX_CHUNK_ENCODED_CHARS = 12000;
 /** Delimiter used when Google merges newline-separated lines (e.g. Japanese). */
 const LINE_DELIMITER = "|||";
 const LINE_DELIMITER_REGEX = /\s*\|\s*\|\s*\|\s*/;
+const GOOGLE_TIMEOUT_MS = 8000;
+const TRANSLITERATION_CACHE_LIMIT = 512;
+const transliterationCache = new Map<string, string>();
+
+function cacheTransliteration(key: string, value: string) {
+  if (transliterationCache.has(key)) transliterationCache.delete(key);
+  transliterationCache.set(key, value);
+  if (transliterationCache.size > TRANSLITERATION_CACHE_LIMIT) {
+    const oldest = transliterationCache.keys().next().value;
+    if (oldest !== undefined) transliterationCache.delete(oldest);
+  }
+}
+
+export function clearTransliterationCache() {
+  transliterationCache.clear();
+}
 
 /** Group lines into chunks without splitting a line in half. */
 export function chunkLinesByEncodedLength(
@@ -1019,68 +1552,167 @@ export function chunkLinesByEncodedLength(
 }
 
 async function fetchGoogleTransliteration(text: string, signal?: AbortSignal) {
+  if (signal?.aborted) return null;
+  if (transliterationCache.has(text)) {
+    return transliterationCache.get(text) ?? null;
+  }
+  // Only successful transliterations are cached so a temporary network error
+  // or bad response doesn't permanently disable romanization for that line.
+
   const url =
     "https://translate.googleapis.com/translate_a/single" +
     `?client=gtx&sl=auto&tl=en&dt=t&dt=rm&q=${encodeURIComponent(text)}`;
-  const response = await fetch(url, {
-    headers: { "User-Agent": "TrK0" },
-    signal,
-  });
-  if (!response.ok) return null;
-  return parseGoogleTransliteration(await response.json());
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
+  const timeout = setTimeout(() => controller.abort(), GOOGLE_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": "TrK0" },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`Google transliteration failed (${response.status})`);
+    }
+    const parsed = parseGoogleTransliteration(await response.json());
+    if (parsed) cacheTransliteration(text, parsed);
+    return parsed;
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+async function fetchTranslatedChunk(
+  lines: string[],
+  signal?: AbortSignal,
+): Promise<Array<string | null>> {
+  const nulls = () => lines.map(() => null);
+  if (lines.length === 0) return [];
+  if (signal?.aborted) return nulls();
+
+  if (lines.length === 1) {
+    try {
+      const result = await fetchGoogleTransliteration(lines[0]!, signal);
+      return [result];
+    } catch {
+      return nulls();
+    }
+  }
+
+  let plain: string | null;
+  try {
+    plain = await fetchGoogleTransliteration(lines.join("\n"), signal);
+  } catch {
+    return nulls();
+  }
+  if (plain) {
+    const split = plain.split("\n");
+    if (split.length === lines.length) return split;
+  }
+
+  // Google merges newline-separated lines for some scripts (e.g. Japanese);
+  // retry with a sentinel it preserves (surfacing as `|||` or `| | |`).
+  let delimited: string | null;
+  try {
+    delimited = await fetchGoogleTransliteration(
+      lines.join(`\n${LINE_DELIMITER}\n`),
+      signal,
+    );
+  } catch {
+    return nulls();
+  }
+  if (delimited) {
+    const split = delimited.split(LINE_DELIMITER_REGEX);
+    if (split.length === lines.length) return split;
+  }
+
+  if (signal?.aborted) return nulls();
+  // Last resort: translate subsets individually so one merged chunk doesn't
+  // leave every line untranslated.
+  const mid = Math.ceil(lines.length / 2);
+  const left = await fetchTranslatedChunk(lines.slice(0, mid), signal);
+  const right = await fetchTranslatedChunk(lines.slice(mid), signal);
+  return [...left, ...right];
 }
 
 /**
- * Romanize lines through Google in bounded chunks. Lines whose chunk failed or
- * returned an unexpected line count get `null` so callers fall back offline.
+ * Romanize lines through Google in bounded chunks. Blank lines and lines
+ * without a non-Latin script are skipped so mixed-language lyrics don't make
+ * Google misdetect the whole chunk. Failed chunks get `null` so callers fall
+ * back offline.
  */
 async function fetchGoogleTransliterationLines(
   lines: string[],
   signal?: AbortSignal,
 ) {
-  const results: Array<string | null> = [];
-  for (const chunk of chunkLinesByEncodedLength(lines)) {
-    if (signal?.aborted) {
-      results.push(...chunk.map(() => null));
-      continue;
+  const results: Array<string | null> = lines.map(() => null);
+  const entries = lines
+    .map((line, index) => ({ line, index }))
+    .filter(({ line }) => line.trim().length > 0);
+  const chunks: Array<Array<{ line: string; index: number }>> = [];
+  let current: Array<{ line: string; index: number }> = [];
+  let currentLength = 0;
+  for (const entry of entries) {
+    const lineLength = encodeURIComponent(entry.line).length + 15;
+    if (
+      current.length > 0 &&
+      currentLength + lineLength > MAX_CHUNK_ENCODED_CHARS
+    ) {
+      chunks.push(current);
+      current = [];
+      currentLength = 0;
     }
+    current.push(entry);
+    currentLength += lineLength;
+  }
+  if (current.length > 0) chunks.push(current);
+
+  for (const chunk of chunks) {
+    if (signal?.aborted) return results;
     try {
-      const result = await fetchGoogleTransliteration(chunk.join("\n"), signal);
-      let translated: string[] | null = null;
-      if (result) {
-        const split = result.split("\n");
-        if (split.length === chunk.length) {
-          translated = split;
-        } else if (chunk.length > 1) {
-          // Google merges newline-separated Japanese lines into one; retry
-          // with a sentinel it keeps (surfacing either as `|||` or `| | |`).
-          const delimited = await fetchGoogleTransliteration(
-            chunk.join(`\n${LINE_DELIMITER}\n`),
-            signal,
-          );
-          const delimitedSplit = delimited?.split(LINE_DELIMITER_REGEX);
-          if (delimitedSplit?.length === chunk.length) {
-            translated = delimitedSplit;
-          }
-        }
-      }
-      if (translated) results.push(...translated);
-      else results.push(...chunk.map(() => null));
+      const translated = await fetchTranslatedChunk(
+        chunk.map((entry) => entry.line),
+        signal,
+      );
+      chunk.forEach((entry, index) => {
+        const value = translated[index];
+        if (value != null && value.trim()) results[entry.index] = value;
+      });
     } catch {
-      results.push(...chunk.map(() => null));
+      // Keep nulls for this chunk so callers fall back per line.
     }
   }
   return results;
+}
+
+function nonLatinLineIndexes(lines: string[]) {
+  return lines
+    .map((line, index) => (NonLatinScriptRegex.test(line) ? index : -1))
+    .filter((index) => index >= 0);
 }
 
 /** Convert text using Google's transliteration API, falling back to offline. */
 export async function romanizeTextOnline(text: string, signal?: AbortSignal) {
   if (!NonLatinScriptRegex.test(text)) return text;
   const lines = text.split("\n");
-  const translated = await fetchGoogleTransliterationLines(lines, signal);
-  return lines
-    .map((line, index) => translated[index] ?? romanizeText(line))
-    .join("\n");
+  const targets = nonLatinLineIndexes(lines);
+  if (targets.length === 0) return text;
+
+  const translated = await fetchGoogleTransliterationLines(
+    targets.map((index) => lines[index]!),
+    signal,
+  );
+  const output = [...lines];
+  targets.forEach((lineIndex, index) => {
+    const value = translated[index];
+    if (value != null && value.trim()) output[lineIndex] = value;
+    else output[lineIndex] = romanizeText(lines[lineIndex]!);
+  });
+  return output.join("\n");
 }
 
 function romanizeLineOffline(line: SynchronizedLine): SynchronizedLine {
@@ -1091,6 +1723,13 @@ function romanizeLineOffline(line: SynchronizedLine): SynchronizedLine {
       word: romanizeText(word.word),
     })),
   };
+}
+
+function preserveEdgeWhitespace(original: string, value: string) {
+  const leading = original.match(/^\s*/)?.[0] ?? "";
+  const rest = original.slice(leading.length);
+  const trailing = rest.match(/\s*$/)?.[0] ?? "";
+  return `${leading}${value}${trailing}`;
 }
 
 /**
@@ -1104,39 +1743,58 @@ export async function romanizeLyricsOnline(
   if (!Array.isArray(lyrics)) {
     return romanizeTextOnline(lyrics, signal);
   }
-  if (
-    lyrics.every(
-      (line) =>
-        !NonLatinScriptRegex.test(line.words.map((w) => w.word).join("")),
-    )
-  ) {
-    return lyrics;
-  }
 
   const lineTexts = lyrics.map((line) =>
     line.words.map((word) => word.word).join(""),
   );
+  const targets = nonLatinLineIndexes(lineTexts);
+  if (targets.length === 0) return lyrics;
+
   const translatedLines = await fetchGoogleTransliterationLines(
-    lineTexts,
+    targets.map((index) => lineTexts[index]!),
     signal,
   );
+  const byLine = new Map<number, string>();
+  targets.forEach((lineIndex, index) => {
+    const value = translatedLines[index];
+    if (value != null && value.trim()) byLine.set(lineIndex, value);
+  });
 
   return lyrics.map((line, lineIndex) => {
-    const translated = translatedLines[lineIndex];
+    const translated = byLine.get(lineIndex);
     if (!translated?.trim()) return romanizeLineOffline(line);
+    const translatedText = translated.trim();
 
-    const tokens = translated.trim().split(/\s+/).filter(Boolean);
+    // LRC synced lyrics store the whole line as one timed word.
+    if (line.words.length === 1) {
+      const word = line.words[0]!;
+      return {
+        ...line,
+        words: [
+          {
+            ...word,
+            word: preserveEdgeWhitespace(word.word, translatedText),
+          },
+        ],
+      };
+    }
+
+    const tokens = translatedText.split(/\s+/).filter(Boolean);
     if (tokens.length !== line.words.length) {
       const offline = romanizeLineOffline(line);
       // CJK scripts aren't covered offline, so keep the online line as a
       // single untimed-word line instead of showing the original script.
       if (NonLatinScriptRegex.test(offline.words.map((w) => w.word).join(""))) {
+        const firstWord = line.words[0];
         return {
           ...line,
           words: [
             {
-              timeMS: line.words[0]?.timeMS ?? line.timeMS,
-              word: translated.trim(),
+              timeMS: firstWord?.timeMS ?? line.timeMS,
+              word: preserveEdgeWhitespace(
+                firstWord?.word ?? "",
+                translatedText,
+              ),
             },
           ],
         };

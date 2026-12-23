@@ -16,7 +16,8 @@ export type MigrationOption =
   | "prefer-320"
   | "lyric-providers"
   | "online-tabs"
-  | "lyric-providers-v131";
+  | "lyric-providers-v131"
+  | "lyric-providers-v132";
 
 /**
  * History of data migrations due to "breaking" changes.
@@ -65,5 +66,9 @@ export const MigrationHistory: Record<
   11: {
     version: "v1.3.1",
     changes: ["lyric-providers-v131"],
+  },
+  12: {
+    version: "v1.3.2",
+    changes: ["lyric-providers-v132"],
   },
 };

@@ -98,7 +98,7 @@ export function MiniPlayer() {
         entering={SlideInDown}
         exiting={SlideOutDown}
         style={animatedStyles}
-        className="z-10 w-full overflow-hidden rounded-full bg-surfaceContainerLowest"
+        className="bg-surfaceContainerLowest z-10 w-full overflow-hidden rounded-full"
       >
         <Ripple
           onPress={() => navigation.navigate("NowPlaying")}
@@ -117,7 +117,7 @@ export function MiniPlayer() {
             onSwipeLeft={PlaybackControls.next}
             onSwipeRight={PlaybackControls.prev}
             wrapperClassName="shrink grow justify-center overflow-hidden"
-            className="w-full shrink bg-surfaceContainerLowest px-1.5"
+            className="bg-surfaceContainerLowest w-full shrink px-1.5"
           >
             <Marquee color="surfaceContainerLowest">
               <StyledText className="text-sm">{track.name}</StyledText>
@@ -153,14 +153,16 @@ export function MiniPlayer() {
 
 function TrackProgress({ duration }: { duration: number }) {
   const position = usePlaybackStore((s) => s.lastPosition);
-  const progressPercent = `${(position / duration) * 100}%` as const;
+  const progressPercent = `${
+    duration > 0 ? Math.min(100, (position / duration) * 100) : 0
+  }%` as const;
 
   return (
-    <View className="absolute right-2 bottom-0 left-2 h-0.5 bg-surfaceContainerHigh">
+    <View className="bg-surfaceContainerHigh absolute right-2 bottom-0 left-2 h-0.5">
       <Animated.View
         layout={LinearTransition}
         style={{ width: progressPercent }}
-        className="h-full rounded-full bg-primary"
+        className="bg-primary h-full rounded-full"
       />
     </View>
   );

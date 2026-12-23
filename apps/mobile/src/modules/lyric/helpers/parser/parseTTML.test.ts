@@ -47,10 +47,120 @@ describe("parseTTML", () => {
         timeMS: 1000,
         words: [
           { timeMS: 1000, word: "aaj " },
-          { timeMS: 1400, word: " ki " },
-          { timeMS: 1800, word: " raat" },
+          { timeMS: 1400, word: "ki " },
+          { timeMS: 1800, word: "raat" },
         ],
       },
+    ]);
+  });
+
+  it("splits background vocals into their own timed line", () => {
+    const result = parseTTML(`
+      <tt xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:itunes="http://music.apple.com/lyric-ttml-internal">
+        <body>
+          <div>
+            <p begin="2:19.610" end="2:22.261" itunes:key="L27" ttm:agent="v1">
+              <span begin="2:19.610">I'm</span> <span begin="2:19.900">calling</span>
+              <span ttm:role="x-bg"><span begin="2:21.720">(Back</span> <span begin="2:22.154">to</span> <span begin="2:22.295">you)</span></span>
+            </p>
+          </div>
+        </body>
+      </tt>
+    `);
+
+    expect(result).toEqual([
+      {
+        timeMS: 139610,
+        words: [
+          { timeMS: 139610, word: "I'm " },
+          { timeMS: 139900, word: "calling" },
+        ],
+      },
+      {
+        timeMS: 141720,
+        words: [
+          { timeMS: 141720, word: "(Back " },
+          { timeMS: 142154, word: "to " },
+          { timeMS: 142295, word: "you)" },
+        ],
+      },
+    ]);
+  });
+
+  it("keeps split word spans adjacent without inventing spaces", () => {
+    const result = parseTTML(`
+      <tt xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+        <body>
+          <div>
+            <p begin="1.000">
+              <span begin="1.000">bo</span><span begin="1.200">dy</span>
+              <span begin="1.400">move</span>
+              <span ttm:role="x-romanization">body move</span>
+            </p>
+          </div>
+        </body>
+      </tt>
+    `);
+
+    expect(result).toEqual([
+      {
+        timeMS: 1000,
+        words: [
+          { timeMS: 1000, word: "bo" },
+          { timeMS: 1200, word: "dy " },
+          { timeMS: 1400, word: "move" },
+        ],
+      },
+    ]);
+    expect(
+      result[0]!.words
+        .map((word) => word.word)
+        .join("")
+        .trim(),
+    ).toBe("body move");
+  });
+
+  it("skips translation blocks and decodes XML entities", () => {
+    const result = parseTTML(`
+      <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+        <head><metadata><ttm:title>Song</ttm:title></metadata></head>
+        <body>
+          <div>
+            <p begin="1:02.500" ttm:role="x-translation" xml:lang="es">Hola mundo</p>
+            <p begin="1:02.500">I&#x27;m fine &amp; okay</p>
+            <p begin='1:04.000'>Second &lt;line&gt;</p>
+          </div>
+        </body>
+      </tt>
+    `);
+
+    expect(result).toEqual([
+      {
+        timeMS: 62500,
+        words: [{ timeMS: 62500, word: "I'm fine & okay" }],
+      },
+      {
+        timeMS: 64000,
+        words: [{ timeMS: 64000, word: "Second <line>" }],
+      },
+    ]);
+  });
+
+  it("supports plain seconds, seconds offsets and hour timestamps", () => {
+    const result = parseTTML(`
+      <tt xmlns="http://www.w3.org/ns/ttml">
+        <body>
+          <div>
+            <p begin="10.228">Plain seconds</p>
+            <p begin="1.25s">Seconds offset</p>
+            <p begin="01:00:02.000">Hour timestamp</p>
+          </div>
+        </body>
+      </tt>
+    `);
+
+    expect(result.map((line) => line.timeMS)).toEqual([
+      10_228, 1250, 3_602_000,
     ]);
   });
 });

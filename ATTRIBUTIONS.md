@@ -27,7 +27,7 @@ TrK0 talks directly from the user's device to third-party services. It does not 
 | YouTube Music (InnerTube) | Music streaming, search, discovery, library | Unofficial web/mobile interface; no official public streaming API exists |
 | JioSaavn public web API | Built-in 320 kbps source | No API key; best available AAC up to 320 kbps |
 | Qobuz-DL, LastBabe, Monochrome, Deezer bridge, Eljohnzc, Instable | Built-in lossless sources | Public third-party endpoints; raced in parallel |
-| LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison | Lyrics | Optional tokens/cookies may be needed per provider |
+| lrc.red, LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison | Lyrics | lrc.red requests identify TrK0 with its version and project link; some providers may need optional tokens/cookies |
 | Odesli / song.link | Share links | Free, keyless |
 | Genius, Wikipedia | Music DNA | Genius client token; Wikipedia fallback |
 | Last.fm, ListenBrainz, Discord, Spotify, Google Cast | Optional integrations | User-supplied keys/tokens |

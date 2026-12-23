@@ -10,17 +10,17 @@ Lyrics can be attached in two ways:
 2. **Automatically** — TrK0 looks for lyrics whenever the active track changes (no need to open the Now Playing screen first), in this order:
    1. Embedded lyrics in the audio file.
    2. An adjacent `.lrc` file with the same name as the playing track (excluding the extension). `.txt` files are not read automatically for security reasons.
-   3. **User-provided** lyrics providers.
+   3. **Configured** lyrics providers (built-in providers are seeded by default and can be reordered, edited, or removed).
 
 If a "Manage Lyrics" button appears, none of the automatic methods found lyrics.
 
 ## Romanization and karaoke
 
-- **Romanization** — non-Latin lyrics can be displayed in readable Latin script without translation. TrK0 uses Google’s public transliteration field online for higher quality, falling back to an offline rule-based engine. Line/word timestamps are preserved. Examples: `आज की रात` → **aaj ki raat**, `নিটোল পায়ে রিনিক-ঝিনিক` → **nitol paye rinik-jhinik**.
+- **Romanization** — non-Latin lyrics can be displayed in readable Latin script without translation. TrK0 uses Google’s public transliteration field online for higher quality, falling back to an on-device rule-based engine. Line/word timestamps are preserved. The offline engine covers Indic scripts, Arabic/Urdu, Cyrillic, Greek, Hebrew, Korean Hangul, and Japanese kana; CJK ideographs and other scripts need the online layer. Mixed kanji/kana lines are kept intact offline instead of being partially romanized. Examples: `आज की रात` → **aaj ki raat**, `নিটোল পায়ে রিনিক-ঝিনিক` → **nitol paye rinik-jhinik**, `봄날` → **bomnal**, `レモン` → **remon**, `Привет` → **Privet**.
 - **Karaoke mode** — a focused fullscreen lyric presentation with larger text and stronger active-word highlighting. Enable it from the karaoke button inside the lyrics overlay or `Settings > Lyrics > Karaoke mode`.
 - Romanization can be toggled independently in Lyrics settings or from the lyric overlay.
 - **Lyrics travel with downloads** — when you download an online track, TrK0 fetches its lyrics and embeds them in the audio file's lyrics tag (`USLT` for MP3/ID3v2, `©lyr` for MP4/M4A, `LYRICS` for FLAC/Ogg/Opus), so the lyrics stay with the song and work offline. The romanized view remains one tap away in the lyric overlay.
-- Built-in providers are ordered by availability: **NetEase Cloud Music** → **LRCLIB** (word/synced/plain) → **Better Lyrics** (syllable TTML) → **lyrics.ovh**. Existing installs receive new built-ins through a lyrics-provider migration.
+- Built-in providers are ordered by quality and availability: **NetEase Cloud Music** → **lrc.red** (word-timed LRC A2) → **LRCLIB** (word-synced, synced, plain) → **Better Lyrics** (syllable TTML). Search results are scored against title, artist, album, and duration so a closer recording is preferred; mismatched searches are skipped. Existing installs receive new built-ins through a lyrics-provider migration.
 
 When one or more lyric providers are defined, open the source sheet on the Now Playing screen. TrK0 checks each provider for the current track, lists providers that have lyrics first, and disables providers that do not have a match for that track. If a provider finds nothing, cached lyrics are shown instead.
 
@@ -29,7 +29,7 @@ When one or more lyric providers are defined, open the source sheet on the Now P
 Lyrics providers are the only way to display lyrics from online sources. Fetching from an online source can take a moment.
 
 > [!IMPORTANT]
-> For legal reasons, TrK0 does not ship preconfigured online lyric sources. You add providers you are licensed or permitted to query.
+> Built-in providers are community services TrK0 queries directly from your device. You can remove, reorder, or replace them, and you are responsible for ensuring any provider you use is permitted in your jurisdiction. lrc.red requests identify TrK0 with its version and project link.
 
 ### Adding a lyrics provider
 
@@ -81,14 +81,15 @@ Unless a provided format is supported, lyrics render as a static string. For lin
 
 | Format | Notes |
 | --- | --- |
-| `LRC` | Every line starts with `[mm:ss.ms]` or `[mm:ss]`. Tags at the start of the lyrics with a similar format (for example `[ti:]`) are ignored. |
+| `LRC` | Every line starts with `[mm:ss.ms]` or `[mm:ss]`; repeated lines can list multiple leading timestamps (`[mm:ss][mm:ss]text`). Metadata and provider credit lines are ignored. |
 | `LRC A2` | In addition to `LRC`: supports word/syllable timestamps with square or angle brackets (for example `[mm:ss.ms]`, `<mm:ss.ms>`). |
 | `LRCLIB lyricsfile` | Word-synced YAML from the built-in LRCLIB word-synced provider, including per-word timings. |
-| `TTML` | Not every feature of `TTML` is supported. For example, inline assistant content (background vocals) renders as a separate line. |
+| `TTML` | Supports Apple/Better Lyrics-style TTML, including plain-second, clock, and offset timestamps, word spans, XML entities, and single-quoted attributes. Metadata/credits, translations, and romanization blocks are skipped; background vocals (`ttm:role="x-bg"`) render as their own timed line. |
 
 ## Attribution
 
-This guide adapts documentation from [MissingCore/Music](https://github.com/MissingCore/Music) (AGPL-3.0-only).
+- [lrc.red](https://lrc.red) — word-timed LRC lyrics search and ISRC lyric endpoints.
+- This guide adapts documentation from [MissingCore/Music](https://github.com/MissingCore/Music) (AGPL-3.0-only).
 
 ---
 

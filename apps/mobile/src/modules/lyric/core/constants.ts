@@ -39,6 +39,15 @@ export const DefaultLyricProviders: LyricProvider[] = [
     traversedFields: [],
   },
   {
+    id: "builtin-lrcred",
+    name: "lrc.red",
+    // Special-cased in `fetchLyricFromProvider` (search + ISRC LRC lookup).
+    endpoint: "https://lrc.red/search.json?q=%name%",
+    isJSONResponse: true,
+    headers: `User-Agent: TrK0 (${Links.GitHub})`,
+    traversedFields: [],
+  },
+  {
     id: "builtin-lrclib-word",
     name: "LRCLIB (word-synced)",
     endpoint:
@@ -73,14 +82,6 @@ export const DefaultLyricProviders: LyricProvider[] = [
     isJSONResponse: true,
     headers: `User-Agent: TrK0 (${Links.GitHub})`,
     traversedFields: ["ttml"],
-  },
-  {
-    id: "builtin-lyrics-ovh",
-    name: "lyrics.ovh",
-    endpoint: "https://api.lyrics.ovh/v1/%artistName%/%name%",
-    isJSONResponse: true,
-    headers: "",
-    traversedFields: ["lyrics"],
   },
 ];
 

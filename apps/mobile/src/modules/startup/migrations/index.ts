@@ -4,15 +4,17 @@
 import type { Asset } from "@missingcore/native-utils/media";
 import { getAudioAssets } from "@missingcore/native-utils/media";
 import type { SQL } from "drizzle-orm";
-import { gt, inArray, sql } from "drizzle-orm";
+import { eq, gt, inArray, sql } from "drizzle-orm";
 import { Image } from "expo-image";
 import AsyncStorage from "expo-sqlite/kv-store";
 
 import { db } from "~/db";
 import type { HiddenTrack } from "~/db/schema";
 import {
+  albums,
   albumsToArtists,
   hiddenTracks,
+  lyrics,
   playlists,
   tracks,
   tracksPlayEvents,
@@ -400,6 +402,110 @@ const MigrationFunctionMap: Record<
       providers.splice(insertAt, 0, provider);
     }
     lyricStore.setState({ providers });
+  },
+
+  //? v1.3.2 — replace lyrics.ovh with lrc.red in default precedence order.
+  "lyric-providers-v132": async () => {
+    const { lyricStore } = await import("~/modules/lyric/core/store");
+    const { DefaultLyricProviders } =
+      await import("~/modules/lyric/core/constants");
+    const lrcRed = DefaultLyricProviders.find(
+      (provider) => provider.id === "builtin-lrcred",
+    );
+    const defaultOrder = new Map(
+      DefaultLyricProviders.map((provider, index) => [provider.id, index]),
+    );
+    const state = lyricStore.getState();
+    const providers = state.providers.filter(
+      (provider) =>
+        provider.id !== "builtin-lyrics-ovh" &&
+        !/^https?:\/\/api\.lyrics\.ovh\//i.test(provider.endpoint),
+    );
+
+    if (lrcRed && !providers.some((provider) => provider.id === lrcRed.id)) {
+      const providerOrder = defaultOrder.get(lrcRed.id)!;
+      let insertAt = providers.findIndex((provider) => {
+        const existingOrder = defaultOrder.get(provider.id);
+        return existingOrder !== undefined && existingOrder > providerOrder;
+      });
+      if (insertAt === -1) {
+        let lastBuiltin = -1;
+        for (let i = 0; i < providers.length; i++) {
+          if (defaultOrder.has(providers[i]!.id)) lastBuiltin = i;
+        }
+        insertAt = lastBuiltin === -1 ? 0 : lastBuiltin + 1;
+      }
+      providers.splice(insertAt, 0, lrcRed);
+    }
+
+    lyricStore.setState({
+      providers,
+      selectedProviderId: providers.some(
+        (provider) => provider.id === state.selectedProviderId,
+      )
+        ? state.selectedProviderId
+        : null,
+    });
+
+    //? Drop cached lyrics whose LRC tags clearly belong to a different song
+    //? so automatic lookup can fetch the correct match again.
+    try {
+      const { isClearlyMismatchedLyric } =
+        await import("~/modules/lyric/core/matching");
+      const rows = await db
+        .select({
+          trackId: lyrics.trackId,
+          lyricText: lyrics.lyricText,
+          trackName: tracks.name,
+          albumName: albums.name,
+          onlineArtist: tracks.onlineArtist,
+          onlineAlbum: tracks.onlineAlbum,
+          duration: tracks.duration,
+        })
+        .from(lyrics)
+        .innerJoin(tracks, eq(lyrics.trackId, tracks.id))
+        .leftJoin(albums, eq(tracks.albumId, albums.id));
+      const artistRows = await db
+        .select({
+          trackId: tracksToArtists.trackId,
+          artistName: tracksToArtists.artistName,
+        })
+        .from(tracksToArtists);
+      const artistsByTrack = new Map<string, string[]>();
+      for (const row of artistRows) {
+        const names = artistsByTrack.get(row.trackId) ?? [];
+        names.push(row.artistName);
+        artistsByTrack.set(row.trackId, names);
+      }
+      const mismatchedTrackIds = rows
+        .filter((row) => {
+          if (!row.trackId) return false;
+          const linkedArtists = artistsByTrack.get(row.trackId);
+          return isClearlyMismatchedLyric(
+            {
+              name: row.trackName,
+              artists:
+                linkedArtists && linkedArtists.length > 0
+                  ? linkedArtists
+                  : row.onlineArtist
+                    ? [row.onlineArtist]
+                    : null,
+              albumName: row.albumName ?? row.onlineAlbum,
+              duration: row.duration,
+            },
+            row.lyricText,
+          );
+        })
+        .map((row) => row.trackId)
+        .filter((trackId): trackId is string => Boolean(trackId));
+      if (mismatchedTrackIds.length > 0) {
+        await db
+          .delete(lyrics)
+          .where(inArray(lyrics.trackId, mismatchedTrackIds));
+      }
+    } catch (err) {
+      console.log("[Migrations] Cached lyric cleanup failed.", err);
+    }
   },
 
   //? v1.3.0 — online-only navigation: download/history/library tabs.
