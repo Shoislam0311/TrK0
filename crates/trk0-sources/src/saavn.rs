@@ -282,11 +282,26 @@ fn artist_from(more: Option<&Value>, song: &Value) -> String {
         }
     }
     if let Some(subtitle) = song.get("subtitle").and_then(Value::as_str) {
-        // Subtitles read "Artist - Album"; keep the artist part (left side).
-        if let Some((artist, _album)) = subtitle.split_once(" - ") {
-            let trimmed = artist.trim();
-            if !trimmed.is_empty() {
-                return decode_entities(trimmed);
+        // Live search responses use "Artist - Album" while some older/detail
+        // responses use "Album - Artist". Use the known album name to decide.
+        if let Some((left, right)) = subtitle.split_once(" - ") {
+            let album = more
+                .and_then(|info| info.get("album"))
+                .and_then(Value::as_str)
+                .map(|value| decode_entities(value.trim()))
+                .unwrap_or_default();
+            let left = decode_entities(left.trim());
+            let right = decode_entities(right.trim());
+            // Live responses are "Artist - Album"; a few detail payloads use
+            // "Album - Artist". Default to the left side and flip only when
+            // the left side matches the known album name.
+            let chosen = if !album.is_empty() && left == album && right != album {
+                right
+            } else {
+                left
+            };
+            if !chosen.is_empty() {
+                return chosen;
             }
         }
     }
@@ -452,6 +467,16 @@ mod tests {
         .unwrap();
         let songs = parse_search(&body).unwrap();
         assert_eq!(songs[0].artist, "Some Artist");
+    }
+
+    #[test]
+    fn flips_album_artist_subtitle_using_known_album() {
+        let body: Value = serde_json::from_str(
+            r#"{"results":[{"id":"x","title":"Song","subtitle":"Aashiqui 2 - Arijit Singh","more_info":{"album":"Aashiqui 2"}}]}"#,
+        )
+        .unwrap();
+        let songs = parse_search(&body).unwrap();
+        assert_eq!(songs[0].artist, "Arijit Singh");
     }
 
     #[test]

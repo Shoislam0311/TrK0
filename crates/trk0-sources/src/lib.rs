@@ -145,7 +145,18 @@ pub(crate) fn score_candidate(
         return i32::MIN / 2;
     }
 
-    let mut score = (overlap_f1(&query_title, &cand_title) * 140.0).round() as i32;
+    let query_title_core = content_words(&query_title);
+    let cand_title_core = content_words(&cand_title);
+    let mut score = (overlap_f1(&query_title_core, &cand_title_core) * 140.0).round() as i32;
+    // A partial one-word overlap (e.g. "Love" for "Love Story") is not the
+    // same recording; require either the full title or a strong word overlap.
+    let title_matched = shared_words(&query_title_core, &cand_title_core);
+    let title_covers_query = query_title_core
+        .iter()
+        .all(|word| cand_title_core.contains(word));
+    if query_title_core.len() <= 1 && title_matched > 0 && !title_covers_query {
+        score -= 120;
+    }
     // No artist in the query means artist similarity is unknown, not perfect.
     let artist_score = if query_artist.is_empty() {
         0.0
@@ -154,15 +165,18 @@ pub(crate) fn score_candidate(
     };
     score += (artist_score * 40.0).round() as i32;
     // A same-title song by a different artist is not the requested track.
-    // `words` splits on commas, so multi-artist credits ("Sachin-Jigar,
-    // Madhubanti Bagchi") still overlap on the credited artist.
-    if !query_artist.is_empty()
-        && !cand_artist.is_empty()
-        && shared_words(&query_artist, &cand_artist) == 0
-    {
-        // A same-title cover by another artist is never the requested track.
-        // Penalise far enough that it cannot pass any caller's threshold.
-        score -= 300;
+    // Compare only meaningful words (ignore "the"/"of"/etc.).
+    if !query_artist.is_empty() {
+        let qa = content_words(&query_artist);
+        let ca = content_words(&cand_artist);
+        if cand_artist.is_empty() {
+            // Missing artist on a candidate is not a match; don't let it win.
+            score -= 120;
+        } else if shared_words(&qa, &ca) == 0 {
+            // A same-title cover by another artist is never the requested track.
+            // Penalise far enough that it cannot pass any caller's threshold.
+            score -= 300;
+        }
     }
     if query_title == cand_title {
         score += 20;
@@ -178,6 +192,23 @@ pub(crate) fn score_candidate(
         }
     }
     score
+}
+
+const ARTIST_STOPWORDS: &[&str] = &[
+    "the", "a", "an", "and", "of", "feat", "ft", "featuring", "with", "x", "vs",
+];
+
+fn content_words(words: &[String]) -> Vec<String> {
+    let filtered: Vec<String> = words
+        .iter()
+        .filter(|word| !ARTIST_STOPWORDS.contains(&word.as_str()))
+        .cloned()
+        .collect();
+    if filtered.is_empty() {
+        words.to_vec()
+    } else {
+        filtered
+    }
 }
 
 fn shared_words(a: &[String], b: &[String]) -> usize {

@@ -38,6 +38,8 @@ let gaplessPlaybackContext = {
   duration: -1,
   /** State the Playback store will be in once the next track is played. */
   nextSnapshot: undefined as PlaybackStoreFrame | undefined,
+  /** Token invalidated whenever the active selection changes. */
+  token: 0,
 };
 //#endregion
 
@@ -161,6 +163,7 @@ export function registerEvents() {
   AudioBrowser.onPlaybackChanged.addListener(async (e) => {
     if (e.state === "paused" || e.state === "stopped") {
       playbackStore.setState({ isPlaying: false });
+      cancelCrossfadeAndRestore();
       await TrackListeningSession.finalize();
     } else if (e.state === "playing") {
       playbackStore.setState({ isPlaying: true });
@@ -251,20 +254,47 @@ export function registerEvents() {
       return;
     }
 
+    const token = ++gaplessPlaybackContext.token;
+    const baseKey = playbackStore.getState().activeKey;
     gaplessPlaybackContext.buffering = true;
-    gaplessPlaybackContext.nextSnapshot = await PlaybackControls.getNextTrack();
-    if (!gaplessPlaybackContext.nextSnapshot) return;
-    const { activeTrack, queuePosition } = gaplessPlaybackContext.nextSnapshot;
-    //? Ensure that we handle "No Repeat" mode cleanly (no sound bleed).
-    if (queuePosition === 0 && repeat === "no-repeat") return;
-
-    // Load the next track into the queue for smoother playback. Stream
-    // resolution can fail; leave normal queue progression to handle it.
     try {
-      AudioBrowser.add(await applyReplayGainToTrack(activeTrack));
+      const nextSnapshot = await PlaybackControls.getNextTrack();
+      // Selection changed while resolving; abandon this prefetch.
+      if (
+        token !== gaplessPlaybackContext.token ||
+        playbackStore.getState().activeKey !== baseKey
+      ) {
+        return;
+      }
+      if (!nextSnapshot) {
+        gaplessPlaybackContext.nextSnapshot = undefined;
+        return;
+      }
+      gaplessPlaybackContext.nextSnapshot = nextSnapshot;
+      const { activeTrack, queuePosition } = nextSnapshot;
+      //? Ensure that we handle "No Repeat" mode cleanly (no sound bleed).
+      if (queuePosition === 0 && repeat === "no-repeat") {
+        gaplessPlaybackContext.nextSnapshot = undefined;
+        return;
+      }
+
+      // Load the next track into the queue for smoother playback. Stream
+      // resolution can fail; leave normal queue progression to handle it.
+      const resolved = await applyReplayGainToTrack(activeTrack);
+      if (
+        token !== gaplessPlaybackContext.token ||
+        playbackStore.getState().activeKey !== baseKey
+      ) {
+        return;
+      }
+      AudioBrowser.add(resolved);
     } catch (err) {
       console.log("[Smooth Playback] Failed to preload next track.", err);
       gaplessPlaybackContext.nextSnapshot = undefined;
+    } finally {
+      if (token === gaplessPlaybackContext.token) {
+        gaplessPlaybackContext.buffering = false;
+      }
     }
   });
 
@@ -317,6 +347,7 @@ export function registerEvents() {
       buffering: false,
       duration: e.track.duration ?? -1,
       nextSnapshot: undefined,
+      token: gaplessPlaybackContext.token + 1,
     };
 
     //* Fade the new track in if the previous track faded out.

@@ -6,6 +6,7 @@ import { createId } from "@paralleldrive/cuid2";
 import AudioBrowser from "react-native-audio-browser";
 
 import i18next from "~/modules/i18n";
+import { queryClient } from "~/lib/react-query";
 import type { Track } from "~/data/track/types";
 import { playbackStore } from "../store";
 import {
@@ -115,33 +116,45 @@ export async function removeIds(ids: string[]) {
   if (updatedQueue.length === 0) return reset();
 
   let newActiveTrack: Track | undefined = activeTrack;
+  const newActiveKey = updatedQueue[newQueuePosition];
   // If the active track was removed.
   if (activeTrackRemoved) {
-    const newActiveTrackKey = updatedQueue[newQueuePosition];
     // FIXME: To simplify things, if the next track doesn't exist, but
     // maybe exists before the current position, we reset.
-    if (newActiveTrackKey === undefined) return reset();
-    newActiveTrack = await getTrack(newActiveTrackKey);
+    if (newActiveKey === undefined) return reset();
+    newActiveTrack = await getTrack(newActiveKey);
     // If no track was found, then `reset()` was called.
     if (!newActiveTrack) return;
-
-    await bgWait(250);
-    const resolved = await applyReplayGainToTrack(newActiveTrack);
-    if (playbackStore.getState().activeTrack?.id === newActiveTrack.id) {
-      AudioBrowser.load(resolved);
-    }
   }
 
   playbackStore.setState({
     orderSnapshot: updatedSnapshot,
     queue: updatedQueue,
-    activeKey: updatedQueue[newQueuePosition],
+    activeKey: newActiveKey,
     activeTrack: newActiveTrack,
     queuePosition: newQueuePosition,
     //? Reset `numQueuedNext` as this function is usually called when we
     //? error or delete a track.
     numQueuedNext: 0,
   });
+
+  // Load the replacement only after state is written, and only if the
+  // selection hasn't changed while stream resolution was in flight.
+  if (activeTrackRemoved && newActiveTrack && newActiveKey) {
+    await bgWait(250);
+    try {
+      const resolved = await applyReplayGainToTrack(newActiveTrack);
+      const state = playbackStore.getState();
+      if (
+        state.activeKey === newActiveKey &&
+        state.activeTrack?.id === newActiveTrack.id
+      ) {
+        AudioBrowser.load(resolved);
+      }
+    } catch (err) {
+      console.log("[Queue] Could not load replacement track.", err);
+    }
+  }
 }
 
 /**
@@ -198,8 +211,12 @@ export async function synchronize() {
   // Handle if the active track isn't in the updated list.
   const newTrackId = updatedListInfo.queue[updatedListInfo.queuePosition]!;
   const isDiffTrack = activeTrack.id !== newTrackId;
-  let newTrack = activeTrack;
-  if (isDiffTrack) newTrack = (await getTrack(newTrackId))!;
+  let newTrack: Track = activeTrack;
+  if (isDiffTrack) {
+    const resolvedTrack = await getTrack(newTrackId);
+    if (!resolvedTrack) return;
+    newTrack = resolvedTrack;
+  }
 
   playbackStore.setState({
     ...updatedListInfo,
@@ -209,9 +226,13 @@ export async function synchronize() {
 
   // Change playing track if the previous active track doesn't exist in the updated list.
   if (isDiffTrack) {
-    const resolved = await applyReplayGainToTrack(newTrack);
-    if (playbackStore.getState().activeTrack?.id === newTrack.id) {
-      AudioBrowser.load(resolved);
+    try {
+      const resolved = await applyReplayGainToTrack(newTrack);
+      if (playbackStore.getState().activeTrack?.id === newTrack.id) {
+        AudioBrowser.load(resolved);
+      }
+    } catch (err) {
+      console.log("[Queue] Could not load synchronized track.", err);
     }
   }
 }
@@ -233,6 +254,7 @@ function insertIntoQueue({
 
   if (queue.length === 0) return;
   const uniqueId = createId();
+  queryClient.invalidateQueries({ queryKey: ["now-playing", "queue"] });
   playbackStore.setState({
     queue: queue.toSpliced(
       //? Adjust `after` if we're appending the ids after the previously added track.

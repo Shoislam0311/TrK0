@@ -19,7 +19,7 @@ export async function playLibraryTracks(
     id,
     name,
     tracks: tracks.map((track): Trk0Track => ({
-      id: track.externalId ?? track.id,
+      id: track.externalId ?? track.id.replace(/^yt-/, ""),
       title: track.name,
       artist: track.onlineArtist ?? "",
       album: track.onlineAlbum,
@@ -34,8 +34,10 @@ export async function playLibraryTracks(
     0,
     tracks.findIndex((track) => track.id === trackId),
   );
+  const startKey = saved.trackIds[index] ?? saved.trackIds[0];
+  if (!startKey) return;
   await PlaybackControls.playFromList({
     source: { type: "playlist", id: saved.id },
-    trackId: saved.trackIds[index],
+    trackId: startKey,
   });
 }

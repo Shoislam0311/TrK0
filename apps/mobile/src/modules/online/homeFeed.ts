@@ -20,16 +20,18 @@ export function homeTrackArtist(subtitle: string) {
 
 /** Reads a `m:ss` or `h:mm:ss` duration token from a home-item subtitle. */
 export function homeTrackDurationMs(subtitle: string) {
-  const match = subtitle.match(
-    /(?:^|\D)(?:(\d{1,2}):)?(\d{1,3}):(\d{2})(?!\d)/,
-  );
-  if (!match) return null;
-  const hours = match[1] ? Number(match[1]) : 0;
-  const minutes = Number(match[2]);
-  const seconds = Number(match[3]);
-  if (minutes >= 60 || seconds >= 60) return null;
-  const totalMs = (hours * 3600 + minutes * 60 + seconds) * 1000;
-  return totalMs > 0 ? totalMs : null;
+  for (const rawSegment of subtitle.split("•")) {
+    const segment = rawSegment.trim();
+    const match = segment.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$/);
+    if (!match) continue;
+    const hours = match[1] ? Number(match[1]) : 0;
+    const minutes = Number(match[2]);
+    const seconds = Number(match[3]);
+    if (minutes >= 60 || seconds >= 60) continue;
+    const totalMs = (hours * 3600 + minutes * 60 + seconds) * 1000;
+    if (totalMs > 0) return totalMs;
+  }
+  return null;
 }
 
 export function homeItemToTrack(item: Trk0HomeItem): Trk0Track | null {

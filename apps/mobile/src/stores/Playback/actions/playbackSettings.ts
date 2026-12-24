@@ -3,6 +3,7 @@
 
 import AudioBrowser from "react-native-audio-browser";
 
+import { queryClient } from "~/lib/react-query";
 import { playbackStore } from "../store";
 import type { RepeatMode } from "../constants";
 import { extractTrackId, shouldAlwaysShuffle } from "../utils";
@@ -70,4 +71,5 @@ export async function toggleShuffle(overrideNewShuffleStatus?: boolean) {
     //? Changing the shuffle status should always reset `numQueuedNext`.
     numQueuedNext: 0,
   });
+  queryClient.invalidateQueries({ queryKey: ["now-playing", "queue"] });
 }

@@ -28,9 +28,10 @@ export function arePlaybackSourceEqual(
   return keys.every((key) => source1[key] === source2[key]);
 }
 
-/** Extract the track id if formatted as `${track_id}__${unique_id}`. */
+/** Extract the track id if formatted as `${track_id}__${unique_id}`.
+ * YouTube ids can legitimately contain `__`, so only strip a trailing cuid. */
 export function extractTrackId(key: string) {
-  return key.split("__")[0]!;
+  return key.replace(/__[a-z0-9]{20,}$/i, "");
 }
 
 /** Returns the name of the `PlayFromSource`. */

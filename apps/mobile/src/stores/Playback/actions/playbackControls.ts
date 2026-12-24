@@ -29,6 +29,18 @@ import { revalidateWidgets } from "~/modules/widget/utils";
  */
 let loadGeneration = 0;
 
+/** Monotonic token for user-initiated selection changes. */
+let selectionGeneration = 0;
+
+export function bumpSelectionGeneration() {
+  selectionGeneration++;
+  return selectionGeneration;
+}
+
+export function isCurrentSelection(token: number) {
+  return token === selectionGeneration;
+}
+
 /** Loads the track specified by `activeTrack`. Track will start at `0s`. */
 export async function loadCurrentTrack() {
   const { _hasRestoredPosition, _restoredTrackKey, lastPosition, activeTrack } =
@@ -42,6 +54,7 @@ export async function loadCurrentTrack() {
     if (!latest || latest.id !== activeTrack.id) return;
     AudioBrowser.load(resolved);
   } catch (err) {
+    if (generation !== loadGeneration) return;
     toast.error(
       `Could not play: ${activeTrack.name}. ${
         err instanceof Error ? err.message : "Stream unavailable."
@@ -123,9 +136,10 @@ export async function prev() {
   const prevIndex = queuePosition === 0 ? queue.length - 1 : queuePosition - 1;
   const prevTrackKey = queue[prevIndex];
   if (!prevTrackKey) return await reset();
+  const token = bumpSelectionGeneration();
   // If no track is found, reset the state.
   const prevTrack = await getTrack(prevTrackKey);
-  if (!prevTrack) return;
+  if (!prevTrack || !isCurrentSelection(token)) return;
 
   // If the AudioBrowser queue isn't loaded or if we played <=10s of the track,
   // simply update the `currPlayingIdx` & `currPlayingId`
@@ -148,9 +162,10 @@ export async function prev() {
 
 /** Loads the track after `queuePosition`. */
 export async function next(naturalProgression = false) {
+  const token = bumpSelectionGeneration();
   const nextTrackContext = await getNextTrack();
   // Returning nothing means we've reset the queue.
-  if (!nextTrackContext) return;
+  if (!nextTrackContext || !isCurrentSelection(token)) return;
 
   playbackStore.setState({
     ...nextTrackContext,
@@ -174,6 +189,13 @@ export async function seekTo(position: number) {
   AudioBrowser.seekTo(position);
 }
 
+/** Play a queue entry by its key, resolving the current index at press time. */
+export async function playKey(key: string) {
+  const index = playbackStore.getState().queue.indexOf(key);
+  if (index === -1) return;
+  return playAtIndex(index);
+}
+
 /** Play track at specified index in queue. */
 export async function playAtIndex(index: number) {
   const { getTrack, reset, queue, queuePosition, numQueuedNext } =
@@ -181,9 +203,10 @@ export async function playAtIndex(index: number) {
 
   const nextTrackKey = queue[index];
   if (!nextTrackKey) return await reset();
+  const token = bumpSelectionGeneration();
   // If no track is found, reset the state.
   const nextTrack = await getTrack(nextTrackKey);
-  if (!nextTrack) return;
+  if (!nextTrack || !isCurrentSelection(token)) return;
 
   playbackStore.setState({
     lastPosition: 0,
@@ -229,8 +252,10 @@ export async function playFromList({
         );
         // If it doesn't exist, then reset the current queue.
         if (listIndex === -1) break handleSameSource;
+        const token = bumpSelectionGeneration();
         const resolvedTrack = await getTrack(trackId);
         if (!resolvedTrack) return await reset();
+        if (!isCurrentSelection(token)) return;
         playbackStore.setState({
           lastPosition: 0,
           activeKey: queue[listIndex],
@@ -246,7 +271,9 @@ export async function playFromList({
   }
 
   // 3. Handle case when the media list is new.
+  const token = bumpSelectionGeneration();
   const newPlayingList = await getTrackIdsList(source);
+  if (!isCurrentSelection(token)) return;
   if (newPlayingList.length === 0) return; // Don't do anything if list is empty.
   const newListInfo = getUpdatedLists(
     newPlayingList,
@@ -258,7 +285,12 @@ export async function playFromList({
   const newTrackId = newListInfo.queue[newListInfo.queuePosition]!;
   isDiffTrack = activeTrack?.id !== newTrackId;
   let newTrack = activeTrack;
-  if (isDiffTrack) newTrack = await getTrack(newTrackId);
+  if (isDiffTrack) {
+    newTrack = await getTrack(newTrackId);
+    if (!newTrack) return;
+  }
+  const sourceName = await getSourceName(source);
+  if (!isCurrentSelection(token)) return;
 
   // 5. Update the persistent storage.
   playbackStore.setState({
@@ -266,13 +298,14 @@ export async function playFromList({
     ...(isDiffTrack ? { lastPosition: 0 } : {}),
     ...newListInfo,
     playingFrom: source,
-    playingFromName: await getSourceName(source),
+    playingFromName: sourceName,
     activeKey: newTrackId,
     activeTrack: newTrack,
   });
 
   // 6. Play this new media list.
   if (isDiffTrack || !(await isAudioBrowserSetUp())) await loadCurrentTrack();
+  if (!isCurrentSelection(token)) return;
   AudioBrowser.play();
 
   // 7. Add media list to recent lists.
@@ -286,6 +319,8 @@ function getNewRepeatState() {
   const { repeat } = playbackStore.getState();
   const { repeatOnSkip } = preferenceStore.getState();
   if (repeat === "repeat-one" && !repeatOnSkip) {
+    // Keep the native player in sync, or it would keep looping the track.
+    AudioBrowser.setRepeatMode("off");
     return { repeat: "repeat" } as const;
   } else {
     return {};

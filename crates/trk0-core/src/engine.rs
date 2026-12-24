@@ -232,18 +232,31 @@ impl Engine {
 
         let _ = prefer_lossless;
         let mode = if prefer_320 { "320" } else { "fallback" };
+        let duration_ms = duration_ms.filter(|ms| *ms > 0);
         let format = if prefer_mp4 { ":mp4" } else { "" };
-        // v3: JioSaavn/Audius direct sources; malformed legacy cache entries
-        // (including the removed lossless providers) are naturally bypassed.
+        // v4: include a metadata fingerprint so a match resolved from missing
+        // or stale title/artist/duration is never reused for the same video.
+        let fingerprint = format!(
+            "{}|{}|{}",
+            title.trim().to_lowercase(),
+            artist.trim().to_lowercase(),
+            duration_ms.unwrap_or(0)
+        );
+        let fingerprint_hash = {
+            use std::collections::hash_map::DefaultHasher;
+            use std::hash::{Hash, Hasher};
+            let mut hasher = DefaultHasher::new();
+            fingerprint.hash(&mut hasher);
+            hasher.finish()
+        };
         let cache_key = format!(
-            "source:v3:{mode}{format}:{}:{}:{track_id}",
+            "source:v4:{mode}{format}:{}:{}:{track_id}:{fingerprint_hash}",
             self.language, self.region
         );
         if let Some(cached) = self.cache.get_json::<StreamInfo>(&cache_key)? {
             return Ok(cached);
         }
 
-        let duration_ms = duration_ms.filter(|ms| *ms > 0);
         let mut errors: Vec<String> = Vec::new();
 
         // Built-in JioSaavn is attempted first (InnerTube's anonymous player

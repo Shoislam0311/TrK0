@@ -34,8 +34,19 @@ export default function Upcoming({ renderAsScreen = true }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { isPending, error, data } = useQueueTracks();
-  const listIndex = usePlaybackStore((s) => s.queuePosition);
+  const activeKey = usePlaybackStore((s) => s.activeKey);
+  const queue = usePlaybackStore((s) => s.queue);
   const repeat = usePlaybackStore((s) => s.repeat);
+  // The queue query is fetched once; derive the live index from the store so
+  // shuffle/play-next/remove can never leave a stale row highlighted.
+  const listIndex = Math.max(
+    0,
+    queue.findIndex(
+      (key) =>
+        key === activeKey ||
+        extractTrackId(key) === extractTrackId(activeKey ?? ""),
+    ),
+  );
   const [cachedData, setCachedData] = useState<TrackData[]>([]);
   const [isSynchronizing, setIsSynchronizing] = useState(false);
 
@@ -100,7 +111,7 @@ export default function Upcoming({ renderAsScreen = true }) {
   return (
     <View
       className={cn("flex-1 pt-safe", {
-        "max-w-96 min-w-80 bg-surfaceContainerLow": !renderAsScreen,
+        "bg-surfaceContainerLow max-w-96 min-w-80": !renderAsScreen,
       })}
     >
       <TopAppBarTemplate
@@ -156,7 +167,7 @@ const RenderItem = memo(
         onPress={() =>
           item.active
             ? PlaybackControls.playToggle()
-            : PlaybackControls.playAtIndex(index)
+            : PlaybackControls.playKey(item.key)
         }
         disabled={isDragging}
         className={cn("mb-2 rounded-xs", {
