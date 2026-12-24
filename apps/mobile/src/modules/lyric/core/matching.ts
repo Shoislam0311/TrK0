@@ -82,7 +82,7 @@ const NOISE_WORDS = new Set([
 ]);
 
 const BRACKET_NOISE_CONTENT =
-  /(official|video|audio|lyric|visual|music\s*video|\bmv\b|\bm\/v\b|\bhd\b|\b4k\b|full\s*(?:song|video)|from|feat\b|ft\.|featuring|with|prod\.|remaster|topic|color\s*coded|closed\s*caption|subtitles?)/i;
+  /(official|video|audio|lyric|visual|music\s*video|\bmv\b|\bm\/v\b|\bhd\b|\b4k\b|full\s*(?:song|video)|from\s+(?:the\s+)?(?:original|motion\s+picture|soundtrack|film|series|movie)|from\s+["“‘]|feat\b|ft\.|featuring|with\s+(?:feat|ft|featuring)|prod\.|remaster|topic|color\s*coded|closed\s*caption|subtitles?)/i;
 
 const TRAILING_NOISE =
   /\s*[-–—|]\s*(?:official\s+(?:music\s+)?video|official\s+audio|lyric\s+video|visuali[sz]er|audio|m\/v)\s*$/i;
@@ -90,10 +90,65 @@ const TRAILING_NOISE =
 const NonLatinLettersRegex =
   /[\u0370-\u052f\u0530-\u058f\u0590-\u08ff\u0900-\u0dff\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u10a0-\u10ff\u1100-\u11ff\u1200-\u139f\u1780-\u17ff\u3040-\u30ff\u3130-\u318f\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\ufb50-\ufdff\ufe70-\ufeff\uff66-\uff9f]/;
 
+const AccentFold: Record<string, string> = {
+  á: "a",
+  à: "a",
+  â: "a",
+  ä: "a",
+  ã: "a",
+  å: "a",
+  ā: "a",
+  é: "e",
+  è: "e",
+  ê: "e",
+  ë: "e",
+  ē: "e",
+  í: "i",
+  ì: "i",
+  î: "i",
+  ï: "i",
+  ī: "i",
+  ó: "o",
+  ò: "o",
+  ô: "o",
+  ö: "o",
+  õ: "o",
+  ō: "o",
+  ú: "u",
+  ù: "u",
+  û: "u",
+  ü: "u",
+  ū: "u",
+  ñ: "n",
+  ç: "c",
+  ß: "ss",
+  š: "s",
+  ž: "z",
+  ć: "c",
+  č: "c",
+  ś: "s",
+  ź: "z",
+  ż: "z",
+  ń: "n",
+  ł: "l",
+  ą: "a",
+  ę: "e",
+  ő: "o",
+  ű: "u",
+  ğ: "g",
+  ş: "s",
+  ı: "i",
+};
+
+function foldLatin(text: string) {
+  let out = "";
+  for (const char of text) out += AccentFold[char] ?? char;
+  return out;
+}
+
 /** Lowercased word tokens that keep non-Latin letters intact. */
 export function matchWords(text: string) {
-  const normalized = text
-    .toLowerCase()
+  const normalized = foldLatin(text.toLowerCase())
     .replace(/['’`]/g, "")
     .replace(
       /[.,!?;:"“”‘’()\[\]{}<>《》「」『』【】\-–—_/\\|&+~*#@^%$=•·।॥،؛؟…]/g,
@@ -129,6 +184,10 @@ export function cleanArtistName(name: string) {
 
 function uniqueWords(words: string[]) {
   return [...new Set(words)];
+}
+
+function compactText(words: string[]) {
+  return words.join("");
 }
 
 function contentWords(words: string[]) {
@@ -177,23 +236,12 @@ export function scoreLyricCandidate(
   );
   if (queryTitle.length === 0 || candTitle.length === 0) return null;
 
-  const matchedTitleWords = sharedWords(queryTitle, candTitle);
+  const usefulCandTitle = candTitle.filter(
+    (word) => !VERSION_WORDS.has(word) || queryTitle.includes(word),
+  );
+  const matchedTitleWords = sharedWords(queryTitle, usefulCandTitle);
   const queryCoverage = matchedTitleWords / queryTitle.length;
-  const candCoverage = matchedTitleWords / candTitle.length;
-  // This also rejects unrelated songs that only share one common word, or a
-  // longer song whose title merely contains the requested short title.
-  if (queryCoverage < 0.6 || candCoverage < 0.55) return -1000;
-
-  let score =
-    Math.round(overlapF1(queryTitle, candTitle) * 140) +
-    Math.round(queryCoverage * 25);
-  if (
-    queryTitle.length === candTitle.length &&
-    queryCoverage === 1 &&
-    candCoverage === 1
-  ) {
-    score += 20;
-  }
+  const candCoverage = matchedTitleWords / usefulCandTitle.length;
 
   const trackArtistText = (track.artists ?? [])
     .map(cleanArtistName)
@@ -204,9 +252,40 @@ export function scoreLyricCandidate(
     : "";
   const queryArtist = contentWords(uniqueWords(matchWords(trackArtistText)));
   const candArtist = contentWords(uniqueWords(matchWords(candidateArtistText)));
+  const crossScriptArtist =
+    queryArtist.length > 0 &&
+    candArtist.length > 0 &&
+    sharedWords(queryArtist, candArtist) === 0 &&
+    artistScriptDiffers(trackArtistText, candidateArtistText);
+
+  // This also rejects unrelated songs that only share one common word, or a
+  // longer song whose title merely contains the requested short title.
+  // Localized titles with a cross-script artist (e.g. "봄날" by BTS vs
+  // "Spring Day" by 방탄소년단) are the same song, so keep them.
+  if (queryCoverage < 0.6 || candCoverage < 0.55) {
+    // A localized/translated title shares no words at all; a longer title
+    // that merely contains the requested title still has partial overlap and
+    // must be rejected.
+    if (crossScriptArtist && matchedTitleWords === 0) return 60;
+    return -1000;
+  }
+
+  let score =
+    Math.round(overlapF1(queryTitle, usefulCandTitle) * 140) +
+    Math.round(queryCoverage * 25);
+  if (queryCoverage === 1 && candCoverage === 1) {
+    score += 20;
+  }
+
+  let artistMatched = false;
   if (queryArtist.length > 0 && candArtist.length > 0) {
-    const artistMatched = sharedWords(queryArtist, candArtist);
-    if (artistMatched === 0) {
+    const shared = sharedWords(queryArtist, candArtist);
+    const compactMatch =
+      shared === 0 &&
+      compactText(queryArtist).length > 0 &&
+      compactText(queryArtist) === compactText(candArtist);
+    artistMatched = shared > 0 || compactMatch;
+    if (!artistMatched) {
       // Same-title covers by another Latin-script artist are the common
       // mismatch source. Cross-script names are often the same artist
       // localized (e.g. "Kenshi Yonezu" vs "米津玄師"), so only penalize them.
@@ -215,7 +294,9 @@ export function scoreLyricCandidate(
       }
       score -= 25;
     } else {
-      score += Math.round(overlapF1(queryArtist, candArtist) * 40);
+      score += compactMatch
+        ? 40
+        : Math.round(overlapF1(queryArtist, candArtist) * 40);
     }
   }
 
@@ -281,13 +362,13 @@ export function isClearlyMismatchedLyric(
   const candidateArtistText = cleanArtistName(artist);
   const queryArtist = contentWords(uniqueWords(matchWords(trackArtistText)));
   const candArtist = contentWords(uniqueWords(matchWords(candidateArtistText)));
+  // Without a track artist we can't reliably prove a mismatch.
+  if (queryArtist.length === 0 || candArtist.length === 0) return false;
   // Matching artists often mean the title is merely localized/translated
   // (e.g. a Korean title with an English LRC header), so don't flag it.
   if (
-    queryArtist.length > 0 &&
-    candArtist.length > 0 &&
-    (sharedWords(queryArtist, candArtist) > 0 ||
-      artistScriptDiffers(trackArtistText, candidateArtistText))
+    sharedWords(queryArtist, candArtist) > 0 ||
+    artistScriptDiffers(trackArtistText, candidateArtistText)
   ) {
     return false;
   }

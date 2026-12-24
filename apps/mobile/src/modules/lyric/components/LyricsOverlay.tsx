@@ -51,7 +51,7 @@ import { useIsAtmosphereActive } from "~/modules/customization/atmosphere/store"
 import { useTheme } from "~/modules/customization/theme/hooks";
 import { autoDiscoverLyrics } from "../helpers/autoDiscoverLyrics";
 import { parseLyrics } from "../helpers/parser";
-import { romanizeLyrics, romanizeLyricsOnline } from "../helpers/transliterate";
+import { romanizeLyrics } from "../helpers/transliterate";
 import type { SynchronizedLine } from "../helpers/parser/utils";
 
 const SCROLL_OFFSET = 64;
@@ -128,33 +128,10 @@ function LyricsContent({ trackId }: { trackId: string }) {
     if (!data) return;
     return parseLyrics(data);
   }, [data]);
-  const offlineLyrics = useMemo(() => {
+  const formattedLyrics = useMemo(() => {
     if (!parsedLyrics) return;
     return romanize ? romanizeLyrics(parsedLyrics) : parsedLyrics;
   }, [parsedLyrics, romanize]);
-
-  // Upgrade offline romanization with the online transliteration API.
-  const [onlineLyrics, setOnlineLyrics] = useState<{
-    source: typeof parsedLyrics;
-    lyrics: typeof parsedLyrics;
-  }>();
-  useEffect(() => {
-    if (!parsedLyrics || !romanize) return;
-    const controller = new AbortController();
-    void romanizeLyricsOnline(parsedLyrics, controller.signal).then(
-      (result) => {
-        if (!controller.signal.aborted) {
-          setOnlineLyrics({ source: parsedLyrics, lyrics: result });
-        }
-      },
-    );
-    return () => controller.abort();
-  }, [parsedLyrics, romanize]);
-
-  const formattedLyrics =
-    romanize && onlineLyrics && onlineLyrics.source === parsedLyrics
-      ? onlineLyrics.lyrics
-      : offlineLyrics;
 
   if (!data) {
     if (cachedLyricsQuery.isPending) return null;

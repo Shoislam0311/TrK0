@@ -109,9 +109,20 @@ function Metadata({ track }: { track: Track }) {
         {isOnline ? (
           artistNames.length > 0 ? (
             <Marquee center={alternativeLayout}>
-              <StyledText className="text-primary text-sm/[1.125]">
-                {artistNames.join(", ")}
-              </StyledText>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`${t("term.artist")}: ${artistNames.join(", ")}`}
+                onPress={() =>
+                  navigation.navigate("OnlineSearch", {
+                    initialQuery: artistNames[0],
+                    initialFilter: "artists",
+                  })
+                }
+              >
+                <StyledText className="text-primary text-sm/[1.125]">
+                  {artistNames.join(", ")}
+                </StyledText>
+              </Pressable>
             </Marquee>
           ) : null
         ) : (

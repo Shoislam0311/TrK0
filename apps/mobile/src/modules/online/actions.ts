@@ -24,9 +24,13 @@ export async function playOnlineTracks(args: {
     0,
     args.tracks.findIndex((track) => track.id === args.startTrackId),
   );
+  // Resolve with the IDs that were just persisted: `playFromList` re-reads the
+  // saved list from SQLite and matches the exact key we pass here.
+  const startKey = saved.trackIds[index] ?? saved.trackIds[0];
+  if (!startKey) return;
   await PlaybackControls.playFromList({
     source: { type: "playlist", id: saved.id },
-    trackId: saved.trackIds[index],
+    trackId: startKey,
   });
 }
 

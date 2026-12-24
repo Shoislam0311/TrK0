@@ -23,13 +23,24 @@ import { PlayedListsTracker } from "~/modules/insights/core/PlayedListsTracker";
 import { revalidateWidgets } from "~/modules/widget/utils";
 
 //#region Loaders
+/**
+ * Monotonic token so an older async stream resolution can never overwrite a
+ * newer track selection (rapid taps, queue changes, transitions).
+ */
+let loadGeneration = 0;
+
 /** Loads the track specified by `activeTrack`. Track will start at `0s`. */
 export async function loadCurrentTrack() {
   const { _hasRestoredPosition, _restoredTrackKey, lastPosition, activeTrack } =
     playbackStore.getState();
   if (!activeTrack) return;
+  const generation = ++loadGeneration;
   try {
-    AudioBrowser.load(await applyReplayGainToTrack(activeTrack));
+    const resolved = await applyReplayGainToTrack(activeTrack);
+    const latest = playbackStore.getState().activeTrack;
+    if (generation !== loadGeneration) return;
+    if (!latest || latest.id !== activeTrack.id) return;
+    AudioBrowser.load(resolved);
   } catch (err) {
     toast.error(
       `Could not play: ${activeTrack.name}. ${
@@ -200,7 +211,7 @@ export async function playFromList({
   source: PlayFromSource;
   trackId?: string;
 }) {
-  const { getTrack, shuffle, playingFrom, queue, activeTrack } =
+  const { getTrack, reset, shuffle, playingFrom, queue, activeTrack } =
     playbackStore.getState();
 
   // 1. See if we're playing from a new media list.
@@ -218,10 +229,12 @@ export async function playFromList({
         );
         // If it doesn't exist, then reset the current queue.
         if (listIndex === -1) break handleSameSource;
+        const resolvedTrack = await getTrack(trackId);
+        if (!resolvedTrack) return await reset();
         playbackStore.setState({
           lastPosition: 0,
           activeKey: queue[listIndex],
-          activeTrack: (await getTrack(trackId))!,
+          activeTrack: resolvedTrack,
           queuePosition: listIndex,
           //? Tracks added via "Play Next" typically won't be from the original list.
           numQueuedNext: 0,

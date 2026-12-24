@@ -34,8 +34,9 @@ crates/trk0-sources' JioSaavn 320 kbps client.
     License text: reference/echo-saavn-320/LICENSE
 
 reference/echo-lossless/ is an unmodified snapshot (minus .git metadata) of
-EchoMusicApp/lossless-extension, used as the porting reference for
-crates/trk0-sources' lossless multi-provider resolver and loopback relay.
+EchoMusicApp/lossless-extension, retained as a historical reference only. Its
+lossless provider resolver and loopback relay are no longer compiled into the
+app.
 
     Project:   https://github.com/EchoMusicApp/lossless-extension
     Commit:    6a99428c7f74a28dbb59ff3b1bef5e7311ee01e9 (imported 2026-12-21)

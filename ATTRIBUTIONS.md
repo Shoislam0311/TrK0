@@ -8,7 +8,7 @@ TrK0 exists because of the work of open-source projects and public services. Thi
 |---|---|---|---|---|
 | [MissingCore/Music](https://github.com/MissingCore/Music) (`dev`) | Forked React Native/Expo UI, player, library and native Android modules in `apps/mobile/` | AGPL-3.0-only | MissingCore, cyanChill and contributors | `5f85d1fa45a755466d57f53cac1273d0d472496e` |
 | [EchoMusicApp/320kbs-extension](https://github.com/EchoMusicApp/320kbs-extension) | Porting reference (snapshot in `reference/echo-saavn-320/`) for the built-in direct JioSaavn 320 kbps resolver in `crates/trk0-sources/` | MIT | (c) 2024 Sumit Kolhe | `f45eff0e6c5c2e22396d20a9fedc6ae6b0e8ee0b` |
-| [EchoMusicApp/lossless-extension](https://github.com/EchoMusicApp/lossless-extension) | Porting reference (snapshot in `reference/echo-lossless/`) for the built-in direct lossless multi-provider resolver and loopback range relay | GPL-3.0-only | EchoMusicApp contributors | `6a99428c7f74a28dbb59ff3b1bef5e7311ee01e9` |
+| [EchoMusicApp/lossless-extension](https://github.com/EchoMusicApp/lossless-extension) | Historical reference snapshot in `reference/echo-lossless/` (not compiled into the app) | GPL-3.0-only | EchoMusicApp contributors | `6a99428c7f74a28dbb59ff3b1bef5e7311ee01e9` |
 | [EchoMusicApp/Echo-Music](https://github.com/EchoMusicApp/Echo-Music) | Feature and protocol reference for re-implementing Echo features in Rust (no app code shipped) | GPL-3.0-only | EchoMusicApp contributors | `f6d0318c51d8e92686fb696e8b9f746a1105e99f` |
 | [EchoMusicApp/Desktop](https://github.com/EchoMusicApp/Desktop) | Out of scope; Link protocol reference only if needed | — | EchoMusicApp contributors | — |
 
@@ -26,8 +26,9 @@ TrK0 talks directly from the user's device to third-party services. It does not 
 |---|---|---|
 | YouTube Music (InnerTube) | Music streaming, search, discovery, library | Unofficial web/mobile interface; no official public streaming API exists |
 | JioSaavn public web API | Built-in 320 kbps source | No API key; best available AAC up to 320 kbps |
-| Qobuz-DL, LastBabe, Monochrome, Deezer bridge, Eljohnzc, Instable | Built-in lossless sources | Public third-party endpoints; raced in parallel |
+| Audius | Public audio catalog | No account/token; stream URLs redirect to signed creator nodes |
 | lrc.red, LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison | Lyrics | lrc.red requests identify TrK0 with its version and project link; some providers may need optional tokens/cookies |
+| pinyin-pro, aromanize | Offline romanization | MIT / MIT |
 | Odesli / song.link | Share links | Free, keyless |
 | Genius, Wikipedia | Music DNA | Genius client token; Wikipedia fallback |
 | Last.fm, ListenBrainz, Discord, Spotify, Google Cast | Optional integrations | User-supplied keys/tokens |

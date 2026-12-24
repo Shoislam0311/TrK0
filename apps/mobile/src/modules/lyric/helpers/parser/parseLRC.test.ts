@@ -72,4 +72,17 @@ describe("parseLRC", () => {
       { timeMS: 2000, words: [{ timeMS: 2000, word: "Real lyric" }] },
     ]);
   });
+
+  it("supports hour timestamps and sorts repeated lines chronologically", () => {
+    const result = parseLRC(
+      [
+        "[00:10.00][00:30.00]Chorus",
+        "[00:20.00]Verse",
+        "[01:02:03.50]Hour",
+      ].join("\n"),
+    );
+    expect(result.map((line) => line.timeMS)).toEqual([
+      10_000, 20_000, 30_000, 3_723_500,
+    ]);
+  });
 });

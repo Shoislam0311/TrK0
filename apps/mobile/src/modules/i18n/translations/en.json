@@ -532,7 +532,7 @@
       "import": "Import Playlist",
       "importBrief": "Paste a track list to build an online playlist.",
       "sources": "Audio Sources",
-      "sourcesBrief": "Prefer 320 kbps or lossless streams when available.",
+      "sourcesBrief": "Prefer 320 kbps streams when available.",
       "scrobbling": "Scrobbling",
       "scrobblingBrief": "Send your listening history to ListenBrainz or Last.fm.",
       "songs": "Songs",

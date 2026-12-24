@@ -80,7 +80,12 @@ export async function recordTrackDuration(
   await db
     .update(tracks)
     .set({ duration })
-    .where(and(eq(tracks.id, trackId), sql`${tracks.duration} <= 0`));
+    .where(
+      and(
+        eq(tracks.id, trackId),
+        sql`(${tracks.duration} <= 0 OR abs(${tracks.duration} - ${duration}) > 3)`,
+      ),
+    );
 }
 //#endregion
 

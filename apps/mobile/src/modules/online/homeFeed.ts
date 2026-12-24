@@ -27,8 +27,9 @@ export function homeTrackDurationMs(subtitle: string) {
   const hours = match[1] ? Number(match[1]) : 0;
   const minutes = Number(match[2]);
   const seconds = Number(match[3]);
-  if (seconds >= 60) return null;
-  return (hours * 3600 + minutes * 60 + seconds) * 1000;
+  if (minutes >= 60 || seconds >= 60) return null;
+  const totalMs = (hours * 3600 + minutes * 60 + seconds) * 1000;
+  return totalMs > 0 ? totalMs : null;
 }
 
 export function homeItemToTrack(item: Trk0HomeItem): Trk0Track | null {

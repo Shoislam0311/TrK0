@@ -67,6 +67,9 @@ pub struct OnlineCollection {
     pub subtitle: String,
     pub thumbnail_url: Option<String>,
     pub tracks: Vec<Track>,
+    /// Extra shelves on artist/album pages (albums, singles, playlists, ...).
+    #[serde(default)]
+    pub sections: Vec<HomeSection>,
 }
 
 /// Home feed response.
@@ -113,7 +116,7 @@ pub struct StreamInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SourceHealth {
     pub name: String,
-    /// `320kbps` for JioSaavn, `lossless` for lossless providers.
+    /// `320kbps` for JioSaavn, `public` for Audius.
     pub kind: String,
     pub available: bool,
     pub failures: i64,

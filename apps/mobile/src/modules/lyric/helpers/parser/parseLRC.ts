@@ -5,7 +5,7 @@ import type { SynchronizedLine, SynchronizedWord } from "./utils";
 import { parseTimestampAsMS } from "./utils";
 
 /** Timestamp body shared by LRC line and A2 word timestamps. */
-const LRCTimestampPattern = "[0-9]+:[0-9]+(?:\\.[0-9]+)?";
+const LRCTimestampPattern = "(?:[0-9]+:){1,2}[0-9]+(?:\\.[0-9]+)?";
 /** One or more line timestamps at the start of an LRC line. */
 const LRCLeadingTimestampsRegex = new RegExp(
   `^((?:\\[${LRCTimestampPattern}\\])+)`,
@@ -81,5 +81,6 @@ export function parseLRC(lyrics: string): SynchronizedLine[] {
     }
   }
 
-  return formattedLines;
+  // Multi-timestamp lines / repeated sections can arrive out of order.
+  return formattedLines.sort((a, b) => a.timeMS - b.timeMS);
 }

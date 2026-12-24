@@ -1,41 +1,31 @@
 //! Built-in direct audio sources. No TrK0 servers.
 //!
-//! Ports of `reference/echo-saavn-320` (MIT) and `reference/echo-lossless`
-//! (GPL-3.0). See `docs/SOURCES.md` for the porting map.
-//!
 //! Module map:
 //! - [`http`]: bounded blocking JSON client shared by every source.
 //! - [`saavn`]: JioSaavn search + DES-ECB media URL decryption (up to 320 kbps).
-//! - [`lossless`]: six-provider lossless racing with circuit breakers.
-//!
-//! The on-device loopback relay (`relay`) is a separate module owned by
-//! another lane; it is not declared here yet.
+//! - [`audius`]: Audius public API search + stream redirect (no account/token).
 
 use std::collections::HashSet;
 use std::fmt;
 
+pub mod audius;
 pub mod http;
-pub mod lossless;
-pub mod relay;
 pub mod saavn;
 
-pub use lossless::{LosslessQuality, LosslessResolver, ProviderHealth, ResolvedLossless};
-pub use relay::RelayServer;
+pub use audius::AudiusClient;
 pub use saavn::SaavnClient;
 
 /// Metadata describing where a resolved audio stream came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedSource {
-    /// Direct HTTPS URL, or a loopback relay URL for throttled lossless hosts.
+    /// Direct HTTPS URL (may redirect to the signed media URL).
     pub url: String,
-    /// Provider identifier, e.g. `jiosaavn`, `qobuzdl`, `monochrome`.
+    /// Provider identifier, e.g. `jiosaavn`, `audius`.
     pub provider: String,
-    /// Container/codec, e.g. `aac`, `mp3`, `flac`.
+    /// Container/codec, e.g. `aac`, `mp3`.
     pub codec: String,
     /// Bitrate in kbps when known.
     pub bitrate_kbps: Option<u32>,
-    /// Whether playback must go through the on-device loopback relay.
-    pub via_loopback_relay: bool,
     /// Language/genre label reported by the source when available.
     pub genre: Option<String>,
 }
@@ -170,7 +160,9 @@ pub(crate) fn score_candidate(
         && !cand_artist.is_empty()
         && shared_words(&query_artist, &cand_artist) == 0
     {
-        score -= 110;
+        // A same-title cover by another artist is never the requested track.
+        // Penalise far enough that it cannot pass any caller's threshold.
+        score -= 300;
     }
     if query_title == cand_title {
         score += 20;

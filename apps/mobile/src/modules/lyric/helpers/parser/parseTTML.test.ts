@@ -160,7 +160,63 @@ describe("parseTTML", () => {
     `);
 
     expect(result.map((line) => line.timeMS)).toEqual([
-      10_228, 1250, 3_602_000,
+      1250, 10_228, 3_602_000,
     ]);
+  });
+
+  it("keeps trailing text outside timed spans at the parent timestamp", () => {
+    const result = parseTTML(`
+      <tt xmlns="http://www.w3.org/ns/ttml">
+        <body>
+          <div>
+            <p begin="1.0">Hello <span begin="2.0">world</span> again</p>
+          </div>
+        </body>
+      </tt>
+    `);
+    expect(result).toEqual([
+      {
+        timeMS: 1000,
+        words: [
+          { timeMS: 1000, word: "Hello " },
+          { timeMS: 2000, word: "world" },
+          { timeMS: 2000, word: " again" },
+        ],
+      },
+    ]);
+  });
+
+  it("decodes entities once and ignores comments and nested metadata divs", () => {
+    const result = parseTTML(`
+      <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+        <body>
+          <!-- <p begin="1">Hidden</p> -->
+          <div ttm:role="x-translation"><div><p begin="1">Inner</p></div><p begin="2">Leaked</p></div>
+          <div>
+            <p begin="3.0">A &amp;lt; B &#65;</p>
+          </div>
+        </body>
+      </tt>
+    `);
+    expect(result).toEqual([
+      {
+        timeMS: 3000,
+        words: [{ timeMS: 3000, word: "A &lt; B A" }],
+      },
+    ]);
+  });
+
+  it("sorts background vocal lines chronologically", () => {
+    const result = parseTTML(`
+      <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+        <body>
+          <div>
+            <p begin="10">Main <span ttm:role="x-bg"><span begin="25">(echo)</span></span></p>
+            <p begin="20">Next</p>
+          </div>
+        </body>
+      </tt>
+    `);
+    expect(result.map((line) => line.timeMS)).toEqual([10000, 20000, 25000]);
   });
 });

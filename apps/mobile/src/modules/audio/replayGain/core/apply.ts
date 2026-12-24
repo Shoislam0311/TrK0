@@ -24,13 +24,14 @@ async function resolveTrackUri(track: Track) {
   if (track.downloadPath) {
     try {
       const { File } = await import("expo-file-system");
-      const file = new File(track.downloadPath.replace(/^file:\/\//, ""));
+      // Expo File expects a `file://` URI (same form stored in the DB).
+      const file = new File(track.downloadPath);
       if (file.exists) return track.downloadPath;
     } catch {}
   }
   if (!track.externalId) throw new Error("Online track has no provider id.");
   const trackId = track.externalId;
-  const { preferLossless, prefer320 } = preferenceStore.getState();
+  const { prefer320 } = preferenceStore.getState();
   let stream;
   try {
     // Built-in direct sources are always tried first: YouTube's anonymous
@@ -40,7 +41,7 @@ async function resolveTrackUri(track: Track) {
       track.name,
       getArtistsString(track.artists, ""),
       isNumber(track.duration) ? Math.round(track.duration * 1000) : null,
-      preferLossless,
+      false,
       prefer320,
     );
   } catch {

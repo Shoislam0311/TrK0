@@ -12,6 +12,7 @@ import { PlaybackControls, Queue } from "~/stores/Playback/actions";
 import { preferenceStore } from "~/stores/Preference/store";
 import { sessionStore } from "~/stores/Session/store";
 import { recordTrackDuration, saveOnlineList } from "~/data/online/api";
+import { getArtistsString } from "~/data/artist/utils";
 import { relatedTracks } from "@trk0/core";
 import { TrackListeningSession } from "~/modules/insights/core/TrackListeningSession";
 import { AppCleanUp } from "../scanning/core/cleanup";
@@ -174,10 +175,24 @@ export function registerEvents() {
   AudioBrowser.onProgressUpdated.addListener(async (e) => {
     //? Ignore the 1st emitted event as it returns `duration = 0`.
     if (e.duration === 0) return;
+    if (gaplessPlaybackContext.duration <= 0) {
+      gaplessPlaybackContext.duration = e.duration;
+    }
     const currentTrack = playbackStore.getState().activeTrack;
     if (currentTrack) {
+      //? During a gapless/crossfade transition, a progress event for the next
+      //? track can arrive before `activeTrack` updates. Verify the native
+      //? track matches before writing duration to the store/DB.
+      const nativeTrack = AudioBrowser.getActiveTrack();
+      const matchesNative =
+        !nativeTrack ||
+        (nativeTrack.title === currentTrack.name &&
+          nativeTrack.artist ===
+            (getArtistsString(currentTrack.artists, "No Artist") ??
+              "No Artist"));
       const duration = Math.round(e.duration);
       if (
+        matchesNative &&
         duration > 0 &&
         (!currentTrack.duration ||
           Math.abs(currentTrack.duration - duration) > 2)
@@ -186,9 +201,6 @@ export function registerEvents() {
           activeTrack: { ...currentTrack, duration },
         });
         void recordTrackDuration(currentTrack.id, duration).catch(() => {});
-      }
-      if (gaplessPlaybackContext.duration <= 0) {
-        gaplessPlaybackContext.duration = e.duration;
       }
     }
     playbackStore.setState({ lastPosition: e.position });

@@ -6,9 +6,6 @@ import { parseTimestampAsMS } from "./utils";
 
 /** Identifies a lyric line, which may contain words in the form of `<span>`. */
 const PLineRegex = /<p\b((?:"[^"]*"|'[^']*'|[^"'>])*)>([\s\S]*?)<\/p>/gi;
-/** TTML metadata blocks that are not lyric lines. */
-const MetadataBlockRegex =
-  /<div\b[^>]*(?:ttm:role|role)\s*=\s*["'](?:x-)?(?:metadata|credits?|translation|romanization)["'][^>]*>[\s\S]*?<\/div>/gi;
 const MetadataTagRegex = /<metadata\b[^>]*>[\s\S]*?<\/metadata>/gi;
 const HeadBlockRegex = /<head\b[^>]*>[\s\S]*?<\/head>/gi;
 /** Splits inline TTML into tags and text while keeping quoted `>` intact. */
@@ -44,20 +41,32 @@ type ParseFrame = {
   backgroundTimeMS: number | null;
 };
 
+const NamedEntities: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
 function decodeEntities(text: string) {
-  return text
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;|&#39;/gi, "'")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&#x([0-9a-f]+);/gi, (match, hex: string) =>
-      safeFromCodePoint(Number.parseInt(hex, 16), match),
-    )
-    .replace(/&#([0-9]+);/g, (match, dec: string) =>
-      safeFromCodePoint(Number.parseInt(dec, 10), match),
-    );
+  if (!text.includes("&")) return text;
+  return text.replace(
+    /&(amp|lt|gt|quot|apos|nbsp|#x[0-9a-f]+|#[0-9]+);/gi,
+    (match, entity: string) => {
+      const lower = entity.toLowerCase();
+      if (lower.startsWith("#x")) {
+        const codePoint = Number.parseInt(lower.slice(2), 16);
+        return codePoint > 0 ? safeFromCodePoint(codePoint, match) : match;
+      }
+      if (lower.startsWith("#")) {
+        const codePoint = Number.parseInt(lower.slice(1), 10);
+        return codePoint > 0 ? safeFromCodePoint(codePoint, match) : match;
+      }
+      return NamedEntities[lower] ?? match;
+    },
+  );
 }
 
 function safeFromCodePoint(codePoint: number, fallback: string) {
@@ -195,7 +204,10 @@ function appendText(frame: ParseFrame, raw: string) {
       const prefix =
         leadingSpace && previous && !/\s$/.test(previous.word) ? " " : "";
       target = {
-        timeMS: frame.timeMS,
+        // Keep word timings monotonic when returning from a nested timed span.
+        timeMS: previous
+          ? Math.max(frame.timeMS, previous.timeMS)
+          : frame.timeMS,
         word: `${prefix}${trimmed}${suffix}`,
       };
       words.push(target);
@@ -207,6 +219,21 @@ function appendText(frame: ParseFrame, raw: string) {
     target = words[words.length - 1];
     if (!target) {
       target = { timeMS: frame.timeMS, word: `${trimmed}${suffix}` };
+      words.push(target);
+      collector.pendingSpace = false;
+      return;
+    }
+    // Text after a timed child span belongs to the parent frame, not the
+    // child's word. Start a new word at the parent's (monotonic) time.
+    if (target.timeMS !== frame.timeMS) {
+      const prefix =
+        (leadingSpace || collector.pendingSpace) && !/\s$/.test(target.word)
+          ? " "
+          : "";
+      target = {
+        timeMS: Math.max(frame.timeMS, target.timeMS),
+        word: `${prefix}${trimmed}${suffix}`,
+      };
       words.push(target);
       collector.pendingSpace = false;
       return;
@@ -255,13 +282,56 @@ function buildLine(
   };
 }
 
+/** Removes `<div role=metadata|credit|translation...>` subtrees including
+ * nested divs, without relying on a non-greedy regex that stops early. */
+function stripRoleDivs(content: string) {
+  let out = "";
+  let index = 0;
+  while (index < content.length) {
+    const next = content.indexOf("<div", index);
+    if (next === -1) {
+      out += content.slice(index);
+      break;
+    }
+    out += content.slice(index, next);
+    const openEnd = content.indexOf(">", next);
+    if (openEnd === -1) {
+      out += content.slice(next);
+      break;
+    }
+    const openTag = content.slice(next, openEnd + 1);
+    const attrs = parseTagAttributes(openTag);
+    const role = roleOf(attrs);
+    if (!isSkippedRole(role)) {
+      out += openTag;
+      index = openEnd + 1;
+      continue;
+    }
+    // Skip the whole subtree by balancing <div> / </div>.
+    let depth = 1;
+    let cursor = openEnd + 1;
+    const tagRegex = /<\/div\s*>|<div\b[^>]*>/gi;
+    tagRegex.lastIndex = cursor;
+    let match: RegExpExecArray | null;
+    while (depth > 0 && (match = tagRegex.exec(content)) !== null) {
+      if (match[0].startsWith("</")) depth--;
+      else depth++;
+      cursor = match.index + match[0].length;
+    }
+    index = depth > 0 ? content.length : cursor;
+  }
+  return out;
+}
+
 export function parseTTML(lyrics: string): SynchronizedLine[] {
   const formattedLines: SynchronizedLine[] = [];
 
-  const lyricBody = lyrics
-    .replace(HeadBlockRegex, "")
-    .replace(MetadataBlockRegex, "")
-    .replace(MetadataTagRegex, "");
+  const lyricBody = stripRoleDivs(
+    lyrics
+      .replace(HeadBlockRegex, "")
+      .replace(MetadataTagRegex, "")
+      .replace(/<!--[\s\S]*?-->/g, ""),
+  );
   PLineRegex.lastIndex = 0;
   let lineMatch: RegExpExecArray | null;
 
@@ -381,5 +451,5 @@ export function parseTTML(lyrics: string): SynchronizedLine[] {
     }
   }
 
-  return formattedLines;
+  return formattedLines.sort((a, b) => a.timeMS - b.timeMS);
 }

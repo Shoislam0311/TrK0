@@ -268,6 +268,7 @@ pub struct OnlineCollection {
     pub subtitle: String,
     pub thumbnail_url: Option<String>,
     pub tracks: Vec<Track>,
+    pub sections: Vec<HomeSection>,
 }
 
 impl From<CoreOnlineCollection> for OnlineCollection {
@@ -278,6 +279,11 @@ impl From<CoreOnlineCollection> for OnlineCollection {
             subtitle: collection.subtitle,
             thumbnail_url: collection.thumbnail_url,
             tracks: collection.tracks.into_iter().map(Track::from).collect(),
+            sections: collection
+                .sections
+                .into_iter()
+                .map(HomeSection::from)
+                .collect(),
         }
     }
 }
@@ -330,7 +336,7 @@ impl From<CoreDownloadInfo> for DownloadInfo {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SourceHealth {
     pub name: String,
-    /// `320kbps` for JioSaavn, `lossless` for lossless providers.
+    /// `320kbps` for JioSaavn, `public` for Audius.
     pub kind: String,
     pub available: bool,
     pub failures: i64,
@@ -408,7 +414,7 @@ impl Engine {
         Ok(StreamInfo::from(stream))
     }
 
-    /// Resolves the best stream: lossless, then JioSaavn 320, then InnerTube.
+    /// Resolves the best stream: JioSaavn 320, then Audius, then InnerTube.
     pub fn resolve_best_stream(
         &self,
         track_id: String,
@@ -451,7 +457,7 @@ impl Engine {
         Ok(StreamInfo::from(stream))
     }
 
-    /// Built-in source health (JioSaavn plus every lossless provider).
+    /// Built-in source health (JioSaavn and Audius).
     pub fn source_health(&self) -> Vec<SourceHealth> {
         self.inner
             .source_health()
@@ -479,7 +485,7 @@ impl Engine {
         Ok(DownloadInfo::from(info))
     }
 
-    /// Downloads using the best available source (lossless / JioSaavn / InnerTube).
+    /// Downloads using the best available source (JioSaavn / Audius / InnerTube).
     #[allow(clippy::too_many_arguments)]
     pub fn download_best_track(
         &self,

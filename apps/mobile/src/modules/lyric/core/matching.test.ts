@@ -3,6 +3,7 @@
 
 import {
   MIN_LYRIC_SCORE,
+  cleanTrackTitle,
   isClearlyMismatchedLyric,
   scoreLyricCandidate,
 } from "./matching";
@@ -117,5 +118,37 @@ describe("lyric candidate matching", () => {
         "[ti:レモン]\n[ar:Kenshi Yonezu]\n[00:01.00]hello",
       ),
     ).toBe(false);
+  });
+
+  it("matches accented or punctuated artists and localized titles", () => {
+    expect(
+      isClearlyMismatchedLyric(
+        { name: "Halo", artists: ["Beyoncé"] },
+        "[ti:Halo]\n[ar:Beyonce]\n[00:01.00]hi",
+      ),
+    ).toBe(false);
+    expect(
+      scoreLyricCandidate(
+        { name: "Halo", artists: ["Beyoncé"] },
+        { title: "Halo", artist: "Beyonce" },
+      ),
+    ).toBeGreaterThan(0);
+    expect(
+      scoreLyricCandidate(
+        { name: "봄날", artists: ["BTS"] },
+        { title: "Spring Day", artist: "방탄소년단" },
+      ),
+    ).toBeGreaterThan(0);
+  });
+
+  it("keeps meaningful parenthetical titles and version penalties", () => {
+    expect(cleanTrackTitle("Dancing (With You)")).toBe("Dancing (With You)");
+    expect(cleanTrackTitle("Song (From Me)")).toBe("Song (From Me)");
+    expect(
+      scoreLyricCandidate(
+        { name: "Lemon", artists: ["Kenshi Yonezu"] },
+        { title: "Lemon (Live)", artist: "Kenshi Yonezu" },
+      ),
+    ).toBeGreaterThan(0);
   });
 });

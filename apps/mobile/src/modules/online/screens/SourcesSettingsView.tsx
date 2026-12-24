@@ -21,7 +21,6 @@ const MAX_ERROR_LENGTH = 90;
 /** Quality preferences for the built-in sources + live provider health. */
 export default function SourcesSettings() {
   const prefer320 = usePreferenceStore((s) => s.prefer320);
-  const preferLossless = usePreferenceStore((s) => s.preferLossless);
   const [health, setHealth] = useState<Trk0SourceHealth[] | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,13 +28,17 @@ export default function SourcesSettings() {
   const load = async () => {
     setIsPending(true);
     setError(null);
+    let nextHealth: Trk0SourceHealth[] | null = null;
+    let nextError: string | null = null;
     try {
-      setHealth(await sourceHealth());
+      nextHealth = await sourceHealth();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load sources.");
-    } finally {
-      setIsPending(false);
+      nextError =
+        err instanceof Error ? err.message : "Could not load sources.";
     }
+    if (nextError) setError(nextError);
+    else setHealth(nextHealth);
+    setIsPending(false);
   };
 
   useEffect(() => {
@@ -51,18 +54,12 @@ export default function SourcesSettings() {
           onPress={PreferenceTogglers.toggleKey("prefer320")}
           Trailing={<Switch enabled={prefer320} />}
         />
-        <SegmentedList.Item
-          labelText="Prefer Lossless"
-          supportingText="Try the built-in lossless providers first. Slower, and may fall back to 320kbps."
-          onPress={PreferenceTogglers.toggleKey("preferLossless")}
-          Trailing={<Switch enabled={preferLossless} />}
-        />
       </SegmentedList>
 
       <SegmentedList>
         <SegmentedList.Item
           labelText="Built-in Sources"
-          supportingText="TrK0 ships its own source providers, so there's no server to configure or add-on URL to enter. Sources are used automatically, and playback falls back to YouTube when they're unavailable."
+          supportingText="JioSaavn (up to 320 kbps), Audius (public catalog) and YouTube fallback resolve on-device, so there's no server to configure or add-on URL to enter."
         />
       </SegmentedList>
 
@@ -74,7 +71,7 @@ export default function SourcesSettings() {
             onPress={load}
             className="rounded-md px-3 py-1.5"
           >
-            <StyledText className="text-sm text-primary">
+            <StyledText className="text-primary text-sm">
               {isPending ? "Refreshing…" : "Refresh"}
             </StyledText>
           </Button>

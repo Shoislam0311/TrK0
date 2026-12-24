@@ -44,7 +44,7 @@
 
 TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. It is built to combine the exact frontend and player experience of [MissingCore/Music](https://github.com/MissingCore/Music) with a shared **Rust engine** and the complete [Echo Music](https://github.com/EchoMusicApp/Echo-Music) feature set.
 
-**Serverless by design.** TrK0 runs no servers: no hosted relay, no add-on server URLs, and no group-listening backend. Built-in 320 kbps and lossless audio resolve directly on your device; the only relay is a localhost-only helper inside the app for providers that throttle single connections.
+**Serverless by design.** TrK0 runs no servers: no hosted relay, no add-on server URLs, and no group-listening backend. Built-in 320 kbps (JioSaavn) and Audius audio resolve directly on your device; no relay or extension server is involved.
 
 **Distribution.** Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases) — there is no Google Play listing. iOS builds target TestFlight and self-build once signing is configured — no App Store listing. Licensed under **AGPL-3.0-only**.
 
@@ -60,7 +60,6 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 | Local-library tabs & scanner | Removed in v1.3 | Yes | No |
 | Ad-free YouTube Music streaming | Yes | No | Yes |
 | Built-in 320 kbps audio | Direct, in-app | No | Via add-on server |
-| Built-in lossless audio | Direct, in-app | No | Via add-on server |
 | Hosted server required | **No — serverless** | No | For Rooms & add-ons |
 | Group listening (Rooms) | Removed by design | No | Yes |
 | Gapless + optional crossfade | Yes | Yes | No |
@@ -76,7 +75,7 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 - **Smooth autoplay** — gapless preloading remains, Flow prefetches related tracks before the queue runs out, and Playback Settings includes an optional 0–12 second crossfade transition.
 - **Lyrics suite** — automatic lyrics lookup per track, cached and download-embedded lyrics, line- and word-synced display, online + offline Latin-script romanization for non-Latin scripts, and a focused karaoke mode with large active-word highlighting.
 - **Streaming & discovery** — ad-free YouTube Music streaming, a crowded deduped Online Home feed, Search, Collections, Charts, and TrK0 Flow autoplay.
-- **Built-in direct sources** — 320 kbps (JioSaavn) and lossless (six public providers) resolved inside the Rust engine, with provider racing, a circuit breaker, and a provider health panel. No extension servers and no user-supplied URLs.
+- **Built-in direct sources** — 320 kbps (JioSaavn), Audius (public catalog) and YouTube Music InnerTube fallback resolved inside the Rust engine, with matching and a provider health panel. No extension servers and no user-supplied URLs.
 - **Audio & integrations** — 10-band EQ with AutoEq, ReplayGain, sleep timer, widgets, Android Auto, scrobbling (Last.fm/ListenBrainz), song.link sharing, listening stats and TrK0 Rewind, and JSON/M3U/CSV backup.
 - **Removed by design** — local-library tabs, local scanning, online discovery/import shortcuts, TrK0 Rooms / group listening, hosted add-on servers, and AI lyrics translation.
 
@@ -90,11 +89,11 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 |:--|:--|
 | `apps/mobile/` | Real fork of MissingCore/Music (React Native + Expo, TypeScript). Keeps upstream screens, navigation, theme, animations, and player intact. |
 | `crates/trk0-core` | Rust engine: InnerTube auth/API, search and discovery, stream resolution, lyrics, downloads, SQLite cache, stats, recommendations, scrobbling, backups, Link sync. |
-| `crates/trk0-sources` | Built-in direct 320 kbps and lossless resolvers, racing, circuit breakers, and the loopback-only range relay. |
+| `crates/trk0-sources` | Built-in direct 320 kbps (JioSaavn) and Audius resolvers. |
 | `crates/trk0-crypto` · `trk0-recognition` | Stream signature/decipher helpers and Android on-device audio recognition (iOS uses ShazamKit). |
 | `crates/trk0-uniffi` | UniFFI interface generating Kotlin and Swift bindings for the thin React Native module. |
 | `brand/` | TrK0 identity: SVG/PNG masters, brand board, and asset generators. |
-| `reference/` | Unmodified upstream snapshots of Echo's 320 kbps (MIT) and lossless (GPL-3.0) add-ons, used as porting references. |
+| `reference/` | Unmodified upstream snapshots of Echo's 320 kbps add-on (MIT), used as a porting reference. |
 
 All compilation and packaging runs in **GitHub Actions**; no local build toolchain is required.
 
@@ -104,11 +103,11 @@ All compilation and packaging runs in **GitHub Actions**; no local build toolcha
 |:--|:--|:--:|
 | **M0** | Foundation — monorepo, MissingCore fork, Rust workspace, UniFFI bridge, cloud CI | Done (device baseline pending) |
 | **M1** | Identity + iOS shell — full TrK0 branding, iOS target boots with the MissingCore UI shell | Branding done; iOS shell deferred |
-| **M2** | Rust core v1 + streaming — InnerTube client, SQLite cache, downloads, native audio | Done on Android (InnerTube streaming; direct 320 kbps/lossless land in M6); iOS deferred |
+| **M2** | Rust core v1 + streaming — InnerTube client, SQLite cache, downloads, native audio | Done on Android (InnerTube streaming; direct 320 kbps lands in M6); iOS deferred |
 | **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless, download manager | Done on Android: gapless, optional fade crossfade, karaoke lyrics, romanization, badges, download manager |
 | **M4** | Discovery + library — Home/Explore/Charts/Podcasts, Flow, stats + Rewind, metadata tools, themes, imports | Done on Android: Discover, Flow autoplay, Spotify list import, CSV helpers (recognition/Ambient/DNA deferred) |
 | **M5** | Integrations + platform — scrobbling, sharing, widgets, Android Auto | Done on Android: ListenBrainz/Last.fm outbox + song.link share (Discord/Link/Cast deferred) |
-| **M6** | Audio Lab + direct sources — 10-band EQ, 320 kbps + lossless direct playback, loopback relay | Done in Rust: JioSaavn 320, six lossless providers, loopback relay, Sources health panel (spatial/USB DAC deferred) |
+| **M6** | Audio Lab + direct sources — 10-band EQ, 320 kbps direct playback | Done in Rust: JioSaavn 320, Audius, Sources health panel (spatial/USB DAC deferred) |
 | **M7** | iOS parity + polish — CarPlay, Live Activities, background downloads, HIG polish, TestFlight/self-build packaging | Deferred (Android-first v1.0) |
 | **M8** | Hardening + release — full test suites, screenshot regression, audits, signed APKs, release candidate | v1.3.1: Rust + typecheck + Jest green; signed APK via release workflow; on-device verification pending |
 
@@ -163,7 +162,7 @@ See [docs/BUILD.md](./docs/BUILD.md) for workflow details, tool versions, the Re
 | [PLAN.md](./docs/PLAN.md) | Final product plan, architecture, scope, milestones, risks |
 | [BUILD.md](./docs/BUILD.md) | Cloud CI workflows, tool versions, test APK installation |
 | [BRAND.md](./docs/BRAND.md) | Brand geometry, palette, typography, asset inventory |
-| [SOURCES.md](./docs/SOURCES.md) | Direct 320 kbps + lossless porting map and loopback relay |
+| [SOURCES.md](./docs/SOURCES.md) | Direct 320 kbps + Audius resolution order and matching |
 | [HOSTING.md](./docs/HOSTING.md) | Why TrK0 needs no server |
 | [API_KEYS.md](./docs/API_KEYS.md) | Free accounts, optional keys, and secret-handling rules |
 | [UPSTREAM.md](./docs/UPSTREAM.md) | Tracked upstream repositories and sync policy |

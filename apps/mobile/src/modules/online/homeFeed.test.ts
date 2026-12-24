@@ -19,6 +19,8 @@ describe("online home feed helpers", () => {
     expect(homeTrackDurationMs("Blur • 1:02:03")).toBe(3_723_000);
     expect(homeTrackDurationMs("Mariah Carey • 2.6B plays")).toBeNull();
     expect(homeTrackDurationMs("Artist • 4:99")).toBeNull();
+    expect(homeTrackDurationMs("Artist • 1:99:59")).toBeNull();
+    expect(homeTrackDurationMs("Artist • 0:00")).toBeNull();
   });
 
   it("converts only playable track home items", () => {

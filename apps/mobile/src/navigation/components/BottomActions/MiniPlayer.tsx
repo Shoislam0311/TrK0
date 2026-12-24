@@ -153,9 +153,11 @@ export function MiniPlayer() {
 
 function TrackProgress({ duration }: { duration: number }) {
   const position = usePlaybackStore((s) => s.lastPosition);
-  const progressPercent = `${
-    duration > 0 ? Math.min(100, (position / duration) * 100) : 0
-  }%` as const;
+  const ratio =
+    duration > 0 && Number.isFinite(position)
+      ? Math.max(0, Math.min(100, (position / duration) * 100))
+      : 0;
+  const progressPercent = `${ratio}%` as const;
 
   return (
     <View className="bg-surfaceContainerHigh absolute right-2 bottom-0 left-2 h-0.5">

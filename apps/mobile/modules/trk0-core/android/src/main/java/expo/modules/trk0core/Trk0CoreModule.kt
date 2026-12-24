@@ -298,6 +298,7 @@ class Trk0CoreModule : Module() {
     "subtitle" to collection.subtitle,
     "thumbnailUrl" to collection.thumbnailUrl,
     "tracks" to collection.tracks.map(::trackToMap),
+    "sections" to collection.sections.map(::homeSectionToMap),
   )
 
   private fun streamInfoToMap(stream: RustStreamInfo): Map<String, Any?> = mapOf(

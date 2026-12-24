@@ -68,6 +68,7 @@ export type Trk0OnlineCollection = {
   subtitle: string;
   thumbnailUrl: string | null;
   tracks: Trk0Track[];
+  sections: Trk0HomeSection[];
 };
 
 export type Trk0StreamInfo = {

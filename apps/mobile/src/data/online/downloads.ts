@@ -46,7 +46,7 @@ export async function downloadOnlineTrack(trackId: string) {
   const dir = new Directory(DownloadDirectory);
   if (!dir.exists) dir.create({ intermediates: true });
 
-  const { preferLossless, prefer320 } = preferenceStore.getState();
+  const { prefer320 } = preferenceStore.getState();
   const artist =
     getArtistsString(track.artists, "") || track.onlineArtist || "";
   const durationMs =
@@ -56,7 +56,7 @@ export async function downloadOnlineTrack(trackId: string) {
     track.name,
     artist,
     durationMs,
-    preferLossless,
+    false,
     prefer320,
   );
   const safeId = track.externalId.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -73,7 +73,7 @@ export async function downloadOnlineTrack(trackId: string) {
     track.name,
     artist,
     durationMs,
-    preferLossless,
+    false,
     prefer320,
     destFsPath,
   );

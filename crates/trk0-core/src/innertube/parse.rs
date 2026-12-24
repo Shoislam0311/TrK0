@@ -243,12 +243,46 @@ pub fn parse_browse(
         }
     }
 
+    // Artist pages expose albums, singles, playlists and videos as carousel
+    // shelves. Surface them so tapping an artist shows their whole catalog.
+    let mut shelves = Vec::new();
+    collect_shelves(response, &mut shelves, MAX_SECTIONS, 0);
+    let mut sections = Vec::new();
+    for shelf in shelves {
+        if sections.len() >= 24 {
+            break;
+        }
+        let title = shelf_title(shelf).unwrap_or_default();
+        if title.is_empty() {
+            continue;
+        }
+        let Some(contents) = shelf.get("contents").and_then(Value::as_array) else {
+            continue;
+        };
+        let mut items = Vec::new();
+        for raw in contents {
+            if items.len() >= 20 {
+                break;
+            }
+            let Some(renderer) = unwrap_item_renderer(raw) else {
+                continue;
+            };
+            if let Some(item) = parse_home_item(renderer) {
+                items.push(item);
+            }
+        }
+        if !items.is_empty() {
+            sections.push(HomeSection { title, items });
+        }
+    }
+
     Ok(OnlineCollection {
         id: browse_id.to_string(),
         title,
         subtitle,
         thumbnail_url,
         tracks,
+        sections,
     })
 }
 
@@ -426,14 +460,28 @@ pub fn parse_related_tracks(seed_video_id: &str, response: &Value, limit: usize)
         response,
         "playlistPanelVideoRenderer",
         &mut renderers,
-        limit.saturating_mul(4),
+        limit.saturating_mul(8).max(80),
     );
 
-    let mut tracks = Vec::with_capacity(renderers.len());
-    for renderer in renderers {
-        if tracks.len() >= limit {
-            break;
-        }
+    // The radio response usually repeats the seed as its first entry; use its
+    // byline to prefer tracks from the same artist.
+    let seed_artist = renderers
+        .iter()
+        .find(|renderer| {
+            renderer.get("videoId").and_then(Value::as_str) == Some(seed_video_id)
+        })
+        .map(|renderer| related_byline_artist(renderer))
+        .unwrap_or_default();
+    let seed_artist_words: Vec<String> = split_related_words(&seed_artist);
+
+    struct Candidate {
+        track: Track,
+        index: usize,
+        score: i32,
+    }
+    let mut candidates: Vec<Candidate> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for (index, renderer) in renderers.iter().enumerate() {
         let Some(video_id) = renderer
             .get("videoId")
             .and_then(Value::as_str)
@@ -442,42 +490,91 @@ pub fn parse_related_tracks(seed_video_id: &str, response: &Value, limit: usize)
         else {
             continue;
         };
-        if video_id == seed_video_id {
-            continue;
-        }
-        if tracks.iter().any(|track: &Track| track.id == video_id) {
+        if video_id == seed_video_id || seen.iter().any(|id| id == video_id) {
             continue;
         }
         let Some(title) = renderer.get("title").and_then(text_from) else {
             continue;
         };
-        let artist = renderer
-            .get("longBylineText")
+        let artist = related_byline_artist(renderer);
+        let duration_ms = renderer
+            .get("lengthText")
             .and_then(text_from)
-            .or_else(|| renderer.get("shortBylineText").and_then(text_from))
-            .and_then(|text| {
-                text.split('•')
-                    .map(str::trim)
-                    .find(|part| !part.is_empty())
-                    .map(str::to_string)
-            })
-            .unwrap_or_default();
-        tracks.push(Track {
-            id: video_id.to_string(),
-            title,
-            artist,
-            album: None,
-            duration_ms: renderer
-                .get("lengthText")
-                .and_then(text_from)
-                .and_then(|text| parse_duration_token(&text)),
-            thumbnail_url: pick_thumbnail(renderer),
-            artist_id: None,
-            album_id: None,
-            genre: None,
+            .and_then(|text| parse_duration_token(&text));
+        let lower_title = title.to_lowercase();
+        let lower_artist = artist.to_lowercase();
+        // Drop karaoke/instrumental/sped-up clones and extreme durations.
+        if lower_title.contains("karaoke")
+            || lower_title.contains("instrumental")
+            || lower_artist.contains("karaoke")
+        {
+            continue;
+        }
+        if let Some(ms) = duration_ms {
+            if !(20_000..=7_200_000).contains(&ms) {
+                continue;
+            }
+        }
+        let mut score = 100 - index as i32;
+        let artist_words = split_related_words(&artist);
+        if !seed_artist_words.is_empty()
+            && artist_words
+                .iter()
+                .any(|word| seed_artist_words.contains(word))
+        {
+            score += 45;
+        }
+        if lower_title.contains("cover") || lower_artist.contains("cover") {
+            score -= 35;
+        }
+        if lower_title.contains("remix") || lower_title.contains("live") {
+            score -= 10;
+        }
+        seen.push(video_id.to_string());
+        candidates.push(Candidate {
+            track: Track {
+                id: video_id.to_string(),
+                title,
+                artist,
+                album: None,
+                duration_ms,
+                thumbnail_url: pick_thumbnail(renderer),
+                artist_id: None,
+                album_id: None,
+                genre: None,
+            },
+            index,
+            score,
         });
     }
-    tracks
+    candidates.sort_by(|a, b| b.score.cmp(&a.score).then(a.index.cmp(&b.index)));
+    candidates
+        .into_iter()
+        .take(limit)
+        .map(|candidate| candidate.track)
+        .collect()
+}
+
+fn related_byline_artist(renderer: &Value) -> String {
+    renderer
+        .get("longBylineText")
+        .and_then(text_from)
+        .or_else(|| renderer.get("shortBylineText").and_then(text_from))
+        .and_then(|text| {
+            text.split('•')
+                .map(str::trim)
+                .find(|part| !part.is_empty())
+                .map(str::to_string)
+        })
+        .unwrap_or_default()
+}
+
+fn split_related_words(text: &str) -> Vec<String> {
+    text.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| word.len() > 1)
+        .map(str::to_string)
+        .collect()
 }
 
 fn check_api_error(response: &Value) -> CoreResult<()> {

@@ -1,6 +1,7 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { StaticScreenProps } from "@react-navigation/native";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -31,13 +32,23 @@ import { SearchResult } from "~/modules/search/components/SearchResult";
 
 const FILTERS: Trk0SearchFilter[] = ["songs", "albums", "artists", "playlists"];
 
-export default function OnlineSearch() {
+type Props = StaticScreenProps<
+  | {
+      initialQuery?: string;
+      initialFilter?: Trk0SearchFilter;
+    }
+  | undefined
+>;
+
+export default function OnlineSearch({ route }: Props) {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const qc = useQueryClient();
   const bottomOffset = useBottomActionsOffset();
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Trk0SearchFilter>("songs");
+  const [query, setQuery] = useState(route?.params?.initialQuery ?? "");
+  const [filter, setFilter] = useState<Trk0SearchFilter>(
+    route?.params?.initialFilter ?? "songs",
+  );
   const [downloadingIds, setDownloadingIds] = useState<string[]>([]);
   const { isPending, isFetching, error, data, refetch } = useOnlineSearch(
     query,

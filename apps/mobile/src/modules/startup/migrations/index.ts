@@ -4,17 +4,15 @@
 import type { Asset } from "@missingcore/native-utils/media";
 import { getAudioAssets } from "@missingcore/native-utils/media";
 import type { SQL } from "drizzle-orm";
-import { eq, gt, inArray, sql } from "drizzle-orm";
+import { gt, inArray, sql } from "drizzle-orm";
 import { Image } from "expo-image";
 import AsyncStorage from "expo-sqlite/kv-store";
 
 import { db } from "~/db";
 import type { HiddenTrack } from "~/db/schema";
 import {
-  albums,
   albumsToArtists,
   hiddenTracks,
-  lyrics,
   playlists,
   tracks,
   tracksPlayEvents,
@@ -422,7 +420,11 @@ const MigrationFunctionMap: Record<
         !/^https?:\/\/api\.lyrics\.ovh\//i.test(provider.endpoint),
     );
 
-    if (lrcRed && !providers.some((provider) => provider.id === lrcRed.id)) {
+    if (
+      lrcRed &&
+      providers.length > 0 &&
+      !providers.some((provider) => provider.id === lrcRed.id)
+    ) {
       const providerOrder = defaultOrder.get(lrcRed.id)!;
       let insertAt = providers.findIndex((provider) => {
         const existingOrder = defaultOrder.get(provider.id);
@@ -447,65 +449,8 @@ const MigrationFunctionMap: Record<
         : null,
     });
 
-    //? Drop cached lyrics whose LRC tags clearly belong to a different song
-    //? so automatic lookup can fetch the correct match again.
-    try {
-      const { isClearlyMismatchedLyric } =
-        await import("~/modules/lyric/core/matching");
-      const rows = await db
-        .select({
-          trackId: lyrics.trackId,
-          lyricText: lyrics.lyricText,
-          trackName: tracks.name,
-          albumName: albums.name,
-          onlineArtist: tracks.onlineArtist,
-          onlineAlbum: tracks.onlineAlbum,
-          duration: tracks.duration,
-        })
-        .from(lyrics)
-        .innerJoin(tracks, eq(lyrics.trackId, tracks.id))
-        .leftJoin(albums, eq(tracks.albumId, albums.id));
-      const artistRows = await db
-        .select({
-          trackId: tracksToArtists.trackId,
-          artistName: tracksToArtists.artistName,
-        })
-        .from(tracksToArtists);
-      const artistsByTrack = new Map<string, string[]>();
-      for (const row of artistRows) {
-        const names = artistsByTrack.get(row.trackId) ?? [];
-        names.push(row.artistName);
-        artistsByTrack.set(row.trackId, names);
-      }
-      const mismatchedTrackIds = rows
-        .filter((row) => {
-          if (!row.trackId) return false;
-          const linkedArtists = artistsByTrack.get(row.trackId);
-          return isClearlyMismatchedLyric(
-            {
-              name: row.trackName,
-              artists:
-                linkedArtists && linkedArtists.length > 0
-                  ? linkedArtists
-                  : row.onlineArtist
-                    ? [row.onlineArtist]
-                    : null,
-              albumName: row.albumName ?? row.onlineAlbum,
-              duration: row.duration,
-            },
-            row.lyricText,
-          );
-        })
-        .map((row) => row.trackId)
-        .filter((trackId): trackId is string => Boolean(trackId));
-      if (mismatchedTrackIds.length > 0) {
-        await db
-          .delete(lyrics)
-          .where(inArray(lyrics.trackId, mismatchedTrackIds));
-      }
-    } catch (err) {
-      console.log("[Migrations] Cached lyric cleanup failed.", err);
-    }
+    // Cached lyrics are kept intact: the table has no provenance column, so a
+    // heuristic cleanup could delete user-authored or embedded lyrics.
   },
 
   //? v1.3.0 — online-only navigation: download/history/library tabs.

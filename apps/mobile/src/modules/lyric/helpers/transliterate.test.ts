@@ -1,57 +1,117 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import {
-  clearTransliterationCache,
-  parseGoogleTransliteration,
-  romanizeLyrics,
-  romanizeLyricsOnline,
-  romanizeText,
-  romanizeTextOnline,
-} from "./transliterate";
+import { romanizeLyrics, romanizeText } from "./transliterate";
 
-describe("romanizeText", () => {
+describe("romanizeText — Indian languages", () => {
   it("transliterates Hindi with word-final schwa deletion", () => {
     expect(romanizeText("आज की रात")).toBe("aaj ki raat");
+    expect(romanizeText("आज।")).toBe("aaj.");
   });
 
-  it("transliterates Bengali", () => {
+  it("handles composed and decomposed nukta consonants without skipping letters", () => {
+    expect(romanizeText("\u0915\u093c\u093e\u0932\u093e")).toBe("qaalaa");
+    expect(romanizeText("\u0958\u093e\u0932\u093e")).toBe("qaalaa");
+    expect(romanizeText("क़लम")).toBe("qalam");
+    expect(romanizeText("पढ़ना")).toBe("parhanaa");
+    expect(romanizeText("सड़क")).toBe("sarak");
+    expect(romanizeText("लड़का")).toBe("larakaa");
+    expect(romanizeText("क़, रात")).toBe("q, raat");
+  });
+
+  it("transliterates Bengali and Assamese letters", () => {
     expect(romanizeText("আমার")).toBe("amar");
     expect(romanizeText("নিটোল পায়ে রিনিক-ঝিনিক")).toBe(
       "nitol paye rinik-jhinik",
     );
-  });
-
-  it("transliterates Urdu retroflex letters", () => {
-    expect(romanizeText("ٹوٹ")).toBe("tut");
-  });
-
-  it("leaves Latin and punctuation untouched", () => {
-    expect(romanizeText("Hello, world!")).toBe("Hello, world!");
-  });
-
-  it("handles composed and decomposed nukta consonants", () => {
-    expect(romanizeText("\u0915\u093c\u093e\u0932\u093e")).toBe("qaalaa");
-    expect(romanizeText("\u0958\u093e\u0932\u093e")).toBe("qaalaa");
     expect(romanizeText("\u09a1\u09bc")).toBe("r");
     expect(romanizeText("\u09dc")).toBe("r");
-    expect(romanizeText("\u0a16\u0a3c")).toBe("kh");
-    expect(romanizeText("\u0a38\u0a3c\u0a3e")).toBe("shaa");
-    expect(romanizeText("\u0a36\u0a3e")).toBe("shaa");
+    expect(romanizeText("ৰ")).toBe("r");
+    expect(romanizeText("ৱ")).toBe("w");
   });
 
-  it("transliterates Cyrillic, Greek, Korean and kana offline", () => {
+  it("transliterates Gujarati long-ī and candra vowels", () => {
+    expect(romanizeText("ગુજરાતી")).toBe("gujaraati");
+    expect(romanizeText("ગીત")).toBe("git");
+    expect(romanizeText("નદી")).toBe("nadi");
+    expect(romanizeText("ઑફિસ")).toBe("ophis");
+  });
+
+  it("handles Gurmukhi addak gemination", () => {
+    expect(romanizeText("\u0a16\u0a3c")).toBe("kh");
+    expect(romanizeText("\u0a38\u0a3c\u0a3e")).toBe("shaa");
+    expect(romanizeText("ਪੱਕਾ")).toBe("pakkaa");
+    expect(romanizeText("ਸਿੱਖ")).toBe("sikkh");
+  });
+
+  it("handles Odia nukta and rare letters", () => {
+    expect(romanizeText("\u0b21\u0b3c")).toBe("r");
+    expect(romanizeText("\u0b5c")).toBe("r");
+    expect(romanizeText("ୟ")).toBe("y");
+  });
+
+  it("handles Malayalam chillus", () => {
+    expect(romanizeText("അവൾ")).toBe("aval");
+    expect(romanizeText("ചന്ദ്രൻ")).toBe("chandran");
+    expect(romanizeText("പകൽ")).toBe("pakal");
+  });
+
+  it("combines decomposed two-part vowel signs", () => {
+    expect(romanizeText("ক\u09c7\u09be")).toBe("ko");
+    expect(romanizeText("କ\u0b47\u0b3e")).toBe("ko");
+    expect(romanizeText("க\u0bc6\u0bbe")).toBe("ko");
+    expect(romanizeText("ക\u0d46\u0d3e")).toBe("ko");
+    expect(romanizeText("క\u0c46\u0c56")).toBe("kai");
+  });
+
+  it("transliterates Urdu retroflex letters and punctuation", () => {
+    expect(romanizeText("ٹوٹ")).toBe("tut");
+    expect(romanizeText("تم؟")).toBe("tm?");
+    expect(romanizeText("دل،")).toBe("dl,");
+  });
+});
+
+describe("romanizeText — other scripts", () => {
+  it("leaves Latin and punctuation untouched, including combining accents", () => {
+    expect(romanizeText("Hello, world!")).toBe("Hello, world!");
+    expect(romanizeText("cafe\u0301")).toBe("cafe\u0301");
+  });
+
+  it("transliterates Cyrillic, Greek, Hebrew and kana offline", () => {
     expect(romanizeText("Привет, мир")).toBe("Privet, mir");
     expect(romanizeText("Γεια")).toBe("Geia");
-    expect(romanizeText("봄날")).toBe("bomnal");
-    expect(romanizeText("사랑해")).toBe("saranghae");
+    expect(romanizeText("שלום")).toBe("shlvm");
     expect(romanizeText("レモン")).toBe("remon");
     expect(romanizeText("がっこう")).toBe("gakkou");
     expect(romanizeText("きょう")).toBe("kyou");
   });
 
-  it("keeps mixed kanji/kana intact offline instead of half-romanizing", () => {
-    expect(romanizeText("夢ならば")).toBe("夢ならば");
+  it("composes decomposed voiced kana and Cyrillic marks", () => {
+    expect(romanizeText("か\u3099")).toBe("ga");
+    expect(romanizeText("は\u309a")).toBe("pa");
+    expect(romanizeText("Привет е\u0308")).toBe("Privet yo");
+  });
+
+  it("romanizes Chinese with contextual pinyin", () => {
+    expect(romanizeText("月亮代表我的心")).toBe("yue liang dai biao wo de xin");
+    expect(romanizeText("重庆")).toBe("chong qing");
+  });
+
+  it("romanizes Korean with pronunciation rules", () => {
+    expect(romanizeText("사랑해")).toBe("saranghae");
+    expect(romanizeText("좋아요")).toBe("johayo");
+    expect(romanizeText("신라")).toBe("silla");
+  });
+
+  it("romanizes Japanese kanji lines via the curated reading dictionary", () => {
+    expect(romanizeText("夢ならばどれほどよかったでしょう")).toBe(
+      "yumenarabadorehodoyokattadeshou",
+    );
+    expect(romanizeText("レモン")).toBe("remon");
+  });
+
+  it("keeps unknown kanji lines intact instead of dropping characters", () => {
+    expect(romanizeText("鬱ならば")).toBe("鬱ならば");
   });
 
   it("works when String.prototype.normalize is unavailable", () => {
@@ -73,21 +133,6 @@ describe("romanizeText", () => {
         writable: true,
       });
     }
-  });
-});
-
-describe("parseGoogleTransliteration", () => {
-  it("extracts the romanization field from a Google response", () => {
-    expect(
-      parseGoogleTransliteration([
-        [
-          ["Tonight", "आज की रात", null, null, 10],
-          [null, null, null, "aaj ki raat"],
-        ],
-        null,
-        "hi",
-      ]),
-    ).toBe("aaj ki raat");
   });
 });
 
@@ -113,250 +158,17 @@ describe("romanizeLyrics", () => {
       },
     ]);
   });
-});
 
-describe("online romanization", () => {
-  beforeEach(() => {
-    clearTransliterationCache();
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
-  function mockGoogle(transform: (line: string) => string) {
-    return jest.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      const url = String(input);
-      const query = decodeURIComponent(
-        url.slice(url.indexOf("&q=") + "&q=".length),
-      );
-      const rm = query.split("\n").map(transform).join("\n");
-      return {
-        ok: true,
-        json: async () => [[[null, null, null, rm]]],
-      } as unknown as Response;
-    });
-  }
-
-  it("chunks long lyrics without exceeding the URL limit", async () => {
-    const lines = Array.from({ length: 600 }, (_, index) => `आज ${index}`);
-    const fetchSpy = mockGoogle((line) => line.replace("आज", "aaj"));
-
-    const result = await romanizeTextOnline(lines.join("\n"));
-
-    expect(fetchSpy.mock.calls.length).toBeGreaterThan(1);
-    expect(result.split("\n")).toEqual(
-      lines.map((line) => line.replace("आज", "aaj")),
-    );
-    expect(
-      fetchSpy.mock.calls.every(([url]) => String(url).length <= 12500),
-    ).toBe(true);
-  });
-
-  it("falls back to offline romanization when Google fails", async () => {
-    jest
-      .spyOn(globalThis, "fetch")
-      .mockRejectedValue(new Error("network unavailable"));
-    const lyrics = [
-      {
-        timeMS: 0,
-        words: [{ timeMS: 0, word: "आज की रात" }],
-      },
-      {
-        timeMS: 1000,
-        words: [{ timeMS: 1000, word: "दिल की धड़कन" }],
-      },
-    ];
-
-    const result = await romanizeLyricsOnline(lyrics);
-
-    expect(result).toEqual(romanizeLyrics(lyrics));
-  });
-
-  it("retries lines individually when Google keeps merging chunks", async () => {
-    const fetchSpy = jest
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        const url = String(input);
-        const query = decodeURIComponent(
-          url.slice(url.indexOf("&q=") + "&q=".length),
-        );
-        if (query.includes("\n")) {
-          return {
-            ok: true,
-            json: async () => [[[null, null, null, "merged"]]],
-          } as unknown as Response;
-        }
-        return {
-          ok: true,
-          json: async () => [
-            [
-              [
-                null,
-                null,
-                null,
-                query.replace("आज", "aaj").replace("रात", "raat"),
-              ],
-            ],
-          ],
-        } as unknown as Response;
-      });
-
-    const result = await romanizeLyricsOnline([
-      { timeMS: 0, words: [{ timeMS: 0, word: "आज" }] },
-      { timeMS: 1000, words: [{ timeMS: 1000, word: "रात" }] },
-    ]);
-
-    expect(result).toEqual([
-      { timeMS: 0, words: [{ timeMS: 0, word: "aaj" }] },
-      { timeMS: 1000, words: [{ timeMS: 1000, word: "raat" }] },
-    ]);
-    expect(fetchSpy.mock.calls.length).toBeGreaterThan(2);
-  });
-
-  it("does not cache transient Google failures", async () => {
-    const fetchSpy = jest
-      .spyOn(globalThis, "fetch")
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({
-        ok: true,
-        json: async () => [[[null, null, null, "aaj"]]],
-      } as unknown as Response);
-
-    expect(await romanizeTextOnline("आज")).toBe("aaj");
-    expect(await romanizeTextOnline("आज")).toBe("aaj");
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
-  });
-
-  it("retries with a delimiter when Google merges lines", async () => {
+  it("does not half-romanize Japanese lines with unknown kanji", () => {
     const lines = [
-      "夢ならばどれほどよかったでしょう",
-      "未だにあなたのことを夢にみる",
-    ];
-    const fetchSpy = jest
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        const url = String(input);
-        const query = decodeURIComponent(
-          url.slice(url.indexOf("&q=") + "&q=".length),
-        );
-        const rm = query.includes("\n|||\n")
-          ? query
-              .split("\n|||\n")
-              .map((line, index) => `line ${index + 1}`)
-              .join(" | | | ")
-          : "merged into one line";
-        return {
-          ok: true,
-          json: async () => [[[null, null, null, rm]]],
-        } as unknown as Response;
-      });
-
-    const result = await romanizeTextOnline(lines.join("\n"));
-
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(result).toBe("line 1\nline 2");
-  });
-
-  it("collapses word-level CJK lines when token counts differ", async () => {
-    mockGoogle(() => "Yumenaraba dorehodo yokattadeshou");
-    const lyrics = [
-      {
-        timeMS: 100,
-        words: [
-          { timeMS: 100, word: "夢" },
-          { timeMS: 500, word: "ならば" },
-        ],
-      },
-    ];
-
-    const result = await romanizeLyricsOnline(lyrics);
-
-    expect(result).toEqual([
-      {
-        timeMS: 100,
-        words: [{ timeMS: 100, word: "Yumenaraba dorehodo yokattadeshou" }],
-      },
-    ]);
-  });
-
-  it.each([
-    ["Sinhala", "සුබ උදෑසනක්"],
-    ["Armenian", "Բարեւ աշխարհ"],
-    ["Ethiopic", "ሰላም አለም"],
-    ["Myanmar", "မင်္ဂလာပါ"],
-    ["Khmer", "សួស្តី ពិភពលោក"],
-  ])("uses online romanization for %s", async (_name, text) => {
-    const fetchSpy = mockGoogle(() => "romanized");
-
-    const result = await romanizeTextOnline(text);
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(result).toBe("romanized");
-  });
-
-  it("preserves leading and trailing word spacing", async () => {
-    mockGoogle(() => "aaj ki raat");
-    const lyrics = [
       {
         timeMS: 0,
         words: [
-          { timeMS: 0, word: "आज " },
-          { timeMS: 100, word: "की " },
-          { timeMS: 200, word: "रात" },
+          { timeMS: 0, word: "鬱" },
+          { timeMS: 200, word: "ならば" },
         ],
       },
     ];
-
-    const result = await romanizeLyricsOnline(lyrics);
-
-    expect(result).toEqual([
-      {
-        timeMS: 0,
-        words: [
-          { timeMS: 0, word: "aaj " },
-          { timeMS: 100, word: "ki " },
-          { timeMS: 200, word: "raat" },
-        ],
-      },
-    ]);
-  });
-
-  it("uses the online line for single-token synced lyrics", async () => {
-    mockGoogle(() => "tum mere ho");
-    const lyrics = [
-      {
-        timeMS: 0,
-        words: [{ timeMS: 0, word: "تم میرے ہو" }],
-      },
-    ];
-
-    expect(await romanizeLyricsOnline(lyrics)).toEqual([
-      {
-        timeMS: 0,
-        words: [{ timeMS: 0, word: "tum mere ho" }],
-      },
-    ]);
-  });
-
-  it("skips blank and Latin lines while keeping them intact", async () => {
-    const fetchSpy = jest
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        const url = String(input);
-        const query = decodeURIComponent(
-          url.slice(url.indexOf("&q=") + "&q=".length),
-        );
-        expect(query).toBe("夢");
-        return {
-          ok: true,
-          json: async () => [[[null, null, null, "Yume"]]],
-        } as unknown as Response;
-      });
-
-    const result = await romanizeTextOnline("Hello\n\n夢\n\nWorld");
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(result).toBe("Hello\n\nYume\n\nWorld");
+    expect(romanizeLyrics(lines)).toEqual(lines);
   });
 });

@@ -126,7 +126,10 @@ export async function removeIds(ids: string[]) {
     if (!newActiveTrack) return;
 
     await bgWait(250);
-    AudioBrowser.load(await applyReplayGainToTrack(newActiveTrack));
+    const resolved = await applyReplayGainToTrack(newActiveTrack);
+    if (playbackStore.getState().activeTrack?.id === newActiveTrack.id) {
+      AudioBrowser.load(resolved);
+    }
   }
 
   playbackStore.setState({
@@ -205,7 +208,12 @@ export async function synchronize() {
   });
 
   // Change playing track if the previous active track doesn't exist in the updated list.
-  if (isDiffTrack) AudioBrowser.load(await applyReplayGainToTrack(newTrack));
+  if (isDiffTrack) {
+    const resolved = await applyReplayGainToTrack(newTrack);
+    if (playbackStore.getState().activeTrack?.id === newTrack.id) {
+      AudioBrowser.load(resolved);
+    }
+  }
 }
 
 //#region Internal Utils

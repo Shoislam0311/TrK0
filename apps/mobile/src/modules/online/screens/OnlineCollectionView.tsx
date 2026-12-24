@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { StaticScreenProps } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { useOnlineCollection } from "~/data/online/queries";
 
@@ -14,7 +15,10 @@ import {
 import { useBottomActionsOffset } from "~/navigation/components/BottomActions/useBottomActions";
 import { OfflineScreen } from "~/navigation/components/OfflineScreen";
 
+import { Ripple } from "~/components/Base/Pressable";
 import { FilledIconButton } from "~/components/Form/Button/Icon";
+import { StyledText } from "~/components/Typography/StyledText";
+import { MediaImage } from "~/modules/media/components/MediaImage";
 import { useBulkDownload } from "~/modules/online/components/BulkDownloadButton";
 import { PlayMediaListButton } from "~/modules/media/components/MediaListControls";
 import { useTrackListPreset } from "~/modules/media/components/Track";
@@ -27,6 +31,7 @@ export default function OnlineCollection({
   },
 }: Props) {
   const { t } = useTranslation();
+  const navigation = useNavigation();
   const bottomOffset = useBottomActionsOffset();
   const { isPending, error, data, refetch } = useOnlineCollection(browseId);
   const { download, isDownloading } = useBulkDownload();
@@ -88,13 +93,63 @@ export default function OnlineCollection({
       imageSource={collection.thumbnailUrl}
       {...presets}
       SubHeader={
-        <View className="flex-row justify-end pb-2">
-          <FilledIconButton
-            icon="mobile-arrow-down"
-            accessibilityLabel={t("feat.online.download")}
-            onPress={() => void download(data?.trackIds ?? [])}
-            disabled={isDownloading}
-          />
+        <View className="gap-4 pb-2">
+          <View className="flex-row justify-end">
+            <FilledIconButton
+              icon="mobile-arrow-down"
+              accessibilityLabel={t("feat.online.download")}
+              onPress={() => void download(data?.trackIds ?? [])}
+              disabled={isDownloading}
+            />
+          </View>
+          {(collection.sections ?? []).map((section, index) => (
+            <View key={`${section.title}-${index}`} className="gap-2">
+              <StyledText className="text-base font-medium">
+                {section.title}
+              </StyledText>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerClassName="gap-3"
+              >
+                {section.items.map((item) => {
+                  return (
+                    <Ripple
+                      key={`${item.kind}:${item.id}`}
+                      className="w-28 items-start gap-1.5 bg-transparent p-0"
+                      onPress={() => {
+                        const browseId = item.browseId ?? item.id;
+                        if (browseId) {
+                          navigation.navigate("OnlineCollection", {
+                            id: browseId,
+                          });
+                        }
+                      }}
+                    >
+                      <MediaImage
+                        type={
+                          item.kind === "artist" ||
+                          item.kind === "album" ||
+                          item.kind === "playlist"
+                            ? item.kind
+                            : "playlist"
+                        }
+                        size={112}
+                        source={item.thumbnailUrl}
+                        className="rounded-md"
+                      />
+                      <StyledText numberOfLines={1} className="text-xs">
+                        {item.title}
+                      </StyledText>
+                      <StyledText numberOfLines={1} dim className="text-[11px]">
+                        {item.subtitle}
+                      </StyledText>
+                    </Ripple>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          ))}
         </View>
       }
       contentContainerStyle={{ paddingBottom: bottomOffset }}

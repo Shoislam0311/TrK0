@@ -30,7 +30,6 @@ type ToggleableKey =
   | "opaqueColors"
   | "optimizedImageSave"
   | "prefer320"
-  | "preferLossless"
   | "rcNotification"
   | "rescanOnLaunch"
   | "reshuffleOnLaunch"

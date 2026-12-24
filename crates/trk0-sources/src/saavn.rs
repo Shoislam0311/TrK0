@@ -30,7 +30,7 @@ const MEDIA_KEY: &[u8; 8] = b"38346591";
 /// Minimum metadata score accepted as "the same track".
 const MIN_SCORE: i32 = 15;
 /// Search page size; upstream accepts up to ~20.
-const SEARCH_LIMIT: usize = 10;
+const SEARCH_LIMIT: usize = 20;
 
 /// Quality tiers of the JioSaavn download-URL chain.
 const TIERS: [(&str, u32); 5] =
@@ -103,7 +103,6 @@ impl SaavnClient {
             provider: "jiosaavn".to_string(),
             codec: "aac".to_string(),
             bitrate_kbps: Some(chosen.bitrate_kbps),
-            via_loopback_relay: false,
             genre: best.genre.clone(),
         })
     }
@@ -235,20 +234,56 @@ fn text_field(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(Value::as_str).map(str::to_string)
 }
 
-/// Artist from `primary_artists` → `singers` → `subtitle`, in that order.
+/// Artist from `artistMap.primary_artists`, legacy fields, or subtitle.
 fn artist_from(more: Option<&Value>, song: &Value) -> String {
-    let names = ["primary_artists", "singers"];
-    for key in names {
-        if let Some(value) = more.and_then(|info| info.get(key)).and_then(Value::as_str) {
-            let trimmed = value.trim();
-            if !trimmed.is_empty() {
-                return decode_entities(trimmed);
+    if let Some(info) = more {
+        // Current JioSaavn responses expose credited artists here.
+        for key in ["primary_artists", "singers"] {
+            if let Some(value) = info.get(key).and_then(Value::as_str) {
+                let trimmed = value.trim();
+                if !trimmed.is_empty() {
+                    return decode_entities(trimmed);
+                }
+            }
+        }
+        if let Some(names) = info
+            .get("artistMap")
+            .and_then(|map| map.get("primary_artists"))
+            .and_then(Value::as_array)
+        {
+            let joined: Vec<String> = names
+                .iter()
+                .filter_map(|artist| artist.get("name").and_then(Value::as_str))
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(decode_entities)
+                .collect();
+            if !joined.is_empty() {
+                return joined.join(", ");
+            }
+        }
+        if let Some(names) = info.get("artists").and_then(Value::as_array) {
+            let joined: Vec<String> = names
+                .iter()
+                .filter(|artist| {
+                    matches!(
+                        artist.get("role").and_then(Value::as_str),
+                        Some("primary_artists" | "singer" | "singer(s)" | "music")
+                    )
+                })
+                .filter_map(|artist| artist.get("name").and_then(Value::as_str))
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(decode_entities)
+                .collect();
+            if !joined.is_empty() {
+                return joined.join(", ");
             }
         }
     }
     if let Some(subtitle) = song.get("subtitle").and_then(Value::as_str) {
-        // Subtitles read "Song Name - Artist"; keep the artist part.
-        if let Some((_, artist)) = subtitle.rsplit_once(" - ") {
+        // Subtitles read "Artist - Album"; keep the artist part (left side).
+        if let Some((artist, _album)) = subtitle.split_once(" - ") {
             let trimmed = artist.trim();
             if !trimmed.is_empty() {
                 return decode_entities(trimmed);
@@ -410,12 +445,23 @@ mod tests {
 
     #[test]
     fn falls_back_to_subtitle_artist() {
+        // JioSaavn subtitles are "Artist - Album"; the left side is the artist.
         let body: Value = serde_json::from_str(
-            r#"{"results":[{"id":"x","title":"Song","subtitle":"Album - Some Artist","more_info":{}}]}"#,
+            r#"{"results":[{"id":"x","title":"Song","subtitle":"Some Artist - Album","more_info":{}}]}"#,
         )
         .unwrap();
         let songs = parse_search(&body).unwrap();
         assert_eq!(songs[0].artist, "Some Artist");
+    }
+
+    #[test]
+    fn prefers_artist_map_over_subtitle() {
+        let body: Value = serde_json::from_str(
+            r#"{"results":[{"id":"x","title":"Song","subtitle":"Album - Wrong","more_info":{"artistMap":{"primary_artists":[{"name":"Ed Sheeran"}]}}}]}"#,
+        )
+        .unwrap();
+        let songs = parse_search(&body).unwrap();
+        assert_eq!(songs[0].artist, "Ed Sheeran");
     }
 
     #[test]

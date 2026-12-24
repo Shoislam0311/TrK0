@@ -118,7 +118,6 @@ export const preferenceStore = createPersistedStore<PreferenceStore>(
     quickAddQueue: false,
     quickFavorite: false,
 
-    preferLossless: false,
     prefer320: true,
     flowAutoplay: false,
 

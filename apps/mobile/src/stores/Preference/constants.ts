@@ -107,8 +107,6 @@ export interface PreferenceStore {
   /** Shows button to add track to "Favorite Tracks" playlist on `<Track />` item. */
   quickFavorite: boolean;
 
-  /** Prefer lossless sources when resolving an online stream. */
-  preferLossless: boolean;
   /** Prefer 320kbps sources when resolving an online stream. */
   prefer320: boolean;
   /** Queue related tracks when the queue runs out. */

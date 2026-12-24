@@ -101,8 +101,8 @@ function durationMsField(obj: JsonObject, unit: DurationUnit) {
   if (!Number.isFinite(value) || value <= 0) return null;
   if (unit === "ms") return Math.round(value);
   if (unit === "s") return Math.round(value * 1000);
-  // Custom schemas vary; values above 10k are almost certainly milliseconds.
-  return Math.round(value > 10_000 ? value : value * 1000);
+  // Custom schemas vary; values above 100k are almost certainly milliseconds.
+  return Math.round(value > 100_000 ? value : value * 1000);
 }
 
 function extractCandidateMetadata(
@@ -213,9 +213,15 @@ async function fetchNeteaseLyrics(rawTrack: Track, signal: AbortSignal) {
 }
 
 /** lrc.red needs a metadata search followed by an ISRC lyric request. */
-async function fetchLrcRedLyrics(rawTrack: Track, signal: AbortSignal) {
+async function fetchLrcRedLyrics(
+  rawTrack: Track,
+  signal: AbortSignal,
+  configuredHeaders: Headers,
+) {
   const track = searchTrack(rawTrack);
-  const headers = { "User-Agent": providerUserAgent() };
+  const headers = HTTPHeaders.merge(configuredHeaders, {
+    "User-Agent": providerUserAgent(),
+  });
   const cleanQuery = (value: string) => value.replace(/['’`]/g, "").trim();
   const artist = getArtistsString(track.artists, "");
   const titleQuery = cleanQuery(track.name);
@@ -261,7 +267,7 @@ async function fetchLrcRedLyrics(rawTrack: Track, signal: AbortSignal) {
   return null;
 }
 
-const PROVIDER_TIMEOUT_MS = 8_000;
+const PROVIDER_TIMEOUT_MS = 5_000;
 
 export async function fetchLyricFromProvider(
   track: Track,
@@ -294,7 +300,7 @@ async function fetchLyricFromProviderInner(
     return fetchNeteaseLyrics(track, signal);
   }
   if (id === "builtin-lrcred") {
-    return fetchLrcRedLyrics(track, signal);
+    return fetchLrcRedLyrics(track, signal, HTTPHeaders.parse(headers));
   }
 
   const queryTrack = id.startsWith("builtin-") ? searchTrack(track) : track;
@@ -318,8 +324,16 @@ async function fetchLyricFromProviderInner(
     const candidates: unknown[] = Array.isArray(data) ? data : [data];
     const durationUnit: DurationUnit = id.startsWith("builtin-lrclib")
       ? "s"
-      : "auto";
-    const ranked = rankCandidates(track, candidates, durationUnit);
+      : id === "builtin-lrcred"
+        ? "s"
+        : id === "builtin-netease"
+          ? "ms"
+          : "auto";
+    // Only built-in responses carry predictable metadata keys; custom
+    // providers keep their original response order.
+    const ranked = id.startsWith("builtin-")
+      ? rankCandidates(track, candidates, durationUnit)
+      : candidates.map((item, index) => ({ item, index, score: null }));
     for (const { item: candidate } of ranked) {
       let traversalObj: unknown = candidate;
       for (const fieldName of traversedFields) {
