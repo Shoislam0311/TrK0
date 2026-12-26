@@ -212,16 +212,27 @@ async function fetchNeteaseLyrics(rawTrack: Track, signal: AbortSignal) {
   return null;
 }
 
+/** Base URL of the configured lrc.red endpoint (`https://lrc.red/...`). */
+function lrcRedBase(endpoint: string) {
+  try {
+    return new URL(endpoint).origin;
+  } catch {
+    return "https://lrc.red";
+  }
+}
+
 /** lrc.red needs a metadata search followed by an ISRC lyric request. */
 async function fetchLrcRedLyrics(
   rawTrack: Track,
   signal: AbortSignal,
   configuredHeaders: Headers,
+  endpoint: string,
 ) {
   const track = searchTrack(rawTrack);
   const headers = HTTPHeaders.merge(configuredHeaders, {
     "User-Agent": providerUserAgent(),
   });
+  const base = lrcRedBase(endpoint);
   const cleanQuery = (value: string) => value.replace(/['’`]/g, "").trim();
   const artist = getArtistsString(track.artists, "");
   const titleQuery = cleanQuery(track.name);
@@ -232,7 +243,7 @@ async function fetchLrcRedLyrics(
   for (const query of queries) {
     try {
       const response = await fetch(
-        `https://lrc.red/search.json?q=${encodeURIComponent(query)}`,
+        `${base}/search.json?q=${encodeURIComponent(query)}`,
         { headers, signal },
       );
       if (!response.ok) continue;
@@ -253,7 +264,7 @@ async function fetchLrcRedLyrics(
     if (!isrc) continue;
     try {
       const response = await fetch(
-        `https://lrc.red/s/${encodeURIComponent(isrc)}.lrc`,
+        `${base}/s/${encodeURIComponent(isrc)}.lrc`,
         { headers, signal },
       );
       if (!response.ok) continue;
@@ -300,7 +311,7 @@ async function fetchLyricFromProviderInner(
     return fetchNeteaseLyrics(track, signal);
   }
   if (id === "builtin-lrcred") {
-    return fetchLrcRedLyrics(track, signal, HTTPHeaders.parse(headers));
+    return fetchLrcRedLyrics(track, signal, HTTPHeaders.parse(headers), endpoint);
   }
 
   const queryTrack = id.startsWith("builtin-") ? searchTrack(track) : track;

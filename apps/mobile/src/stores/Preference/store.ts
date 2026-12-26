@@ -119,7 +119,7 @@ export const preferenceStore = createPersistedStore<PreferenceStore>(
     quickFavorite: false,
 
     prefer320: true,
-    flowAutoplay: false,
+    flowAutoplay: true,
 
     rescanOnLaunch: true,
     optimizedImageSave: true,

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { getR128Gain } from "@missingcore/react-native-metadata-retriever";
-import { resolveBestStream, resolveStream } from "@trk0/core";
+import { resolveBestStream } from "@trk0/core";
 import type { Track as AddTrack } from "react-native-audio-browser";
 
 import type { Track } from "~/data/track/types";
@@ -32,22 +32,16 @@ async function resolveTrackUri(track: Track) {
   if (!track.externalId) throw new Error("Online track has no provider id.");
   const trackId = track.externalId;
   const { prefer320 } = preferenceStore.getState();
-  let stream;
-  try {
-    // Built-in direct sources are always tried first: YouTube's anonymous
-    // player endpoint is frequently bot-gated.
-    stream = await resolveBestStream(
-      trackId,
-      track.name,
-      getArtistsString(track.artists, ""),
-      isNumber(track.duration) ? Math.round(track.duration * 1000) : null,
-      false,
-      prefer320,
-    );
-  } catch {
-    // Providers may all be down; fall back to InnerTube so playback works.
-  }
-  stream ??= await resolveStream(trackId);
+  // Audio always comes from the built-in metadata sources (JioSaavn/Audius);
+  // InnerTube is metadata-only.
+  const stream = await resolveBestStream(
+    trackId,
+    track.name,
+    getArtistsString(track.artists, ""),
+    isNumber(track.duration) ? Math.round(track.duration * 1000) : null,
+    false,
+    prefer320,
+  );
   // Cache codec/bitrate/genre metadata for quality badges once resolved.
   if (!track.format || !track.bitrate || !track.onlineGenre) {
     void recordStreamQuality(

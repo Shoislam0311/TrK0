@@ -4,6 +4,14 @@ All notable changes to TrK0 are documented in this file. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **Audio sources**: InnerTube is now metadata-only (search, home, browse). Stream resolution uses **JioSaavn** (exact id → search → artist catalog) and **Audius** (exact id → search). InnerTube player resolution was removed after the anonymous player endpoint became bot-gated (`LOGIN_REQUIRED`) on both mobile networks and datacenter IPs.
+- **Recommended queue**: `related_tracks` is rebuilt as a catalog radio. JioSaavn uses album mates, the artist's top songs and `Let's Play` playlist, similar artists, album recommendations and the language's trending chart; Audius uses its related-track and related-artist graph. Cover/karaoke/remix/instrumental/preview variants and cross-language tracks are filtered, artists rotate, and every recommendation resolves by id. Cache key is `related:v3:`.
+- **Start Radio**: online track sheet now has a Start Radio action that replaces the queue with the seed plus its recommendations. TrK0 Flow is on by default (migration `flow-autoplay`) and de-duplicates against the current queue.
+- **Stream cache**: versioned `source:v4:` key with a title/artist/duration fingerprint; `invalidateStreamCache` clears a track's cached streams so retries resolve fresh.
+- **Source health / settings**: copy now states that YouTube Music is metadata-only; the "Prefer 320kbps" toggle only picks the 320 kbps JioSaavn tier.
+
 ### Fixed
 
 - **Lyrics providers**: replaced lyrics.ovh with **lrc.red** (word-timed LRC A2) in the default provider order. Existing installs are migrated, and cached lyrics whose LRC tags clearly belong to another song are cleared so automatic lookup can fetch the correct match again.

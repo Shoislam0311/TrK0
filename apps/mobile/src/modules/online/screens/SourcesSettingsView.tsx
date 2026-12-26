@@ -50,7 +50,7 @@ export default function SourcesSettings() {
       <SegmentedList>
         <SegmentedList.Item
           labelText="Prefer 320kbps"
-          supportingText="Use the built-in 320kbps provider before falling back to YouTube."
+          supportingText="Request the 320 kbps JioSaavn tier when the track offers it."
           onPress={PreferenceTogglers.toggleKey("prefer320")}
           Trailing={<Switch enabled={prefer320} />}
         />
@@ -59,7 +59,7 @@ export default function SourcesSettings() {
       <SegmentedList>
         <SegmentedList.Item
           labelText="Built-in Sources"
-          supportingText="JioSaavn (up to 320 kbps), Audius (public catalog) and YouTube fallback resolve on-device, so there's no server to configure or add-on URL to enter."
+          supportingText="JioSaavn (up to 320 kbps) and Audius (public catalog) resolve audio on-device; YouTube Music is used for browsing and metadata only. No server to configure or add-on URL to enter."
         />
       </SegmentedList>
 

@@ -72,10 +72,10 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 - **Online music library** — six root tabs: Online, Downloads, History, Playlists, Artists and Genres. Artists and genres are derived from listened and downloaded tracks; History is built from on-device play events.
 - **Downloads everywhere** — download individual tracks from Search, Collections or Track Details, or download an entire playlist in one tap. Already-downloaded tracks are skipped. Downloads are organized into Songs, Artists, Genres and Playlists.
 - **On-device playlists** — create playlists from online tracks and export them as M3U, Spotify CSV (Exportify-compatible) or YouTube Music CSV.
-- **Smooth autoplay** — gapless preloading remains, Flow prefetches related tracks before the queue runs out, and Playback Settings includes an optional 0–12 second crossfade transition.
+- **Smooth autoplay** — gapless preloading remains, TrK0 Flow (on by default) prefetches recommendations before the queue runs out and extends it when it ends, Start Radio builds a queue from any online track, and Playback Settings includes an optional 0–12 second crossfade transition.
 - **Lyrics suite** — automatic lyrics lookup per track, cached and download-embedded lyrics, line- and word-synced display, online + offline Latin-script romanization for non-Latin scripts, and a focused karaoke mode with large active-word highlighting.
 - **Streaming & discovery** — ad-free YouTube Music streaming, a crowded deduped Online Home feed, Search, Collections, Charts, and TrK0 Flow autoplay.
-- **Built-in direct sources** — 320 kbps (JioSaavn), Audius (public catalog) and YouTube Music InnerTube fallback resolved inside the Rust engine, with matching and a provider health panel. No extension servers and no user-supplied URLs.
+- **Built-in direct sources** — JioSaavn (up to 320 kbps) and Audius (public catalog) resolve audio inside the Rust engine, with catalog-aware matching, a provider health panel, and a Start Radio action. YouTube Music InnerTube is metadata-only (search, home, browse) and never resolves audio. No extension servers and no user-supplied URLs.
 - **Audio & integrations** — 10-band EQ with AutoEq, ReplayGain, sleep timer, widgets, Android Auto, scrobbling (Last.fm/ListenBrainz), song.link sharing, listening stats and TrK0 Rewind, and JSON/M3U/CSV backup.
 - **Removed by design** — local-library tabs, local scanning, online discovery/import shortcuts, TrK0 Rooms / group listening, hosted add-on servers, and AI lyrics translation.
 
@@ -88,8 +88,8 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 | Layer | Responsibility |
 |:--|:--|
 | `apps/mobile/` | Real fork of MissingCore/Music (React Native + Expo, TypeScript). Keeps upstream screens, navigation, theme, animations, and player intact. |
-| `crates/trk0-core` | Rust engine: InnerTube auth/API, search and discovery, stream resolution, lyrics, downloads, SQLite cache, stats, recommendations, scrobbling, backups, Link sync. |
-| `crates/trk0-sources` | Built-in direct 320 kbps (JioSaavn) and Audius resolvers. |
+| `crates/trk0-core` | Rust engine: InnerTube metadata (search, home, browse), stream resolution via built-in catalogs, catalog radio recommendations, lyrics, downloads, SQLite cache, stats, scrobbling, backups, Link sync. |
+| `crates/trk0-sources` | Built-in audio catalogs: JioSaavn (up to 320 kbps) and Audius, plus their radio/related graphs. |
 | `crates/trk0-crypto` · `trk0-recognition` | Stream signature/decipher helpers and Android on-device audio recognition (iOS uses ShazamKit). |
 | `crates/trk0-uniffi` | UniFFI interface generating Kotlin and Swift bindings for the thin React Native module. |
 | `brand/` | TrK0 identity: SVG/PNG masters, brand board, and asset generators. |
@@ -103,7 +103,7 @@ All compilation and packaging runs in **GitHub Actions**; no local build toolcha
 |:--|:--|:--:|
 | **M0** | Foundation — monorepo, MissingCore fork, Rust workspace, UniFFI bridge, cloud CI | Done (device baseline pending) |
 | **M1** | Identity + iOS shell — full TrK0 branding, iOS target boots with the MissingCore UI shell | Branding done; iOS shell deferred |
-| **M2** | Rust core v1 + streaming — InnerTube client, SQLite cache, downloads, native audio | Done on Android (InnerTube streaming; direct 320 kbps lands in M6); iOS deferred |
+| **M2** | Rust core v1 + streaming — InnerTube metadata client, SQLite cache, downloads, native audio | Done on Android (audio resolved by built-in JioSaavn/Audius sources since M6; InnerTube is metadata-only); iOS deferred |
 | **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless, download manager | Done on Android: gapless, optional fade crossfade, karaoke lyrics, romanization, badges, download manager |
 | **M4** | Discovery + library — Home/Explore/Charts/Podcasts, Flow, stats + Rewind, metadata tools, themes, imports | Done on Android: Discover, Flow autoplay, Spotify list import, CSV helpers (recognition/Ambient/DNA deferred) |
 | **M5** | Integrations + platform — scrobbling, sharing, widgets, Android Auto | Done on Android: ListenBrainz/Last.fm outbox + song.link share (Discord/Link/Cast deferred) |

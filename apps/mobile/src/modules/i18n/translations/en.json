@@ -499,6 +499,10 @@
         "add": "Add to Queue",
         "playNext": "Play Next",
         "playLast": "Play Last",
+        "startRadio": "Start Radio",
+        "radioQueued": "Radio queued from {{- name}}.",
+        "radioEmpty": "No recommendations found for this track.",
+        "radioFailed": "Could not load recommendations.",
         "toast": "{{- name}} added to queue.",
         "queueAwareNext": "Queue-Aware Play Next",
         "queueAwareNextBrief": "Attempts to add track after the last \"Play Next\" track."

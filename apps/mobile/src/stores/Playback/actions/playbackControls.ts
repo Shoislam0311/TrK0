@@ -117,6 +117,7 @@ export async function stop() {
     _restoredTrackKey: playbackStore.getState().activeKey,
   });
   AudioBrowser.reset();
+  AudioBrowser.setVolume(playbackStore.getState().volume);
   //? Finalize listening session here as it won't through the `onPlaybackChanged` event.
   TrackListeningSession.finalize();
   revalidateWidgets({ openApp: true });

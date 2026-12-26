@@ -453,6 +453,11 @@ const MigrationFunctionMap: Record<
     // heuristic cleanup could delete user-authored or embedded lyrics.
   },
 
+  //? v1.3.3 — continuous recommended queue is on by default.
+  "flow-autoplay": async () => {
+    preferenceStore.setState({ flowAutoplay: true });
+  },
+
   //? v1.3.0 — online-only navigation: download/history/library tabs.
   "online-tabs": async () => {
     preferenceStore.setState({

@@ -139,12 +139,24 @@ export async function upsertOnlineTracks(entries: Trk0Track[]) {
  * Persist a list of provider track ids for playback and return the app track
  * ids. Called when starting or resynchronizing an online list.
  */
+function hashString(value: string) {
+  let hash = 5381;
+  for (let i = 0; i < value.length; i++) {
+    hash = ((hash << 5) + hash + value.charCodeAt(i)) | 0;
+  }
+  return (hash >>> 0).toString(36);
+}
+
 export async function saveOnlineList(args: {
   id: string;
   name: string;
   tracks: Trk0Track[];
 }) {
-  const id = args.id.slice(0, 240);
+  // Keep ids bounded without colliding distinct long list identifiers.
+  const id =
+    args.id.length <= 240
+      ? args.id
+      : `${args.id.slice(0, 200)}:${hashString(args.id)}`;
   const idMap = await upsertOnlineTracks(args.tracks);
   const trackIds = args.tracks
     .map((track) => idMap.get(track.id))
@@ -179,6 +191,7 @@ export async function getOnlineListTracks(listId: string) {
             where: (fields, { and, eq, isNotNull }) =>
               and(eq(fields.source, "youtube"), isNotNull(fields.downloadPath)),
             columns: { id: true },
+            orderBy: (fields, { asc }) => asc(fields.name),
           })
         ).map((track) => track.id)
       : parseTrackIds(list.trackIds);

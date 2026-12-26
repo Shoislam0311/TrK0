@@ -24,7 +24,7 @@ TrK0 talks directly from the user's device to third-party services. It does not 
 
 | Service | Used for | Notes |
 |---|---|---|
-| YouTube Music (InnerTube) | Music streaming, search, discovery, library | Unofficial web/mobile interface; no official public streaming API exists |
+| YouTube Music (InnerTube) | Catalog metadata: search, home feed, album/artist/playlist browsing | Unofficial web/mobile metadata interface; audio streams are resolved only by JioSaavn and Audius |
 | JioSaavn public web API | Built-in 320 kbps source | No API key; best available AAC up to 320 kbps |
 | Audius | Public audio catalog | No account/token; stream URLs redirect to signed creator nodes |
 | lrc.red, LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison | Lyrics | lrc.red requests identify TrK0 with its version and project link; some providers may need optional tokens/cookies |

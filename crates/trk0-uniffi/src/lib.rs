@@ -409,12 +409,7 @@ impl Engine {
         Ok(OnlineCollection::from(collection))
     }
 
-    pub fn resolve_stream(&self, track_id: String) -> Result<StreamInfo, EngineError> {
-        let stream = self.inner.resolve_stream(&track_id)?;
-        Ok(StreamInfo::from(stream))
-    }
-
-    /// Resolves the best stream: JioSaavn 320, then Audius, then InnerTube.
+    /// Resolves the best stream from the built-in sources (JioSaavn, then Audius).
     pub fn resolve_best_stream(
         &self,
         track_id: String,
@@ -435,7 +430,7 @@ impl Engine {
         Ok(StreamInfo::from(stream))
     }
 
-    /// Best stream for downloads: prefers MP4/AAC on InnerTube fallback so
+    /// Best stream for downloads from the built-in catalogs so
     /// the file can carry embedded lyrics.
     pub fn resolve_download_stream(
         &self,
@@ -466,26 +461,28 @@ impl Engine {
             .collect()
     }
 
-    /// Related tracks (autoplay radio) for a track id.
+    /// Recommended queue tracks from the built-in catalogs.
     pub fn related_tracks(
         &self,
-        video_id: String,
+        track_id: String,
+        title: String,
+        artist: String,
+        language: Option<String>,
         limit: Option<u32>,
     ) -> Result<Vec<Track>, EngineError> {
-        let tracks = self.inner.related_tracks(&video_id, limit)?;
+        let tracks = self
+            .inner
+            .related_tracks(&track_id, &title, &artist, language.as_deref(), limit)?;
         Ok(tracks.into_iter().map(Track::from).collect())
     }
 
-    pub fn download_track(
-        &self,
-        track_id: String,
-        dest_path: String,
-    ) -> Result<DownloadInfo, EngineError> {
-        let info = self.inner.download_track(&track_id, &dest_path)?;
-        Ok(DownloadInfo::from(info))
+    /// Clears cached stream URLs for a track so a retry resolves fresh.
+    pub fn invalidate_stream_cache(&self, track_id: String) -> Result<(), EngineError> {
+        self.inner.invalidate_stream_cache(&track_id)?;
+        Ok(())
     }
 
-    /// Downloads using the best available source (JioSaavn / Audius / InnerTube).
+    /// Downloads using the best available built-in source (JioSaavn / Audius).
     #[allow(clippy::too_many_arguments)]
     pub fn download_best_track(
         &self,

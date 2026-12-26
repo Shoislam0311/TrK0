@@ -129,7 +129,6 @@ declare class Trk0CoreModule extends NativeModule {
     maxItems: number | null,
   ): Promise<Trk0HomeFeed>;
   browse(browseId: string, limit: number | null): Promise<Trk0OnlineCollection>;
-  resolveStream(trackId: string): Promise<Trk0StreamInfo>;
   resolveBestStream(
     trackId: string,
     title: string,
@@ -148,8 +147,14 @@ declare class Trk0CoreModule extends NativeModule {
   ): Promise<Trk0StreamInfo>;
   embedLyrics(path: string, lyrics: string): Promise<void>;
   sourceHealth(): Promise<Trk0SourceHealth[]>;
-  relatedTracks(videoId: string, limit: number | null): Promise<Trk0Track[]>;
-  downloadTrack(trackId: string, destPath: string): Promise<Trk0DownloadInfo>;
+  relatedTracks(
+    trackId: string,
+    title: string,
+    artist: string,
+    language: string | null,
+    limit: number | null,
+  ): Promise<Trk0Track[]>;
+  invalidateStreamCache(trackId: string): Promise<void>;
   downloadBestTrack(
     trackId: string,
     title: string,
@@ -239,14 +244,9 @@ export async function browseCollection(
   return getNativeModule().browse(browseId, limit);
 }
 
-export async function resolveStream(trackId: string): Promise<Trk0StreamInfo> {
-  await initializeEngine();
-  return getNativeModule().resolveStream(trackId);
-}
-
 /**
- * Resolves the best available stream for an online track, honouring the
- * lossless / 320kbps preferences before falling back to InnerTube.
+ * Resolves the best available stream for an online track from the built-in
+ * catalogs (JioSaavn, then Audius). InnerTube is metadata-only.
  */
 export async function resolveBestStream(
   trackId: string,
@@ -267,7 +267,7 @@ export async function resolveBestStream(
   );
 }
 
-/** Like `resolveBestStream`, but prefers MP4/AAC for downloadable files. */
+/** Like `resolveBestStream`, for downloadable files. */
 export async function resolveDownloadStream(
   trackId: string,
   title: string,
@@ -299,21 +299,28 @@ export async function sourceHealth(): Promise<Trk0SourceHealth[]> {
   return getNativeModule().sourceHealth();
 }
 
-/** Tracks related to `videoId`, used by Flow autoplay. */
+/** Recommended queue tracks from the built-in catalogs. */
 export async function relatedTracks(
-  videoId: string,
+  trackId: string,
+  title: string,
+  artist: string,
+  language: string | null = null,
   limit: number | null = null,
 ): Promise<Trk0Track[]> {
   await initializeEngine();
-  return getNativeModule().relatedTracks(videoId, limit);
+  return getNativeModule().relatedTracks(
+    trackId,
+    title,
+    artist,
+    language,
+    limit,
+  );
 }
 
-export async function downloadTrack(
-  trackId: string,
-  destPath: string,
-): Promise<Trk0DownloadInfo> {
+/** Clears cached stream URLs for a track so a retry resolves fresh. */
+export async function invalidateStreamCache(trackId: string): Promise<void> {
   await initializeEngine();
-  return getNativeModule().downloadTrack(trackId, destPath);
+  return getNativeModule().invalidateStreamCache(trackId);
 }
 
 export async function downloadBestTrack(

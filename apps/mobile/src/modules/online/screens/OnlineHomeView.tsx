@@ -257,12 +257,12 @@ export default function OnlineHome() {
             />
           ) : null}
 
-          {ytShelves.map((section, index) => {
+          {ytShelves.map((section) => {
             const sectionTracks = section.items
               .map(homeItemToTrack)
               .filter((track): track is Trk0Track => !!track);
             return (
-              <View key={`yt-${index}-${section.title}`} className="gap-2">
+              <View key={`yt-${section.title}`} className="gap-2">
                 <Em>{section.title}</Em>
                 <ScrollView
                   horizontal
@@ -283,7 +283,7 @@ export default function OnlineHome() {
                             void playOnlineTracks({
                               tracks: sectionTracks,
                               startTrackId: track.id,
-                              id: `online-home:yt-${index}`,
+                              id: `online-home:yt:${section.title}`,
                               name: section.title,
                             });
                           } else {

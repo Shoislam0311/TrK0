@@ -7,10 +7,11 @@ import { File } from "expo-file-system";
 import { db } from "~/db";
 import { queries as q } from "~/data/keyStore";
 import { getArtistsString } from "~/data/artist/utils";
-import { createLyric } from "~/data/lyric/api";
+import { createLyric, updateLyric } from "~/data/lyric/api";
 import { playbackStore } from "~/stores/Playback/store";
 import { lyricStore } from "../core/store";
 import { fetchLyricFromProvider } from "../core/data";
+import { isClearlyMismatchedLyric } from "../core/matching";
 
 import { queryClient } from "~/lib/react-query";
 import { bgWait } from "~/utils/promise";
@@ -29,12 +30,17 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
   if (inFlightTracks.has(activeTrack.id)) return;
   inFlightTracks.add(activeTrack.id);
   try {
-    // Skip tracks that already have lyrics cached locally.
+    // Skip tracks that already have lyrics cached locally, unless the cached
+    // LRC header tags clearly belong to a different song (never delete the
+    // cached text on a guess; a good fetch below replaces it).
     const cached = await db.query.lyrics.findFirst({
       where: (fields, { eq }) => eq(fields.trackId, activeTrack.id),
-      columns: { trackId: true },
+      columns: { trackId: true, lyricText: true },
     });
-    if (cached || abortController.signal.aborted) return;
+    if (abortController.signal.aborted) return;
+    if (cached && !isClearlyMismatchedLyric(activeTrack, cached.lyricText)) {
+      return;
+    }
 
     let foundLyrics: string | null = null;
     // Downloaded online tracks also have a local file with embedded lyrics.
@@ -98,11 +104,18 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
       lrcEntryName.push(getArtistsString(activeTrack.artists));
     if (activeTrack.albumName) lrcEntryName.push(activeTrack.albumName);
 
-    const newLyric = await createLyric({
-      trackId: activeTrack.id,
-      lyricText: foundLyrics.trim(),
-    });
-    if (!newLyric) throw new Error("Lyric not returned after insertion.");
+    let savedLyric = false;
+    if (cached) {
+      await updateLyric(activeTrack.id, { lyricText: foundLyrics.trim() });
+      savedLyric = true;
+    } else {
+      const newLyric = await createLyric({
+        trackId: activeTrack.id,
+        lyricText: foundLyrics.trim(),
+      });
+      savedLyric = Boolean(newLyric);
+    }
+    if (!savedLyric) throw new Error("Lyric not saved after lookup.");
     queryClient.invalidateQueries({
       queryKey: q.tracks.detail(activeTrack.id)._ctx.lyrics.queryKey,
     });

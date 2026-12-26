@@ -12,6 +12,7 @@ import { toast } from "@missingcore/ui/toast";
 import type { SupportedIconName } from "~/resources/icons";
 import { Icon } from "~/resources/icons";
 import { toggleTrackInPlaylist } from "~/data/track/api";
+import { startRadioFromTrack } from "~/modules/online/actions";
 import {
   deleteDownloadedTrack,
   downloadOnlineTrack,
@@ -38,6 +39,7 @@ import { Divider } from "~/components/Divider";
 import { IconButton } from "~/components/Form/Button/Icon";
 import { Marquee } from "~/components/Marquee";
 import { DetachedSheet } from "~/components/Sheet";
+import { ExtendedTButton } from "~/components/Form/Button";
 import { SheetButtonGroup } from "~/components/Sheet/SheetButtonGroup";
 import { useSheetRef } from "~/components/Sheet/useSheetRef";
 import { StyledText } from "~/components/Typography/StyledText";
@@ -66,7 +68,7 @@ export function TrackSheet() {
               data={data}
               editArtwork={() => trackArtworkSheetRef.current?.present()}
             />
-            <QueueActions id={data.id} name={data.name} />
+            <QueueActions data={data} />
           </>
         ) : null}
       </DetachedSheet>
@@ -316,24 +318,50 @@ function IconActions(props: { data: Track; editArtwork: VoidFunction }) {
   );
 }
 
-/** Buttons to add the track to the queue. */
-function QueueActions({ id, name }: Record<"id" | "name", string>) {
+/** Buttons to start the track's radio or add it to the queue. */
+function QueueActions({ data }: { data: Track }) {
+  const { t } = useTranslation();
+  const isOnline = data.source === "youtube";
+  const queueRadio = async () => {
+    try {
+      const queued = await startRadioFromTrack(data.id);
+      if (queued) {
+        toast(t("feat.queue.extra.radioQueued", { name: data.name }));
+      } else {
+        toast.error(t("feat.queue.extra.radioEmpty"));
+      }
+    } catch {
+      toast.tError("feat.queue.extra.radioFailed");
+    }
+  };
   return (
-    <SheetButtonGroup
-      leftButton={{
-        textKey: "feat.queue.extra.playNext",
-        onPress: sheetAction(() => Queue.add({ id, name })),
-        Leading: <Icon name="queue-music" />,
-      }}
-      rightButton={{
-        textKey: "feat.queue.extra.playLast",
-        onPress: sheetAction(() => Queue.addToEnd({ id, name })),
-        Leading: <Icon name="low-priority" />,
-      }}
-    />
+    <View className="gap-0.75">
+      {isOnline ? (
+        <ExtendedTButton
+          textKey="feat.queue.extra.startRadio"
+          onPress={sheetAction(() => void queueRadio())}
+          Leading={<Icon name="autoplay" />}
+        />
+      ) : null}
+      <SheetButtonGroup
+        leftButton={{
+          textKey: "feat.queue.extra.playNext",
+          onPress: sheetAction(() =>
+            Queue.add({ id: data.id, name: data.name }),
+          ),
+          Leading: <Icon name="queue-music" />,
+        }}
+        rightButton={{
+          textKey: "feat.queue.extra.playLast",
+          onPress: sheetAction(() =>
+            Queue.addToEnd({ id: data.id, name: data.name }),
+          ),
+          Leading: <Icon name="low-priority" />,
+        }}
+      />
+    </View>
   );
 }
-//#endregion
 
 //#region Track Sheet Helpers
 function Badge(props: { icon?: SupportedIconName; children: string }) {

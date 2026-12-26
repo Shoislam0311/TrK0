@@ -198,7 +198,7 @@ const ARTIST_STOPWORDS: &[&str] = &[
     "the", "a", "an", "and", "of", "feat", "ft", "featuring", "with", "x", "vs",
 ];
 
-fn content_words(words: &[String]) -> Vec<String> {
+pub(crate) fn content_words(words: &[String]) -> Vec<String> {
     let filtered: Vec<String> = words
         .iter()
         .filter(|word| !ARTIST_STOPWORDS.contains(&word.as_str()))
@@ -211,7 +211,7 @@ fn content_words(words: &[String]) -> Vec<String> {
     }
 }
 
-fn shared_words(a: &[String], b: &[String]) -> usize {
+pub(crate) fn shared_words(a: &[String], b: &[String]) -> usize {
     let set: HashSet<&String> = b.iter().collect();
     a.iter().filter(|word| set.contains(*word)).count()
 }

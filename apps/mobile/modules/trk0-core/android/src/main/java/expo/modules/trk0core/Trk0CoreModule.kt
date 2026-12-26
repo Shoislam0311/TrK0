@@ -115,12 +115,6 @@ class Trk0CoreModule : Module() {
       }
     }
 
-    AsyncFunction("resolveStream") Coroutine { trackId: String ->
-      withContext(Dispatchers.IO) {
-        streamInfoToMap(requireEngine().resolveStream(trackId))
-      }
-    }
-
     AsyncFunction("resolveBestStream") Coroutine {
         trackId: String,
         title: String,
@@ -178,23 +172,26 @@ class Trk0CoreModule : Module() {
     }
 
     AsyncFunction("relatedTracks") Coroutine {
-        videoId: String,
+        trackId: String,
+        title: String,
+        artist: String,
+        language: String?,
         limit: Int?,
       ->
       withContext(Dispatchers.IO) {
         requireEngine().relatedTracks(
-          videoId,
+          trackId,
+          title,
+          artist,
+          language,
           limit?.takeIf { it > 0 }?.toUInt(),
         ).map(::trackToMap)
       }
     }
 
-    AsyncFunction("downloadTrack") Coroutine {
-        trackId: String,
-        destPath: String,
-      ->
+    AsyncFunction("invalidateStreamCache") Coroutine { trackId: String ->
       withContext(Dispatchers.IO) {
-        downloadInfoToMap(requireEngine().downloadTrack(trackId, destPath))
+        requireEngine().invalidateStreamCache(trackId)
       }
     }
 
@@ -240,6 +237,7 @@ class Trk0CoreModule : Module() {
     "thumbnailUrl" to track.thumbnailUrl,
     "artistId" to track.artistId,
     "albumId" to track.albumId,
+    "genre" to track.genre,
   )
 
   private fun albumToMap(album: RustAlbum): Map<String, Any?> = mapOf(
@@ -308,6 +306,7 @@ class Trk0CoreModule : Module() {
     "bitrateKbps" to stream.bitrateKbps,
     "expiresInSeconds" to stream.expiresInSeconds,
     "source" to stream.source,
+    "genre" to stream.genre,
   )
 
   private fun sourceHealthToMap(health: RustSourceHealth): Map<String, Any?> = mapOf(

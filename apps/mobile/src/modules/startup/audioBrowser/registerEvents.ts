@@ -9,11 +9,12 @@ import { db } from "~/db";
 import { deleteTracks } from "~/data/track/api";
 import { playbackStore } from "~/stores/Playback/store";
 import { PlaybackControls, Queue } from "~/stores/Playback/actions";
+import { extractTrackId } from "~/stores/Playback/utils";
 import { preferenceStore } from "~/stores/Preference/store";
 import { sessionStore } from "~/stores/Session/store";
 import { recordTrackDuration, saveOnlineList } from "~/data/online/api";
 import { getArtistsString } from "~/data/artist/utils";
-import { relatedTracks } from "@trk0/core";
+import { invalidateStreamCache, relatedTracks } from "@trk0/core";
 import { TrackListeningSession } from "~/modules/insights/core/TrackListeningSession";
 import { AppCleanUp } from "../scanning/core/cleanup";
 
@@ -106,25 +107,43 @@ function cancelCrossfadeAndRestore() {
   AudioBrowser.setVolume(playbackStore.getState().volume);
 }
 
+/** Fetch recommended tracks for a track, skipping ones already queued. */
+async function fetchRecommendations(
+  track: NonNullable<ReturnType<typeof playbackStore.getState>["activeTrack"]>,
+  limit: number,
+) {
+  const related = await relatedTracks(
+    track.externalId ?? track.id,
+    track.name,
+    getArtistsString(track.artists, "") || track.onlineArtist || "",
+    track.onlineGenre ?? null,
+    limit,
+  );
+  const { queue } = playbackStore.getState();
+  const queued = new Set(queue.map((key) => extractTrackId(key)));
+  queued.add(track.id);
+  return related.filter((entry) => !queued.has(`yt-${entry.id}`));
+}
+
 /** Preload Flow tracks before the current queue runs out. */
 async function prefetchFlowTracks() {
   const { activeTrack, queue, queuePosition } = playbackStore.getState();
   if (
-    !activeTrack?.externalId ||
+    !activeTrack ||
     flowPrefetching ||
-    flowPrefetchedSeed === activeTrack.externalId ||
+    flowPrefetchedSeed === activeTrack.id ||
     queuePosition < queue.length - 2
   ) {
     return;
   }
 
   flowPrefetching = true;
-  flowPrefetchedSeed = activeTrack.externalId;
+  flowPrefetchedSeed = activeTrack.id;
   try {
-    const related = await relatedTracks(activeTrack.externalId, 10);
+    const related = await fetchRecommendations(activeTrack, 10);
     if (related.length > 0) {
       const saved = await saveOnlineList({
-        id: `online:flow-${Date.now()}`,
+        id: `online-track:flow:${activeTrack.id}`,
         name: "TrK0 Flow",
         tracks: related,
       });
@@ -305,15 +324,17 @@ export function registerEvents() {
     const { playbackDelay, flowAutoplay } = preferenceStore.getState();
     if (playbackDelay > 0) await bgWait(playbackDelay * 1000);
 
-    // TrK0 Flow: keep playing with related tracks instead of stopping.
+    // TrK0 Flow: extend the queue with recommendations whenever it runs out.
+    // This also runs when the queue is exhausted mid-list, so playback never
+    // dead-ends just before `next()`.
     if (flowAutoplay) {
-      const active = playbackStore.getState().activeTrack;
-      if (active?.source === "youtube" && active.externalId) {
+      const { activeTrack } = playbackStore.getState();
+      if (activeTrack) {
         try {
-          const related = await relatedTracks(active.externalId, 10);
+          const related = await fetchRecommendations(activeTrack, 20);
           if (related.length > 0) {
             const saved = await saveOnlineList({
-              id: `online:flow-${Date.now()}`,
+              id: `online-track:flow:${activeTrack.id}`,
               name: "TrK0 Flow",
               tracks: related,
             });
@@ -329,6 +350,8 @@ export function registerEvents() {
 
   AudioBrowser.onActiveTrackChanged.addListener(async (e) => {
     if (e.index === undefined || e.track?.src === undefined) return;
+    // New track: allow retries/errors to be handled again for this track.
+    erroredTrackUris.clear();
 
     //* Smooth Playback Transition
     try {
@@ -378,7 +401,10 @@ export function registerEvents() {
 
     //? We don't know exactly what track caused the error, but we can
     //? infer based on the state of the queue.
-    const [activeTrack, queuedTrack] = AudioBrowser.getQueue();
+    const nativeQueue = AudioBrowser.getQueue();
+    const activeIndex = AudioBrowser.getActiveTrackIndex() ?? 0;
+    const activeTrack = nativeQueue[activeIndex];
+    const queuedTrack = nativeQueue[activeIndex + 1];
     const erroredTrack = queuedTrack || activeTrack;
 
     if (erroredTrack?.src) {
@@ -400,6 +426,8 @@ export function registerEvents() {
           if (!erroredTrackUris.has(retryKey)) {
             erroredTrackUris.add(retryKey);
             try {
+              // Drop cached stream URLs so the retry resolves a fresh one.
+              await invalidateStreamCache(currentTrack.externalId ?? currentTrack.id);
               AudioBrowser.load(await applyReplayGainToTrack(currentTrack));
               return;
             } catch {}

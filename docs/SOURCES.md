@@ -1,10 +1,10 @@
 # Built-in direct sources
 
-> TrK0 has **no extension servers**. The JioSaavn 320 kbps resolver and Audius client are re-implemented in `crates/trk0-sources` and run inside the app on Android and iOS.
+> TrK0 has **no extension servers**. Audio is resolved on-device by two built-in catalogs in `crates/trk0-sources`: **JioSaavn** (licensed, up to 320 kbps) and **Audius** (public catalog). YouTube Music (InnerTube) is used for **browsing and metadata only** — it never resolves audio.
 
 The JioSaavn reference snapshot lives in `reference/echo-saavn-320/` (MIT); the historical lossless snapshot stays in `reference/echo-lossless/` (not compiled). Licenses are preserved in [NOTICE](../NOTICE) and [ATTRIBUTIONS.md](../ATTRIBUTIONS.md).
 
-## 320 kbps source (JioSaavn)
+## JioSaavn (up to 320 kbps)
 
 **Reference:** `reference/echo-saavn-320/` (`src/common/helpers/fetch.helper.ts`, `src/modules/song/...`).
 
@@ -12,19 +12,18 @@ The JioSaavn reference snapshot lives in `reference/echo-saavn-320/` (MIT); the 
 | --- | --- |
 | Base endpoint | `https://www.jiosaavn.com/api.php` |
 | Common query params | `__call=<endpoint>`, `_format=json`, `_marker=0`, `api_version=4`, `ctx=web6dot0` |
-| User-Agent | Rotates per request from a built-in desktop-browser list (upstream constants) |
 | Authentication | No API key, no account, no secret |
-| Quality tiers | `downloadUrl` chain (`_12` = 320 kbps, `_96` = 160 kbps, `_48` = 96 kbps, `_24` = 48 kbps); TrK0 selects the highest available tier up to 320 kbps AAC |
+| Quality tiers | `_12` / `_48` / `_96` / `_160` / `_320` variants of the decrypted media URL; TrK0 picks the highest tier the track offers, gated by the "Prefer 320kbps" setting |
+| Media URL | DES-ECB decrypted with the shared upstream key (`38346591`) |
 
-**Rust design (`crates/trk0-sources/src/saavn/`):**
+**Resolution (`resolve_best_stream`)** tries, in order:
 
-1. Search by title + artist (+ duration match scoring) using JioSaavn's search endpoint.
-2. Fetch song details/links for the best-matching song ID.
-3. Pick the highest-bitrate URL available and return a `ResolvedSource { url, codec, bitrate_kbps, provider: "jiosaavn", ... }`.
-4. Cache track-to-match and resolved URL (with expiry) in local storage.
-5. The native player fetches audio directly from JioSaavn's CDN — no proxy, no server.
+1. **Exact id** (`song.getDetails` for 8-char JioSaavn song ids).
+2. **Search** by `title + artist` with metadata scoring; cover/karaoke/remix/instrumental variant markers that are not in the requested title are rejected.
+3. **Artist catalog** (`resolve_by_metadata` fallback): `search.getArtistResults` → `artist.getArtistPageDetails` → top songs, the artist's `Let's Play` playlist, then albums/singles. This is what finds the real recording for global catalog music, where JioSaavn's public search returns mostly covers/instrumentals.
+4. **Audius** (next section).
 
-**Failure behavior:** fall back to the next match, then to normal YouTube Music playback; surface source status in the Sources settings panel.
+The returned URL points directly at JioSaavn's CDN (`audio/mp4`). No proxy, no server.
 
 ## Audius (public catalog)
 
@@ -34,23 +33,40 @@ The JioSaavn reference snapshot lives in `reference/echo-saavn-320/` (MIT); the 
 | Search | `GET /tracks/search?query=...&app_name=TrK0&limit=10` |
 | Stream | `GET /tracks/<id>/stream?app_name=TrK0` (302 to a signed creator-node MP3) |
 | Authentication | None — public discovery API, no account or token |
-| Matching | Title/artist/duration score; non-streamable and bad-id rows are dropped |
+| Matching | Title/artist/duration score; non-streamable, `policy: SNIP` previews, and bad-id rows are dropped |
+| Exact id | `GET /tracks/<id>?app_name=TrK0` for 4–7 char Audius ids |
 
-Audius covers independent, electronic and remix-heavy catalogs that JioSaavn does not carry. Its `/stream` endpoint is stable and redirects per request, so the returned URL is safe to cache for the short TTL.
+Audius covers independent, electronic and remix-heavy catalogs that JioSaavn does not carry.
 
 ## Stream resolution order
 
-1. **JioSaavn** (`prefer_320` controls the 320-tier cap) — licensed label catalog, `audio/mp4`.
-2. **Audius** — public catalog, `audio/mpeg`.
-3. **YouTube Music InnerTube** — `VISIONOS` then `ANDROID_VR` anonymous player clients with a homepage `visitorData`; direct URLs are preferred, and `prefer_mp4` picks AAC for downloads.
+1. Exact JioSaavn id → exact Audius id.
+2. JioSaavn metadata search → JioSaavn artist catalog.
+3. Audius metadata search.
 
-Source cache key is versioned (`source:v3:`) so stale results from older resolver versions are never reused.
+Source cache key is versioned (`source:v4:<mode>:<format>:<lang>:<region>:<trackId>:<fingerprint>`), where the fingerprint hashes title, artist and duration so a match resolved from missing or stale metadata is never reused for the same video. `invalidateStreamCache(trackId)` deletes the cached stream row and every `source:%:<trackId>%` KV entry so a retry resolves fresh.
+
+## Recommended queue (`related_tracks`)
+
+Every recommended track comes from a catalog that can actually stream, and resolves by id on the next request. The engine caches the list under `related:v3:<lang>:<region>:<trackId>:<title>:<artist>:<limit>` for 10 minutes.
+
+**JioSaavn** (`saavn::related_tracks`) builds a radio from the seed:
+
+1. Resolve the seed (id, search, or artist catalog) and its artist profile (top songs, `Let's Play` playlist, albums/singles, similar artists).
+2. **Familiar** pool: album mates (weight 70), then same artist's top songs and `Let's Play` playlist (weight 60).
+3. **Discovery** pool: top songs / `Let's Play` playlist of up to two similar artists (weight 45), album recommendations (`reco.getAlbumReco`, weight 30), and the seed language's trending chart (`content.getTrending`, weight 18 — only when the seed already matched in the catalog).
+4. Candidates are filtered: no karaoke/instrumental/cover/remix/slowed/nightcore/music-box variants, no instrumental-language rows, no tracks tagged with a different language than the seed, durations 20 s–20 min, no duplicate ids or title keys.
+5. Selection alternates familiar and discovery (familiar first), interleaves artists within each pool, and never puts the same artist three times in a row.
+
+**Audius** (`audius::related_tracks`) follows Audius' own radio graph: the seed's `/related` tracks, more tracks from the seed's artist, then tracks from related artists (`/users/<id>/related`). If the seed is not an Audius id it falls back to a same-artist search. Snipped previews and duplicate titles are dropped, and artists rotate.
+
+Audius runs first when the seed is an Audius id, otherwise JioSaavn runs first and Audius is the fallback when JioSaavn returned nothing. In the app, **Start Radio** (track sheet) replaces the queue with the seed plus recommendations, and **TrK0 Flow** (on by default) extends the queue before it runs out and when it ends.
 
 ## Failure behavior
 
-- JioSaavn / Audius `NotFound` falls through to the next source.
-- InnerTube `LOGIN_REQUIRED` from flagged/datacenter IPs falls back to the direct sources; on a normal mobile network InnerTube resolves the rest of the catalog.
+- JioSaavn / Audius `NotFound` falls through to the next source; if nothing matches, `resolve_best_stream` returns `NotFound` with both provider errors.
 - `sourceHealth()` reports `jiosaavn` (`320kbps`) and `audius` (`public`).
+- InnerTube `LOGIN_REQUIRED` no longer affects playback because InnerTube audio resolution was removed.
 
 ---
 

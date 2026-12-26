@@ -1,34 +1,27 @@
-//! InnerTube HTTP client for YouTube Music's public API.
+//! InnerTube HTTP client for YouTube Music's public metadata API.
 //!
-//! Search and browsing use the public `WEB_REMIX` music client. Stream
-//! resolution uses anonymous player clients (`VISIONOS`, then `ANDROID_VR`)
-//! which return direct, non-ciphered audio URLs once a visitor id is
-//! attached. No account, secret, or hosted extension is required.
+//! Search and browsing use the public `WEB_REMIX` music client. InnerTube is
+//! metadata-only: it never resolves audio streams (the anonymous player
+//! endpoint is bot-gated and returns `LOGIN_REQUIRED` from many networks).
+//! No account, secret, or hosted extension is required.
 
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use serde_json::{Map, Value};
 
 use crate::error::{CoreError, CoreResult};
 use crate::http::{headers_from, HttpClient};
-use crate::innertube::parse::{parse_stream_with_preference, SearchFilter};
-use crate::models::StreamInfo;
+use crate::innertube::parse::SearchFilter;
 
 const MUSIC_ORIGIN: &str = "https://music.youtube.com";
 const YOUTUBE_ORIGIN: &str = "https://www.youtube.com";
 const BASE_URL: &str = "https://music.youtube.com/youtubei/v1";
-const PLAYER_BASE_URL: &str = "https://www.youtube.com/youtubei/v1";
 const DEFAULT_API_KEY: &str = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30";
 const CLIENT_NAME: &str = "WEB_REMIX";
 const CLIENT_NUMERIC_ID: &str = "67";
 const USER_AGENT: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-const VISIONOS_USER_AGENT: &str =
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
-const ANDROID_VR_USER_AGENT: &str =
-    "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
 const HOME_PAGE_MAX_BYTES: u64 = 4 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
@@ -220,82 +213,6 @@ impl InnerTubeClient {
         Ok(response)
     }
 
-    /// Calls `/next` for the autoplay radio queue seeded by `video_id`.
-    pub fn next(&self, video_id: &str) -> CoreResult<Value> {
-        validate_video_id(video_id)?;
-        let session = self.session();
-        let fields = serde_json::json!({
-            "videoId": video_id,
-            "playlistId": format!("RDAMVM{video_id}"),
-            "isAudioOnly": true,
-            "enablePersistentPlaylistPanel": true,
-        });
-        let fields = fields
-            .as_object()
-            .cloned()
-            .ok_or_else(|| CoreError::Parse("next payload is not an object".into()))?;
-        let response = self.post_web("next", fields, &session)?;
-        self.remember_visitor_data(&response);
-        Ok(response)
-    }
-
-    /// Resolves the best direct audio stream for a video id by trying the
-    /// anonymous player clients that currently return playable URLs.
-    pub fn resolve_stream(&self, video_id: &str) -> CoreResult<StreamInfo> {
-        self.resolve_stream_with_preference(video_id, false)
-    }
-
-    /// Resolves a direct audio stream, optionally preferring MP4/AAC so the
-    /// downloaded file can carry embedded tags/lyrics.
-    pub fn resolve_stream_with_preference(
-        &self,
-        video_id: &str,
-        prefer_mp4: bool,
-    ) -> CoreResult<StreamInfo> {
-        validate_video_id(video_id)?;
-        let session = self.session();
-
-        let clients = [
-            PlayerClient::visionos(
-                &self.language,
-                &self.region,
-                session.visitor_data.as_deref(),
-            ),
-            PlayerClient::android_vr(
-                &self.language,
-                &self.region,
-                session.visitor_data.as_deref(),
-            ),
-        ];
-
-        let mut errors: Vec<String> = Vec::new();
-        for client in &clients {
-            match self.post_player(client, video_id, &session.api_key) {
-                Ok(response) => match parse_stream_with_preference(video_id, &response, prefer_mp4)
-                {
-                    Ok(mut stream) => {
-                        stream.source = format!("innertube:{}", client.name);
-                        return Ok(stream);
-                    }
-                    Err(err) => errors.push(format!("{}: {}", client.name, err)),
-                },
-                Err(err) => errors.push(format!("{}: {}", client.name, err)),
-            }
-        }
-
-        Err(CoreError::Api(format!(
-            "could not resolve a direct audio stream for `{video_id}` ({})",
-            errors.join("; ")
-        )))
-    }
-
-    /// Opens a streaming GET for a resolved media URL.
-    pub fn get_media_stream(&self, url: &str) -> CoreResult<reqwest::blocking::Response> {
-        // googlevideo URLs are self-authenticating; send only the client's
-        // default user agent rather than API-specific headers.
-        self.http.get_stream(url, &HeaderMap::new())
-    }
-
     fn post_web(
         &self,
         endpoint: &str,
@@ -336,124 +253,6 @@ impl InnerTubeClient {
             payload.insert(key, value);
         }
         self.http.post_json(&url, &headers, &Value::Object(payload))
-    }
-
-    fn post_player(
-        &self,
-        client: &PlayerClient,
-        video_id: &str,
-        api_key: &str,
-    ) -> CoreResult<Value> {
-        let url = format!("{PLAYER_BASE_URL}/player?alt=json&key={api_key}");
-        let mut headers = client.headers();
-
-        let mut client_obj = Map::new();
-        client_obj.insert("clientName".into(), Value::String(client.name.into()));
-        client_obj.insert(
-            "clientVersion".into(),
-            Value::String(client.client_version.into()),
-        );
-        client_obj.insert("hl".into(), Value::String(self.language.clone()));
-        client_obj.insert("gl".into(), Value::String(self.region.clone()));
-        for (key, value) in client.extra_client_fields() {
-            client_obj.insert(key.into(), value);
-        }
-        if let Some(visitor) = &client.visitor_data {
-            client_obj.insert("visitorData".into(), Value::String(visitor.clone()));
-            if let Ok(name) = HeaderName::from_bytes(b"x-goog-visitor-id") {
-                if let Ok(value) = HeaderValue::from_str(visitor) {
-                    headers.insert(name, value);
-                }
-            }
-        }
-
-        let payload = serde_json::json!({
-            "context": {
-                "client": Value::Object(client_obj),
-                "user": {},
-                "request": { "useSsl": true }
-            },
-            "videoId": video_id,
-            "contentCheckOk": true,
-            "racyCheckOk": true,
-            "playbackContext": {
-                "contentPlaybackContext": {
-                    "html5Preference": "HTML5_PREF_WANTS"
-                }
-            }
-        });
-        self.http.post_json(&url, &headers, &payload)
-    }
-}
-
-struct PlayerClient {
-    name: &'static str,
-    client_version: &'static str,
-    user_agent: &'static str,
-    numeric_id: &'static str,
-    device_make: &'static str,
-    device_model: &'static str,
-    os_name: &'static str,
-    os_version: &'static str,
-    android_sdk: Option<i64>,
-    visitor_data: Option<String>,
-}
-
-impl PlayerClient {
-    fn visionos(language: &str, region: &str, visitor_data: Option<&str>) -> Self {
-        let _ = (language, region);
-        Self {
-            name: "VISIONOS",
-            client_version: "1.02",
-            user_agent: VISIONOS_USER_AGENT,
-            numeric_id: "101",
-            device_make: "Apple",
-            device_model: "RealityDevice17,1",
-            os_name: "visionOS",
-            os_version: "26.5.23O471",
-            android_sdk: None,
-            visitor_data: visitor_data.map(str::to_string),
-        }
-    }
-
-    fn android_vr(language: &str, region: &str, visitor_data: Option<&str>) -> Self {
-        let _ = (language, region);
-        Self {
-            name: "ANDROID_VR",
-            client_version: "1.65.10",
-            user_agent: ANDROID_VR_USER_AGENT,
-            numeric_id: "28",
-            device_make: "Oculus",
-            device_model: "Quest 3",
-            os_name: "Android",
-            os_version: "12L",
-            android_sdk: Some(32),
-            visitor_data: visitor_data.map(str::to_string),
-        }
-    }
-
-    fn extra_client_fields(&self) -> Vec<(&'static str, Value)> {
-        let mut fields = vec![
-            ("deviceMake", Value::String(self.device_make.into())),
-            ("deviceModel", Value::String(self.device_model.into())),
-            ("osName", Value::String(self.os_name.into())),
-            ("osVersion", Value::String(self.os_version.into())),
-            ("userAgent", Value::String(self.user_agent.into())),
-        ];
-        if let Some(sdk) = self.android_sdk {
-            fields.push(("androidSdkVersion", Value::Number(sdk.into())));
-        }
-        fields
-    }
-
-    fn headers(&self) -> HeaderMap {
-        headers_from(&[
-            ("X-YouTube-Client-Name", self.numeric_id),
-            ("X-YouTube-Client-Version", self.client_version),
-            ("User-Agent", self.user_agent),
-            ("Origin", YOUTUBE_ORIGIN),
-            ("Referer", "https://www.youtube.com/"),
-        ])
     }
 }
 
@@ -566,28 +365,5 @@ mod tests {
         let version = client_version_for_today();
         assert!(version.starts_with("1."));
         assert_eq!(version.len(), "1.20261222.01.00".len());
-    }
-
-    #[test]
-    fn player_clients_carry_visitor_and_headers() {
-        let client = PlayerClient::visionos("en", "US", Some("VISITOR"));
-        assert_eq!(client.name, "VISIONOS");
-        let headers = client.headers();
-        assert_eq!(
-            headers
-                .get("x-youtube-client-name")
-                .map(|v| v.to_str().unwrap()),
-            Some("101")
-        );
-        assert!(client.visitor_data.is_some());
-
-        let vr = PlayerClient::android_vr("en", "US", None);
-        assert_eq!(vr.name, "ANDROID_VR");
-        assert_eq!(
-            vr.headers()
-                .get("x-youtube-client-version")
-                .map(|v| v.to_str().unwrap()),
-            Some("1.65.10")
-        );
     }
 }

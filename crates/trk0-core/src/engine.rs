@@ -12,8 +12,7 @@ use trk0_sources::SourceError;
 use crate::cache::Cache;
 use crate::error::{CoreError, CoreResult};
 use crate::innertube::{
-    parse_browse, parse_home, parse_related_tracks, parse_search, validate_video_id,
-    InnerTubeClient, SearchFilter,
+    parse_browse, parse_home, parse_search, validate_video_id, InnerTubeClient, SearchFilter,
 };
 use crate::models::{
     DownloadInfo, HomeFeed, OnlineCollection, SearchResults, SourceHealth, StreamInfo, Track,
@@ -21,7 +20,6 @@ use crate::models::{
 
 const SEARCH_TTL_SECS: i64 = 10 * 60;
 const HOME_TTL_SECS: i64 = 15 * 60;
-const DEFAULT_STREAM_TTL_SECS: i64 = 60 * 60;
 /// Resolved direct-source streams are short-lived compared to YouTube URLs.
 const SOURCE_STREAM_TTL_SECS: i64 = 240;
 const RELATED_TTL_SECS: i64 = 10 * 60;
@@ -40,6 +38,8 @@ pub struct Engine {
     region: String,
     saavn: SaavnClient,
     audius: AudiusClient,
+    /// Direct media downloader (no catalog/stream resolution credentials).
+    media_http: reqwest::blocking::Client,
 }
 
 impl Engine {
@@ -59,6 +59,12 @@ impl Engine {
             .map_err(|e| CoreError::Io(format!("failed to create data directory: {e}")))?;
         let cache = Cache::open(&data_dir.join("trk0-cache.sqlite3"))?;
         let client = InnerTubeClient::new(language, region)?;
+        let media_http = reqwest::blocking::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .redirect(reqwest::redirect::Policy::limited(5))
+            .user_agent("TrK0/1.3.2")
+            .build()
+            .map_err(|e| CoreError::Network(format!("failed to build media client: {e}")))?;
         Ok(Self {
             client,
             cache,
@@ -66,6 +72,7 @@ impl Engine {
             region: region.to_string(),
             saavn: SaavnClient::new().map_err(source_error_to_core)?,
             audius: AudiusClient::new().map_err(source_error_to_core)?,
+            media_http,
         })
     }
 
@@ -155,24 +162,10 @@ impl Engine {
         Ok(collection)
     }
 
-    /// Resolves the best direct audio stream for a track id.
-    pub fn resolve_stream(&self, track_id: &str) -> CoreResult<StreamInfo> {
-        let track_id = track_id.trim();
-        validate_video_id(track_id)?;
-
-        if let Some(cached) = self.cache.get_stream(track_id)? {
-            return Ok(cached);
-        }
-
-        let stream = self.client.resolve_stream(track_id)?;
-        let ttl = stream_ttl(&stream);
-        self.cache.put_stream(&stream, ttl)?;
-        Ok(stream)
-    }
-
-    /// Resolves the best available stream: JioSaavn, then Audius, then the
-    /// InnerTube fallback. `prefer_lossless` is retained for FFI compatibility
-    /// and ignored; `prefer_320` picks the 320-tier cap on JioSaavn.
+    /// Resolves the best available stream from the built-in metadata sources
+    /// (JioSaavn, then Audius). `prefer_lossless` is retained for FFI
+    /// compatibility and ignored; `prefer_320` picks the 320-tier cap on
+    /// JioSaavn. InnerTube is metadata-only and never resolves audio.
     pub fn resolve_best_stream(
         &self,
         track_id: &str,
@@ -259,26 +252,29 @@ impl Engine {
 
         let mut errors: Vec<String> = Vec::new();
 
-        // Built-in JioSaavn is attempted first (InnerTube's anonymous player
-        // is frequently bot-gated); `prefer_320` only picks the 320-tier cap.
+        // Exact ids first: JioSaavn song ids and Audius track ids resolve
+        // without metadata search (which is polluted by covers for global
+        // catalog music). JioSaavn ids are 8 chars; Audius ids are 4-10.
+        if trk0_sources::saavn::looks_like_song_id(track_id) {
+            if let Ok(resolved) = self.saavn.resolve_by_id(track_id, prefer_320) {
+                return self.cache_resolved_stream(cache_key, track_id, resolved, "audio/mp4");
+            }
+        }
+        if trk0_sources::audius::looks_like_track_id(track_id) {
+            if let Ok(resolved) = self.audius.resolve_by_id(track_id) {
+                return self.cache_resolved_stream(cache_key, track_id, resolved, "audio/mpeg");
+            }
+        }
+
+        // Built-in JioSaavn: metadata search, then the artist's official
+        // catalog; `prefer_320` only picks the 320-tier cap.
         if !title.trim().is_empty() {
             match self
                 .saavn
                 .resolve_by_metadata(title, artist, duration_ms, prefer_320)
             {
                 Ok(resolved) => {
-                    let stream = StreamInfo {
-                        track_id: track_id.to_string(),
-                        url: resolved.url,
-                        mime_type: "audio/mp4".to_string(),
-                        bitrate_kbps: resolved.bitrate_kbps.map(i64::from),
-                        expires_in_seconds: Some(SOURCE_STREAM_TTL_SECS),
-                        source: "jiosaavn".to_string(),
-                        genre: resolved.genre,
-                    };
-                    self.cache
-                        .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
-                    return Ok(stream);
+                    return self.cache_resolved_stream(cache_key, track_id, resolved, "audio/mp4");
                 }
                 Err(err) => errors.push(format!("jiosaavn: {err}")),
             }
@@ -289,45 +285,42 @@ impl Engine {
         if !title.trim().is_empty() {
             match self.audius.resolve_by_metadata(title, artist, duration_ms) {
                 Ok(resolved) => {
-                    let stream = StreamInfo {
-                        track_id: track_id.to_string(),
-                        url: resolved.url,
-                        mime_type: "audio/mpeg".to_string(),
-                        bitrate_kbps: resolved.bitrate_kbps.map(i64::from),
-                        expires_in_seconds: Some(SOURCE_STREAM_TTL_SECS),
-                        source: "audius".to_string(),
-                        genre: resolved.genre,
-                    };
-                    self.cache
-                        .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
-                    return Ok(stream);
+                    return self.cache_resolved_stream(cache_key, track_id, resolved, "audio/mpeg");
                 }
                 Err(err) => errors.push(format!("audius: {err}")),
             }
         }
 
-        let fallback = if prefer_mp4 {
-            self.client.resolve_stream_with_preference(track_id, true)
+        let _ = (prefer_mp4, track_id);
+        let detail = if errors.is_empty() {
+            "no built-in source matched".to_string()
         } else {
-            self.resolve_stream(track_id)
+            errors.join("; ")
         };
-        match fallback {
-            Ok(stream) => {
-                self.cache
-                    .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
-                Ok(stream)
-            }
-            Err(err) => {
-                if errors.is_empty() {
-                    Err(err)
-                } else {
-                    Err(CoreError::Api(format!(
-                        "no stream for `{track_id}` ({}; innertube: {err})",
-                        errors.join("; ")
-                    )))
-                }
-            }
-        }
+        Err(CoreError::NotFound(format!(
+            "no stream for `{track_id}` ({detail})"
+        )))
+    }
+
+    fn cache_resolved_stream(
+        &self,
+        cache_key: String,
+        track_id: &str,
+        resolved: trk0_sources::ResolvedSource,
+        mime_type: &str,
+    ) -> CoreResult<StreamInfo> {
+        let stream = StreamInfo {
+            track_id: track_id.to_string(),
+            url: resolved.url,
+            mime_type: mime_type.to_string(),
+            bitrate_kbps: resolved.bitrate_kbps.map(i64::from),
+            expires_in_seconds: Some(SOURCE_STREAM_TTL_SECS),
+            source: resolved.provider,
+            genre: resolved.genre,
+        };
+        self.cache
+            .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
+        Ok(stream)
     }
 
     /// Snapshot of the built-in direct sources.
@@ -350,32 +343,134 @@ impl Engine {
         ]
     }
 
-    /// Loads related tracks (autoplay radio) for a track id, caching the list.
-    pub fn related_tracks(&self, video_id: &str, limit: Option<u32>) -> CoreResult<Vec<Track>> {
-        let video_id = video_id.trim();
-        validate_video_id(video_id)?;
+    /// Loads recommended tracks for the current queue from the built-in
+    /// catalogs, caching the list. Every returned track can be resolved to
+    /// playable audio (JioSaavn first, then Audius).
+    pub fn related_tracks(
+        &self,
+        track_id: &str,
+        title: &str,
+        artist: &str,
+        language: Option<&str>,
+        limit: Option<u32>,
+    ) -> CoreResult<Vec<Track>> {
+        let track_id = track_id.trim();
+        validate_video_id(track_id)?;
         let limit = limit.unwrap_or(20).clamp(1, MAX_RELATED_LIMIT) as usize;
         let cache_key = format!(
-            "related:{}:{}:{video_id}:{limit}",
-            self.language, self.region
+            "related:v3:{}:{}:{}:{}:{}:{}",
+            self.language,
+            self.region,
+            track_id,
+            title.trim().to_lowercase(),
+            artist.trim().to_lowercase(),
+            limit
         );
         if let Some(cached) = self.cache.get_json::<Vec<Track>>(&cache_key)? {
             return Ok(cached);
         }
 
-        let response = self.client.next(video_id)?;
-        let tracks = parse_related_tracks(video_id, &response, limit);
+        let mut tracks: Vec<Track> = Vec::new();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut errors: Vec<String> = Vec::new();
+
+        // Audius first when the seed is an Audius track id (its radio graph is
+        // authoritative for that catalog). Otherwise JioSaavn goes first.
+        let audius_first = trk0_sources::audius::looks_like_track_id(track_id);
+        let mut sources: [&str; 2] = if audius_first {
+            ["audius", "jiosaavn"]
+        } else {
+            ["jiosaavn", "audius"]
+        };
+        for source in sources.iter_mut() {
+            if tracks.len() >= limit {
+                break;
+            }
+            match *source {
+                "jiosaavn" => {
+                    match self
+                        .saavn
+                        .related_tracks(track_id, title, artist, language, limit)
+                    {
+                        Ok(found) => {
+                            for item in found {
+                                if !seen.insert(item.title.to_lowercase()) {
+                                    continue;
+                                }
+                                tracks.push(Track {
+                                    id: item.id,
+                                    title: item.title,
+                                    artist: item.artist,
+                                    album: item.album,
+                                    duration_ms: item.duration_ms,
+                                    thumbnail_url: item.thumbnail_url,
+                                    artist_id: None,
+                                    album_id: None,
+                                    genre: item.genre,
+                                });
+                            }
+                        }
+                        Err(err) => errors.push(format!("jiosaavn: {err}")),
+                    }
+                }
+                _ => {
+                    match self.audius.related_tracks(
+                        track_id,
+                        artist,
+                        limit.saturating_sub(tracks.len()),
+                    ) {
+                        Ok(found) => {
+                            for item in found {
+                                if !seen.insert(item.title.to_lowercase()) {
+                                    continue;
+                                }
+                                tracks.push(Track {
+                                    id: item.id,
+                                    title: item.title,
+                                    artist: item.artist,
+                                    album: None,
+                                    duration_ms: item.duration_ms,
+                                    thumbnail_url: item.thumbnail_url,
+                                    artist_id: None,
+                                    album_id: None,
+                                    genre: item.genre,
+                                });
+                            }
+                        }
+                        Err(err) => errors.push(format!("audius: {err}")),
+                    }
+                }
+            }
+        }
+
+        if tracks.is_empty() {
+            let detail = if errors.is_empty() {
+                "no recommendation source matched".to_string()
+            } else {
+                errors.join("; ")
+            };
+            return Err(CoreError::NotFound(format!(
+                "no recommendations for `{track_id}` ({detail})"
+            )));
+        }
+        tracks.truncate(limit);
         self.cache.put_json(&cache_key, &tracks, RELATED_TTL_SECS)?;
         Ok(tracks)
     }
 
-    /// Downloads a track's resolved stream to `dest_path` atomically.
-    pub fn download_track(&self, track_id: &str, dest_path: &str) -> CoreResult<DownloadInfo> {
-        let stream = self.resolve_stream(track_id.trim())?;
-        self.download_stream(track_id, &stream, dest_path)
+    /// Invalidates a cached stream for `track_id` so a retry re-resolves it.
+    pub fn invalidate_stream_cache(&self, track_id: &str) -> CoreResult<()> {
+        let track_id = track_id.trim();
+        if track_id.is_empty() {
+            return Ok(());
+        }
+        self.cache.delete_stream(track_id)?;
+        self.cache
+            .delete_json_like(&format!("source:%:{track_id}%"))?;
+        Ok(())
     }
 
-    /// Downloads using the best available source (JioSaavn / Audius / InnerTube).
+    /// Downloads using the best available built-in source (JioSaavn / Audius).
     #[allow(clippy::too_many_arguments)]
     pub fn download_best_track(
         &self,
@@ -423,7 +518,24 @@ impl Engine {
         let _ = fs::remove_file(&partial);
 
         let result = (|| -> CoreResult<i64> {
-            let mut response = self.client.get_media_stream(&stream.url)?;
+            if !stream.url.starts_with("https://") {
+                return Err(CoreError::InvalidInput(
+                    "media URLs must use https".into(),
+                ));
+            }
+            let mut response = self
+                .media_http
+                .get(&stream.url)
+                .send()
+                .map_err(|e| CoreError::Network(e.to_string()))?;
+            if !response.status().is_success() {
+                let status = response.status().as_u16();
+                return Err(CoreError::Http {
+                    status,
+                    retryable: status == 429 || (500..600).contains(&status),
+                    message: format!("media download returned HTTP {status}"),
+                });
+            }
             let expected = response.content_length();
             if let Some(expected) = expected {
                 if expected > MAX_DOWNLOAD_BYTES {
@@ -519,13 +631,6 @@ fn truncate_home_feed(feed: &mut HomeFeed, max_sections: usize, max_items: usize
     }
 }
 
-fn stream_ttl(stream: &StreamInfo) -> i64 {
-    stream
-        .expires_in_seconds
-        .map(|seconds| (seconds - 60).max(30))
-        .unwrap_or(DEFAULT_STREAM_TTL_SECS)
-        .min(5 * 60 * 60)
-}
 
 fn partial_path(destination: &Path) -> PathBuf {
     let mut os = destination.as_os_str().to_os_string();
@@ -561,18 +666,6 @@ mod tests {
         ));
         assert!(matches!(
             engine.search("x", Some("bogus"), None),
-            Err(CoreError::InvalidInput(_))
-        ));
-        assert!(matches!(
-            engine.resolve_stream("../bad id"),
-            Err(CoreError::InvalidInput(_))
-        ));
-        assert!(matches!(
-            engine.download_track("dQw4w9WgXcQ", " "),
-            Err(CoreError::InvalidInput(_))
-        ));
-        assert!(matches!(
-            engine.download_track("bad id", "/tmp/x"),
             Err(CoreError::InvalidInput(_))
         ));
 
@@ -636,15 +729,61 @@ mod tests {
         let engine = Engine::open(&dir).unwrap();
 
         assert!(matches!(
-            engine.related_tracks("../bad id", None),
+            engine.related_tracks("../bad id", "Title", "Artist", None, None),
             Err(CoreError::InvalidInput(_))
         ));
         assert!(matches!(
-            engine.related_tracks("   ", Some(5)),
+            engine.related_tracks("   ", "Title", "Artist", None, Some(5)),
             Err(CoreError::InvalidInput(_))
         ));
 
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn caches_resolved_streams_and_invalidates_them() {
+        let dir = temp_dir("stream-cache");
+        let engine = Engine::open(&dir).unwrap();
+        let resolved = trk0_sources::ResolvedSource {
+            url: "https://cdn.example/audio.mp4".into(),
+            provider: "jiosaavn".into(),
+            codec: "aac".into(),
+            bitrate_kbps: Some(320),
+            genre: Some("hindi".into()),
+        };
+        let key = "source:v4:320:en:US:track123:42".to_string();
+        let stream = engine
+            .cache_resolved_stream(key.clone(), "track123", resolved, "audio/mp4")
+            .unwrap();
+        assert_eq!(stream.source, "jiosaavn");
+        assert_eq!(stream.mime_type, "audio/mp4");
+        assert_eq!(stream.bitrate_kbps, Some(320));
+        assert_eq!(stream.genre.as_deref(), Some("hindi"));
+        assert_eq!(stream.expires_in_seconds, Some(SOURCE_STREAM_TTL_SECS));
+        assert!(engine
+            .cache
+            .get_json::<StreamInfo>(&key)
+            .unwrap()
+            .is_some());
+
+        engine.invalidate_stream_cache("track123").unwrap();
+        assert!(engine
+            .cache
+            .get_json::<StreamInfo>(&key)
+            .unwrap()
+            .is_none());
+        // Empty ids are a no-op, not an error.
+        engine.invalidate_stream_cache("  ").unwrap();
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn id_shape_predicates_do_not_overlap() {
+        assert!(trk0_sources::saavn::looks_like_song_id("fW-Mxsnu"));
+        assert!(!trk0_sources::saavn::looks_like_song_id("6M5E9"));
+        assert!(trk0_sources::audius::looks_like_track_id("6M5E9"));
+        assert!(!trk0_sources::audius::looks_like_track_id("fW-Mxsnu"));
+        assert!(!trk0_sources::audius::looks_like_track_id("dQw4w9WgXcQ"));
     }
 
     #[test]
@@ -668,23 +807,4 @@ mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
-    #[test]
-    fn computes_stream_ttl_bounds() {
-        let mut stream = StreamInfo {
-            track_id: "a".into(),
-            url: "https://example.test".into(),
-            mime_type: "audio/webm".into(),
-            bitrate_kbps: Some(160),
-            expires_in_seconds: Some(3600),
-            source: "innertube:VISIONOS".into(),
-            genre: None,
-        };
-        assert_eq!(stream_ttl(&stream), 3540);
-        stream.expires_in_seconds = Some(10);
-        assert_eq!(stream_ttl(&stream), 30);
-        stream.expires_in_seconds = Some(100_000);
-        assert_eq!(stream_ttl(&stream), 5 * 60 * 60);
-        stream.expires_in_seconds = None;
-        assert_eq!(stream_ttl(&stream), DEFAULT_STREAM_TTL_SECS);
-    }
 }

@@ -65,6 +65,7 @@ export const playbackStore = createPersistedStore<PlaybackStore>(
         numQueuedNext: 0,
       });
       AudioBrowser.reset();
+      AudioBrowser.setVolume(get().volume);
       await resetWidgets();
     },
 

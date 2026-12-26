@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { db } from "~/db";
-import { createLyric } from "~/data/lyric/api";
+import { createLyric, updateLyric } from "~/data/lyric/api";
 import type { Track } from "~/data/track/types";
 import { DefaultLyricProviders } from "../core/constants";
 import { lyricStore } from "../core/store";
 import { fetchLyricFromProvider } from "../core/data";
+import { isClearlyMismatchedLyric } from "../core/matching";
 
 /** Returns cached lyrics, or fetches and caches them from the configured providers. */
 export async function getOrFetchTrackLyrics(track: Track) {
@@ -14,7 +15,10 @@ export async function getOrFetchTrackLyrics(track: Track) {
     where: (fields, { eq }) => eq(fields.trackId, track.id),
     columns: { lyricText: true },
   });
-  if (cached?.lyricText.trim()) return cached.lyricText;
+  const cachedText = cached?.lyricText.trim() ?? "";
+  const cachedMismatches =
+    cachedText.length > 0 && isClearlyMismatchedLyric(track, cachedText);
+  if (cachedText && !cachedMismatches) return cachedText;
 
   const lyricState = lyricStore.getState();
   const providers =
@@ -23,7 +27,7 @@ export async function getOrFetchTrackLyrics(track: Track) {
       : lyricState.hasSeededProviders
         ? []
         : DefaultLyricProviders;
-  if (providers.length === 0) return null;
+  if (providers.length === 0) return cachedMismatches ? cachedText : null;
 
   // Each provider enforces its own timeout; no shared budget so a slow first
   // provider cannot starve the remaining fallbacks.
@@ -38,7 +42,11 @@ export async function getOrFetchTrackLyrics(track: Track) {
       const lyricText = candidate?.trim();
       if (!lyricText) continue;
       try {
-        await createLyric({ trackId: track.id, lyricText });
+        if (cached) {
+          await updateLyric(track.id, { lyricText });
+        } else {
+          await createLyric({ trackId: track.id, lyricText });
+        }
       } catch (err) {
         console.log("[Lyrics] Could not cache fetched lyrics.", err);
       }
@@ -47,5 +55,5 @@ export async function getOrFetchTrackLyrics(track: Track) {
       console.log(`[Lyrics] Provider "${provider.name}" failed.`, err);
     }
   }
-  return null;
+  return cachedMismatches ? cachedText : null;
 }

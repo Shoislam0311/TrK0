@@ -185,6 +185,28 @@ impl Cache {
         Ok(())
     }
 
+    /// Removes cached JSON entries whose key matches a SQL LIKE pattern.
+    pub fn delete_json_like(&self, pattern: &str) -> CoreResult<()> {
+        let conn = self.lock()?;
+        conn.execute(
+            "DELETE FROM kv_cache WHERE key LIKE ?1",
+            params![pattern],
+        )
+        .map_err(|e| CoreError::Cache(format!("kv cache delete failed: {e}")))?;
+        Ok(())
+    }
+
+    /// Removes a cached stream entry.
+    pub fn delete_stream(&self, track_id: &str) -> CoreResult<()> {
+        let conn = self.lock()?;
+        conn.execute(
+            "DELETE FROM stream_cache WHERE track_id = ?1",
+            params![track_id],
+        )
+        .map_err(|e| CoreError::Cache(format!("stream cache delete failed: {e}")))?;
+        Ok(())
+    }
+
     /// Removes expired rows from both cache tables.
     pub fn prune_expired(&self) -> CoreResult<()> {
         let now = now_secs();
@@ -286,13 +308,13 @@ mod tests {
             mime_type: "audio/webm".into(),
             bitrate_kbps: Some(160),
             expires_in_seconds: Some(3600),
-            source: "innertube:VISIONOS".into(),
+            source: "jiosaavn".into(),
             genre: None,
         };
         cache.put_stream(&stream, 600).unwrap();
         let cached = cache.get_stream("abc").unwrap().unwrap();
         assert_eq!(cached.url, stream.url);
-        assert_eq!(cached.source, "innertube:VISIONOS");
+        assert_eq!(cached.source, "jiosaavn");
         assert_eq!(cached.bitrate_kbps, Some(160));
         assert!(cached.expires_in_seconds.unwrap() > 0);
 
