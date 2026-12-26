@@ -14,7 +14,10 @@ export function parseLyrics(lyrics: string): string | SynchronizedLine[] {
   }
 
   //* LRCLIB word-synced `lyricsfile` YAML document.
-  if (/^version:\s*'?1\./.test(lyrics) && /\nlines:/.test(lyrics)) {
+  if (
+    /^[\uFEFF\s]*version:\s*['"]?1\./.test(lyrics) &&
+    /(?:^|\r?\n)\s*lines:/.test(lyrics)
+  ) {
     const results = parseLyricsFile(lyrics);
     if (results.length > 0) return results;
   }

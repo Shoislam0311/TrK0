@@ -18,7 +18,7 @@ const A2TimestampRegex = new RegExp(
 );
 /** LRC credit lines that are metadata, not lyrics. */
 const LRCMetadataRegex =
-  /^\s*(作词|作詞|作曲|编曲|編曲|制作|製作|制作人|作詞人|词作者|曲作者|歌词|歌詞|翻译|翻譯|上传|上傳|监制|監製|混音|母带|lyrics?|lyricist|composer|arranger|producer|mixed|mastered|by)\s*[:：]/i;
+  /^\s*(?:(?:作词|作詞|词曲|詞曲|作曲|编曲|編曲|制作|製作|制作人|作詞人|词作者|曲作者|词|詞|曲|歌词|歌詞|翻译|翻譯|上传|上傳|监制|監製|混音|母带|母帶|出品|发行|發行|op|sp)\s*[:：]|(?:lyrics?|lyricist|composer|composed|arranger|producer|produced|mixed|mastered|written|by)(?:\s+by)?\s*[:：])/i;
 
 function pushLine(
   formattedLines: SynchronizedLine[],
@@ -39,14 +39,17 @@ function pushLine(
         const word = words[idx];
         if (word) return { timeMS: parseTimestampAsMS(a2Timestamp), word };
       })
-      .filter((word) => word !== undefined);
+      .filter((word): word is SynchronizedWord => word !== undefined);
 
     //? Assign the first word (could be an empty string) the line's timestamp.
     //? This situation would be if we got `[mm:ss.xxx]word` instead of
     //? `[mm:ss.xxx]<mm:ss.xxx>word`.
     if (firstWord) syncWords.unshift({ timeMS: startMS, word: firstWord });
 
-    formattedLines.push({ timeMS: startMS, words: syncWords });
+    //? Lines with only empty word timestamps aren't useful.
+    if (syncWords.length > 0) {
+      formattedLines.push({ timeMS: startMS, words: syncWords });
+    }
   } else {
     formattedLines.push({
       timeMS: startMS,

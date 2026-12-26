@@ -574,9 +574,21 @@ fn parse_track(renderer: &Value) -> Option<Track> {
             parse_duration_token(segment).is_none() && !is_popularity_segment(segment)
         })
         .collect();
-    let artist = artist_from_run
-        .or_else(|| content_segments.first().map(|s| (*s).clone()))
-        .unwrap_or_default();
+    // Multi-artist rows link each artist separately, so the first linked run
+    // is only one credit. Keep the full artist segment when it contains it.
+    let artist_segment = content_segments.first().map(|s| (*s).clone());
+    let artist = match (artist_segment, artist_from_run) {
+        (Some(segment), Some(run)) => {
+            let run_lower = run.to_lowercase();
+            if segment.to_lowercase().contains(run_lower.as_str()) {
+                segment
+            } else {
+                run
+            }
+        }
+        (None, Some(run)) => run,
+        (segment, None) => segment.unwrap_or_default(),
+    };
     let album = album_from_run.or_else(|| {
         content_segments
             .iter()
@@ -1259,6 +1271,139 @@ mod tests {
         assert_eq!(playlists.playlists[0].id, "VLPL123");
         assert_eq!(playlists.playlists[0].author.as_deref(), Some("Oasis Fan"));
         assert_eq!(playlists.playlists[0].track_count, Some(42));
+    }
+
+    #[test]
+    fn keeps_full_multi_artist_credit() {
+        let response = json!({
+            "contents": {
+                "musicShelfRenderer": {
+                    "contents": [{
+                        "musicResponsiveListItemRenderer": {
+                            "playlistItemData": { "videoId": "SBOwcGnwuKM" },
+                            "flexColumns": [
+                                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Udi Udi" }] } } },
+                                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                                    { "text": "Aneesh", "navigationEndpoint": { "browseEndpoint": { "browseId": "UCENhZYUwrR1icuqz-rC-E8w" } } },
+                                    { "text": ", " },
+                                    { "text": "Sarkar", "navigationEndpoint": { "browseEndpoint": { "browseId": "UCnPcC-nHIv3sTimZcwgyFvA" } } },
+                                    { "text": " & " },
+                                    { "text": "Hruday", "navigationEndpoint": { "browseEndpoint": { "browseId": "UC9uw4y30n7NX5BUuudH_q8A" } } },
+                                    { "text": " • " },
+                                    { "text": "Udi Udi", "navigationEndpoint": { "browseEndpoint": { "browseId": "MPREb_XrbY15dTfFB" } } },
+                                    { "text": " • " },
+                                    { "text": "2:42" }
+                                ] } } }
+                            ]
+                        }
+                    }]
+                }
+            }
+        });
+
+        let results = parse_search("udi udi", SearchFilter::Songs, &response, 10).unwrap();
+        assert_eq!(results.tracks.len(), 1);
+        let track = &results.tracks[0];
+        assert_eq!(track.artist, "Aneesh, Sarkar & Hruday");
+        assert_eq!(track.artist_id.as_deref(), Some("UCENhZYUwrR1icuqz-rC-E8w"));
+        assert_eq!(track.album.as_deref(), Some("Udi Udi"));
+        assert_eq!(track.album_id.as_deref(), Some("MPREb_XrbY15dTfFB"));
+        assert_eq!(track.duration_ms, Some(162_000));
+    }
+
+    #[test]
+    fn parses_artist_browse_sections_with_track_items() {
+        let response = json!({
+            "header": {
+                "musicImmersiveHeaderRenderer": {
+                    "title": { "runs": [{ "text": "Atif Aslam" }] },
+                    "thumbnail": {
+                        "musicThumbnailRenderer": {
+                            "thumbnail": {
+                                "thumbnails": [{ "url": "https://img/artist.jpg", "width": 400, "height": 400 }]
+                            }
+                        }
+                    }
+                }
+            },
+            "contents": {
+                "singleColumnBrowseResultsRenderer": {
+                    "tabs": [{
+                        "tabRenderer": {
+                            "content": {
+                                "sectionListRenderer": {
+                                    "contents": [
+                                        {
+                                            "musicShelfRenderer": {
+                                                "title": { "runs": [{ "text": "Top songs" }] },
+                                                "contents": [{
+                                                    "musicResponsiveListItemRenderer": {
+                                                        "playlistItemData": { "videoId": "5U5Ru0nTiUM" },
+                                                        "flexColumns": [
+                                                            { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                                                                { "text": "Tere Liye", "navigationEndpoint": { "watchEndpoint": { "videoId": "5U5Ru0nTiUM" } } }
+                                                            ] } } },
+                                                            { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                                                                { "text": "Atif Aslam", "navigationEndpoint": { "browseEndpoint": { "browseId": "UCVGomUS__PL0c4jDXa0QwXA" } } },
+                                                                { "text": ", " },
+                                                                { "text": "Shreya Ghoshal", "navigationEndpoint": { "browseEndpoint": { "browseId": "UCrC-7fsdTCYeaRBpwA6j-Eg" } } },
+                                                                { "text": " & " },
+                                                                { "text": "Sachin Gupta", "navigationEndpoint": { "browseEndpoint": { "browseId": "UCSX_test" } } }
+                                                            ] } } },
+                                                            { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "961M plays" }] } } },
+                                                            { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                                                                { "text": "Prince", "navigationEndpoint": { "browseEndpoint": { "browseId": "MPREb_Prince" } } }
+                                                            ] } } }
+                                                        ]
+                                                    }
+                                                }]
+                                            }
+                                        },
+                                        {
+                                            "musicCarouselShelfRenderer": {
+                                                "header": {
+                                                    "musicCarouselShelfBasicHeaderRenderer": {
+                                                        "title": { "runs": [{ "text": "Albums" }] }
+                                                    }
+                                                },
+                                                "contents": [{
+                                                    "musicTwoRowItemRenderer": {
+                                                        "title": { "runs": [{ "text": "Doorie" }] },
+                                                        "subtitle": { "runs": [{ "text": "2006" }] },
+                                                        "navigationEndpoint": {
+                                                            "browseEndpoint": { "browseId": "MPREb_Doorie" }
+                                                        }
+                                                    }
+                                                }]
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }]
+                }
+            }
+        });
+
+        let collection = parse_browse("UCVGomUS__PL0c4jDXa0QwXA", &response, 50).unwrap();
+        assert_eq!(collection.title, "Atif Aslam");
+        assert_eq!(collection.tracks.len(), 1);
+        let track = &collection.tracks[0];
+        assert_eq!(track.id, "5U5Ru0nTiUM");
+        assert_eq!(track.artist, "Atif Aslam, Shreya Ghoshal & Sachin Gupta");
+        assert_eq!(track.album.as_deref(), Some("Prince"));
+
+        assert_eq!(collection.sections.len(), 2);
+        assert_eq!(collection.sections[0].title, "Top songs");
+        let top_song = &collection.sections[0].items[0];
+        assert_eq!(top_song.kind, "track");
+        assert_eq!(top_song.id, "5U5Ru0nTiUM");
+        assert_eq!(top_song.subtitle, "Atif Aslam, Shreya Ghoshal & Sachin Gupta");
+        assert_eq!(collection.sections[1].title, "Albums");
+        let album = &collection.sections[1].items[0];
+        assert_eq!(album.kind, "album");
+        assert_eq!(album.browse_id.as_deref(), Some("MPREb_Doorie"));
     }
 
     #[test]

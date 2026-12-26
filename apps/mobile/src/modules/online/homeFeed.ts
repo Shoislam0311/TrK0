@@ -2,6 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { Trk0HomeItem, Trk0Track } from "@trk0/core";
+import type { MediaType } from "~/stores/Playback/types";
+
+/**
+ * Fallback feeds used only when YouTube Music's home feed is unavailable.
+ * YouTube Music charts aren't used because their browse response carries no
+ * playable song ids, so the shelves are filled from song search instead.
+ */
+export const FALLBACK_FEEDS = [
+  { id: "top", labelKey: "feat.online.topSongs", query: "popular songs" },
+  {
+    id: "trending",
+    labelKey: "feat.online.trendingNow",
+    query: "trending songs",
+  },
+  { id: "new", labelKey: "feat.online.newReleases", query: "new songs" },
+  { id: "viral", labelKey: "feat.online.viralHits", query: "viral hits" },
+  { id: "pop", labelKey: "feat.online.popPicks", query: "pop hits" },
+] as const;
 
 /** Pulls the artist name out of a home-feed subtitle like "Artist • 2.6B plays". */
 export function homeTrackArtist(subtitle: string) {
@@ -47,6 +65,21 @@ export function homeItemToTrack(item: Trk0HomeItem): Trk0Track | null {
     albumId: null,
     genre: null,
   };
+}
+
+/** Converts the playable items of a home/collection section, skipping shelves. */
+export function homeItemsToTracks(items: Trk0HomeItem[]) {
+  return uniqueTracks(
+    items.map(homeItemToTrack).filter((track): track is Trk0Track => !!track),
+  );
+}
+
+/** Media type used for a non-playable home/collection shelf item. */
+export function homeItemMediaType(kind: string): MediaType {
+  if (kind === "album" || kind === "artist" || kind === "playlist") {
+    return kind;
+  }
+  return "playlist";
 }
 
 export function uniqueTracks(tracks: Trk0Track[], seen = new Set<string>()) {

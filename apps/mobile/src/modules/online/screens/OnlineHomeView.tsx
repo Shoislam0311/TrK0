@@ -14,9 +14,15 @@ import {
   useLibraryGroups,
   type LibraryTrack,
 } from "~/data/online/library";
-import { useOnlineCharts, useOnlineHome } from "~/data/online/queries";
+import { useOnlineHome } from "~/data/online/queries";
 import { playOnlineTracks } from "../actions";
-import { homeItemToTrack, uniqueTracks } from "../homeFeed";
+import {
+  FALLBACK_FEEDS,
+  homeItemMediaType,
+  homeItemsToTracks,
+  homeItemToTrack,
+  uniqueTracks,
+} from "../homeFeed";
 
 import { useBottomActionsOffset } from "~/navigation/components/BottomActions/useBottomActions";
 import { ContentPlaceholder } from "~/navigation/components/Placeholder";
@@ -27,19 +33,6 @@ import { Ripple } from "~/components/Base/Pressable";
 import { FilledIconButton } from "~/components/Form/Button/Icon";
 import { Em, TEm, StyledText } from "~/components/Typography/StyledText";
 import { MediaImage } from "~/modules/media/components/MediaImage";
-import type { MediaType } from "~/stores/Playback/types";
-
-/** Fallback feeds used only when YouTube Music's home feed is unavailable. */
-const FEED_QUERIES = [
-  {
-    id: "trending",
-    labelKey: "feat.online.trendingNow",
-    query: "trending songs",
-  },
-  { id: "new", labelKey: "feat.online.newReleases", query: "new songs" },
-  { id: "viral", labelKey: "feat.online.viralHits", query: "viral hits" },
-  { id: "pop", labelKey: "feat.online.popPicks", query: "pop hits" },
-] as const;
 
 function libraryTrackToTrk0(track: LibraryTrack): Trk0Track {
   return {
@@ -53,13 +46,6 @@ function libraryTrackToTrk0(track: LibraryTrack): Trk0Track {
     albumId: null,
     genre: track.onlineGenre ?? null,
   };
-}
-
-function homeItemMediaType(kind: string): MediaType {
-  if (kind === "album" || kind === "artist" || kind === "playlist") {
-    return kind;
-  }
-  return "playlist";
 }
 
 export default function OnlineHome() {
@@ -88,12 +74,11 @@ export default function OnlineHome() {
         )
       : [];
 
-  // Only fetch fallback charts/searches when the real home feed fails or is empty.
+  // Only fetch fallback searches when the real home feed fails or is empty.
   const fallbackEnabled =
     !home.isPending && (home.isError || ytSections.length === 0);
-  const charts = useOnlineCharts(fallbackEnabled);
   const feeds = useQueries({
-    queries: FEED_QUERIES.map((entry) => ({
+    queries: FALLBACK_FEEDS.map((entry) => ({
       queryKey: ["online", "search", "songs", entry.query],
       queryFn: () => searchOnline(entry.query, "songs", 20),
       staleTime: 15 * 60 * 1000,
@@ -109,26 +94,12 @@ export default function OnlineHome() {
     new Set(recentTracks.map((track) => track.id)),
   );
   const fallbackSections = fallbackEnabled
-    ? [
-        {
-          id: "top",
-          title: t("feat.online.topSongs"),
-          tracks: charts.data?.tracks ?? [],
-        },
-        ...FEED_QUERIES.map((entry, idx) => ({
-          id: entry.id,
-          title: t(entry.labelKey),
-          tracks: feeds[idx]?.data?.tracks ?? [],
-        })),
-      ]
+    ? FALLBACK_FEEDS.map((entry, idx) => ({
+        id: entry.id,
+        title: t(entry.labelKey),
+        tracks: feeds[idx]?.data?.tracks ?? [],
+      }))
     : [];
-  const seenFallbackTracks = new Set<string>();
-  const fallbackShelves = fallbackSections
-    .map((section) => ({
-      ...section,
-      tracks: uniqueTracks(section.tracks, seenFallbackTracks),
-    }))
-    .filter((section) => section.tracks.length > 0);
 
   // Blend a few personal favourites with YouTube Music's suggestions.
   const quickPicks = uniqueTracks([
@@ -139,6 +110,15 @@ export default function OnlineHome() {
     ...recentTracks,
     ...downloadedTracks,
   ]).slice(0, 8);
+
+  // Each fallback track appears in the first shelf that claims it.
+  const seenFallbackTracks = new Set<string>();
+  const fallbackShelves = fallbackSections
+    .map((section) => ({
+      ...section,
+      tracks: uniqueTracks(section.tracks, seenFallbackTracks),
+    }))
+    .filter((section) => section.tracks.length > 0);
 
   // Each YouTube Music home item appears in the first shelf that claims it.
   const seenYtItems = new Set<string>();
@@ -165,20 +145,15 @@ export default function OnlineHome() {
     localArtists.length > 0 ||
     localGenres.length > 0;
   const isLoading =
-    home.isPending ||
-    (fallbackEnabled &&
-      (charts.isPending || feeds.some((res) => res.isPending)));
+    home.isPending || (fallbackEnabled && feeds.some((res) => res.isPending));
   const hasError =
     !isLoading &&
     !hasContent &&
-    (home.isError ||
-      (fallbackEnabled &&
-        (charts.isError || feeds.some((res) => res.isError))));
+    (home.isError || (fallbackEnabled && feeds.some((res) => res.isError)));
 
   const refetch = () => {
     void home.refetch();
     if (fallbackEnabled) {
-      void charts.refetch();
       feeds.forEach((res) => void res.refetch());
     }
   };
@@ -257,12 +232,13 @@ export default function OnlineHome() {
             />
           ) : null}
 
-          {ytShelves.map((section) => {
-            const sectionTracks = section.items
-              .map(homeItemToTrack)
-              .filter((track): track is Trk0Track => !!track);
+          {ytShelves.map((section, sectionIndex) => {
+            const sectionTracks = homeItemsToTracks(section.items);
             return (
-              <View key={`yt-${section.title}`} className="gap-2">
+              <View
+                key={`yt-${sectionIndex}-${section.title}`}
+                className="gap-2"
+              >
                 <Em>{section.title}</Em>
                 <ScrollView
                   horizontal
@@ -283,7 +259,7 @@ export default function OnlineHome() {
                             void playOnlineTracks({
                               tracks: sectionTracks,
                               startTrackId: track.id,
-                              id: `online-home:yt:${section.title}`,
+                              id: `online-home:yt:${sectionIndex}`,
                               name: section.title,
                             });
                           } else {
@@ -307,7 +283,9 @@ export default function OnlineHome() {
                           dim
                           className="text-[11px]"
                         >
-                          {track ? track.artist : item.subtitle}
+                          {track
+                            ? track.artist || item.subtitle
+                            : item.subtitle}
                         </StyledText>
                       </Ripple>
                     );

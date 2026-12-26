@@ -4,6 +4,7 @@
 import {
   MIN_LYRIC_SCORE,
   cleanTrackTitle,
+  extractLyricHeaderFields,
   isClearlyMismatchedLyric,
   scoreLyricCandidate,
 } from "./matching";
@@ -139,6 +140,66 @@ describe("lyric candidate matching", () => {
         { title: "Spring Day", artist: "방탄소년단" },
       ),
     ).toBeGreaterThan(0);
+  });
+
+  it("reads album headers alongside title and artist", () => {
+    expect(
+      extractLyricHeaderFields(
+        "[ti:Tum Hi Ho]\n[ar:Arijit Singh]\n[al:Aashiqui 2]\n[00:01.00]hi",
+      ),
+    ).toEqual({
+      title: "Tum Hi Ho",
+      artist: "Arijit Singh",
+      album: "Aashiqui 2",
+    });
+  });
+
+  it("flags cached lyrics with only a clearly different title tag", () => {
+    expect(
+      isClearlyMismatchedLyric(track, "[ti:Shape of You]\n[00:01.00]hello"),
+    ).toBe(true);
+    expect(
+      isClearlyMismatchedLyric(track, "[ti:Tum Hi Ho]\n[00:01.00]hello"),
+    ).toBe(false);
+  });
+
+  it("stays conservative for localized or translated titles", () => {
+    expect(
+      isClearlyMismatchedLyric(
+        { name: "Lemon", artists: ["Kenshi Yonezu"] },
+        "[ti:レモン]\n[00:01.00]hello",
+      ),
+    ).toBe(false);
+    expect(
+      isClearlyMismatchedLyric(
+        { name: "봄날", artists: ["BTS"] },
+        "[ti:Spring Day]\n[00:01.00]hello",
+      ),
+    ).toBe(false);
+    expect(
+      isClearlyMismatchedLyric(
+        track,
+        "[ti:Another Title]\n[al:Aashiqui 2]\n[00:01.00]hello",
+      ),
+    ).toBe(false);
+  });
+
+  it("uses album headers only when the artist also clearly differs", () => {
+    expect(
+      isClearlyMismatchedLyric(
+        track,
+        "[ar:Some Cover Singer]\n[al:Different Album]\n[00:01.00]hello",
+      ),
+    ).toBe(true);
+    expect(
+      isClearlyMismatchedLyric(
+        track,
+        "[ar:Some Cover Singer]\n[al:Aashiqui 2]\n[00:01.00]hello",
+      ),
+    ).toBe(false);
+    expect(
+      isClearlyMismatchedLyric(track, "[al:Aashiqui 2]\n[00:01.00]hello"),
+    ).toBe(false);
   });
 
   it("keeps meaningful parenthetical titles and version penalties", () => {

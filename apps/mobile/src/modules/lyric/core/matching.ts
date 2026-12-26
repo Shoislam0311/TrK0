@@ -332,8 +332,9 @@ export function scoreLyricCandidate(
 export function extractLyricHeaderFields(lyricText: string) {
   let title: string | null = null;
   let artist: string | null = null;
+  let album: string | null = null;
   for (const line of lyricText.split(/\r?\n/).slice(0, 40)) {
-    const match = line.match(/^\[(ti|ar|title|artist):([^\]]*)\]/i);
+    const match = line.match(/^\[(ti|ar|al|title|artist|album):([^\]]*)\]/i);
     if (!match) {
       if (/^\s*\[\d/.test(line)) break;
       continue;
@@ -342,37 +343,77 @@ export function extractLyricHeaderFields(lyricText: string) {
     const value = match[2]!.trim();
     if (!value) continue;
     if (key === "ti" || key === "title") title ??= value;
-    else artist ??= value;
+    else if (key === "ar" || key === "artist") artist ??= value;
+    else album ??= value;
   }
-  return { title, artist };
+  return { title, artist, album };
 }
 
-/** True when embedded LRC title/artist tags clearly belong to another song. */
+function sameScript(a: string, b: string) {
+  return NonLatinLettersRegex.test(a) === NonLatinLettersRegex.test(b);
+}
+
+function albumClearlyMatches(
+  trackAlbum: string | null | undefined,
+  album: string,
+) {
+  if (!trackAlbum) return false;
+  const trackWords = contentWords(uniqueWords(matchWords(trackAlbum)));
+  const albumWords = contentWords(uniqueWords(matchWords(album)));
+  return (
+    trackWords.length > 0 &&
+    albumWords.length > 0 &&
+    sharedWords(trackWords, albumWords) > 0
+  );
+}
+
+/** True when embedded LRC title/artist/album tags clearly belong to another song. */
 export function isClearlyMismatchedLyric(
   track: LyricMatchTrack,
   lyricText: string,
 ) {
-  const { title, artist } = extractLyricHeaderFields(lyricText);
-  if (!title || !artist) return false;
+  const { title, artist, album } = extractLyricHeaderFields(lyricText);
+  if (!title && !artist) return false;
 
   const trackArtistText = (track.artists ?? [])
     .map(cleanArtistName)
     .filter(Boolean)
     .join(" ");
-  const candidateArtistText = cleanArtistName(artist);
+  const candidateArtistText = artist ? cleanArtistName(artist) : "";
   const queryArtist = contentWords(uniqueWords(matchWords(trackArtistText)));
   const candArtist = contentWords(uniqueWords(matchWords(candidateArtistText)));
+
   // Without a track artist we can't reliably prove a mismatch.
-  if (queryArtist.length === 0 || candArtist.length === 0) return false;
-  // Matching artists often mean the title is merely localized/translated
-  // (e.g. a Korean title with an English LRC header), so don't flag it.
-  if (
-    sharedWords(queryArtist, candArtist) > 0 ||
-    artistScriptDiffers(trackArtistText, candidateArtistText)
-  ) {
-    return false;
+  if (queryArtist.length === 0) return false;
+
+  // Matching (or cross-script) artists often mean the title is merely
+  // localized/translated (e.g. a Korean title with an English LRC header),
+  // so don't flag those on title/album differences alone.
+  const artistsMatch =
+    candArtist.length > 0 &&
+    (sharedWords(queryArtist, candArtist) > 0 ||
+      artistScriptDiffers(trackArtistText, candidateArtistText));
+  if (artistsMatch) return false;
+
+  const artistMismatch =
+    candArtist.length > 0 &&
+    sharedWords(queryArtist, candArtist) === 0 &&
+    sameScript(trackArtistText, candidateArtistText);
+
+  if (!title) {
+    // Without a title tag, require an explicit artist mismatch plus an album
+    // tag that clearly differs from the track's album.
+    if (!artistMismatch || !album || !track.albumName) return false;
+    if (!sameScript(track.albumName, album)) return false;
+    return !albumClearlyMatches(track.albumName, album);
   }
 
-  const score = scoreLyricCandidate(track, { title, artist });
+  // A matching album suggests the lyric is the same song under another title.
+  if (album && albumClearlyMatches(track.albumName, album)) return false;
+  // Without an artist mismatch, only flag titles in the same script so
+  // localized/translated titles aren't mistaken for another song.
+  if (!artistMismatch && !sameScript(track.name, title)) return false;
+
+  const score = scoreLyricCandidate(track, { title, artist, album });
   return score !== null && score < MIN_LYRIC_SCORE;
 }

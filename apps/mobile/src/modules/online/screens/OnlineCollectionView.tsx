@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
 import { useOnlineCollection } from "~/data/online/queries";
+import { playOnlineTracks } from "../actions";
+import { homeItemMediaType, homeItemsToTracks } from "../homeFeed";
 
 import {
   CurrentListLayout,
@@ -102,54 +104,68 @@ export default function OnlineCollection({
               disabled={isDownloading}
             />
           </View>
-          {(collection.sections ?? []).map((section, index) => (
-            <View key={`${section.title}-${index}`} className="gap-2">
-              <StyledText className="text-base font-medium">
-                {section.title}
-              </StyledText>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerClassName="gap-3"
-              >
-                {section.items.map((item) => {
-                  return (
-                    <Ripple
-                      key={`${item.kind}:${item.id}`}
-                      className="w-28 items-start gap-1.5 bg-transparent p-0"
-                      onPress={() => {
-                        const browseId = item.browseId ?? item.id;
-                        if (browseId) {
-                          navigation.navigate("OnlineCollection", {
-                            id: browseId,
-                          });
-                        }
-                      }}
-                    >
-                      <MediaImage
-                        type={
-                          item.kind === "artist" ||
-                          item.kind === "album" ||
-                          item.kind === "playlist"
-                            ? item.kind
-                            : "playlist"
-                        }
-                        size={112}
-                        source={item.thumbnailUrl}
-                        className="rounded-md"
-                      />
-                      <StyledText numberOfLines={1} className="text-xs">
-                        {item.title}
-                      </StyledText>
-                      <StyledText numberOfLines={1} dim className="text-[11px]">
-                        {item.subtitle}
-                      </StyledText>
-                    </Ripple>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          ))}
+          {(collection.sections ?? []).map((section, index) => {
+            const sectionTracks = homeItemsToTracks(section.items);
+            return (
+              <View key={`${section.title}-${index}`} className="gap-2">
+                <StyledText className="text-base font-medium">
+                  {section.title}
+                </StyledText>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerClassName="gap-3"
+                >
+                  {section.items.map((item) => {
+                    const track =
+                      item.kind === "track"
+                        ? sectionTracks.find((entry) => entry.id === item.id)
+                        : undefined;
+                    return (
+                      <Ripple
+                        key={`${item.kind}:${item.id}`}
+                        className="w-28 items-start gap-1.5 bg-transparent p-0"
+                        onPress={() => {
+                          if (track) {
+                            void playOnlineTracks({
+                              tracks: sectionTracks,
+                              startTrackId: track.id,
+                              id: `online-collection:${browseId}:${index}`,
+                              name: section.title,
+                            });
+                            return;
+                          }
+                          const targetId = item.browseId ?? item.id;
+                          if (targetId) {
+                            navigation.navigate("OnlineCollection", {
+                              id: targetId,
+                            });
+                          }
+                        }}
+                      >
+                        <MediaImage
+                          type={track ? "track" : homeItemMediaType(item.kind)}
+                          size={112}
+                          source={item.thumbnailUrl}
+                          className="rounded-md"
+                        />
+                        <StyledText numberOfLines={1} className="text-xs">
+                          {item.title}
+                        </StyledText>
+                        <StyledText
+                          numberOfLines={1}
+                          dim
+                          className="text-[11px]"
+                        >
+                          {track ? track.artist || "—" : item.subtitle}
+                        </StyledText>
+                      </Ripple>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            );
+          })}
         </View>
       }
       contentContainerStyle={{ paddingBottom: bottomOffset }}

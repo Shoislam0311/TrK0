@@ -109,7 +109,7 @@ function parseTime(value?: string): number | null {
 }
 
 function roleOf(attrs: Record<string, string>) {
-  return (attrs["ttm:role"] ?? attrs.role ?? "").toLowerCase();
+  return (attrs["ttm:role"] ?? attrs.role ?? "").trim().toLowerCase();
 }
 
 function isSkippedRole(role: string) {
@@ -122,7 +122,11 @@ function isSkippedRole(role: string) {
 }
 
 function isBackgroundRole(role: string) {
-  return role.includes("background") || /(?:^|-)bg$/.test(role);
+  return (
+    role.includes("background") ||
+    role.includes("x-bg") ||
+    /(?:^|-)bg$/.test(role)
+  );
 }
 
 function tokenizeTTML(content: string) {

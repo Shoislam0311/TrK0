@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import {
+  FALLBACK_FEEDS,
+  homeItemMediaType,
+  homeItemsToTracks,
   homeItemToTrack,
   homeTrackArtist,
   homeTrackDurationMs,
@@ -59,6 +62,51 @@ describe("online home feed helpers", () => {
         browseId: "VLPL1",
       }),
     ).toBeNull();
+  });
+
+  it("keeps every fallback shelf query non-empty and unique", () => {
+    const ids = FALLBACK_FEEDS.map((entry) => entry.id);
+    const queries = FALLBACK_FEEDS.map((entry) => entry.query);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(queries).size).toBe(queries.length);
+    expect(FALLBACK_FEEDS.some((entry) => entry.id === "top")).toBe(true);
+    for (const entry of FALLBACK_FEEDS) {
+      expect(entry.query.trim().length).toBeGreaterThan(0);
+      expect(entry.labelKey.startsWith("feat.online.")).toBe(true);
+    }
+  });
+
+  it("extracts only playable tracks from a section", () => {
+    const tracks = homeItemsToTracks([
+      {
+        id: "5U5Ru0nTiUM",
+        title: "Tere Liye",
+        subtitle: "Atif Aslam, Shreya Ghoshal & Sachin Gupta",
+        thumbnailUrl: null,
+        kind: "track",
+        browseId: null,
+      },
+      {
+        id: "MPREb_Doorie",
+        title: "Doorie",
+        subtitle: "2006",
+        thumbnailUrl: null,
+        kind: "album",
+        browseId: "MPREb_Doorie",
+      },
+    ]);
+    expect(tracks).toHaveLength(1);
+    expect(tracks[0]).toMatchObject({
+      id: "5U5Ru0nTiUM",
+      artist: "Atif Aslam, Shreya Ghoshal & Sachin Gupta",
+    });
+  });
+
+  it("maps shelf item kinds to media types", () => {
+    expect(homeItemMediaType("album")).toBe("album");
+    expect(homeItemMediaType("artist")).toBe("artist");
+    expect(homeItemMediaType("playlist")).toBe("playlist");
+    expect(homeItemMediaType("browse")).toBe("playlist");
   });
 
   it("deduplicates tracks while keeping order", () => {

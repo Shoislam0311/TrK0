@@ -43,16 +43,6 @@ export function useOnlineHome() {
   });
 }
 
-/** Top songs from YouTube Music charts, used to fill the online feed. */
-export function useOnlineCharts(enabled = true) {
-  return useQuery({
-    queryKey: ["online", "charts"],
-    queryFn: () => loadOnlineCollection("FEmusic_charts", 30),
-    staleTime: 10 * 60 * 1000,
-    enabled,
-  });
-}
-
 export function onlineCollectionQuery(browseId: string) {
   return queryOptions({
     queryKey: ["online", "collection", browseId],

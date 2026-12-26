@@ -5,7 +5,13 @@ import { pinyin } from "pinyin-pro";
 import aromanize from "aromanize";
 
 import type { SynchronizedLine } from "./parser/utils";
-import { JapaneseReadings } from "./japaneseReadings";
+import {
+  JapaneseKunData,
+  JapaneseOkuriganaData,
+  JapaneseOnData,
+  JapaneseStemData,
+  JapaneseWordData,
+} from "./japaneseReadings";
 
 /**
  * Offline rule-based romanization for lyrics in major non-Latin scripts.
@@ -33,6 +39,10 @@ type ScriptTable = {
   inherentVowel?: string;
   /** Indo-Aryan languages drop a word-final inherent vowel (schwa deletion). */
   finalSchwaDeletion?: boolean;
+  /** Hindi-style syncope: drop a bare consonant's inherent vowel before CV. */
+  internalSchwaDeletion?: boolean;
+  /** Shorten a word-final long ā sign to "a" (तेरा -> tera, not teraa). */
+  finalLongAShortening?: boolean;
 };
 
 const Devanagari: ScriptTable = {
@@ -153,6 +163,8 @@ const Devanagari: ScriptTable = {
   },
   inherentVowel: "a",
   finalSchwaDeletion: true,
+  internalSchwaDeletion: true,
+  finalLongAShortening: true,
 };
 
 const Bengali: ScriptTable = {
@@ -1402,35 +1414,221 @@ const KanaVoicing: Record<string, string> = {
 
 const MAX_JAPANESE_KEY = 6;
 
+/** Lazily parsed JMdict/KANJIDIC reading tables. */
+type JapaneseTables = {
+  words: Map<string, string>;
+  stems: Map<string, Array<{ kind: string; suffix: string; reading: string }>>;
+  on: Map<string, string>;
+  kun: Map<string, string>;
+  okuri: Map<string, Array<{ suffix: string; stem: string }>>;
+};
+
+let JapaneseTablesCache: JapaneseTables | null = null;
+
+function parseTabRows(data: string) {
+  const map = new Map<string, string>();
+  for (const line of data.split("\n")) {
+    const tab = line.indexOf("\t");
+    if (tab > 0) map.set(line.slice(0, tab), line.slice(tab + 1));
+  }
+  return map;
+}
+
+function japaneseTables(): JapaneseTables {
+  if (!JapaneseTablesCache) {
+    const stems = new Map<
+      string,
+      Array<{ kind: string; suffix: string; reading: string }>
+    >();
+    for (const [prefix, raw] of parseTabRows(JapaneseStemData)) {
+      const entries = raw.split(",").flatMap((entry) => {
+        const eq = entry.indexOf("=");
+        if (eq < 1) return [];
+        return [
+          {
+            kind: entry[0]!,
+            suffix: entry.slice(1, eq),
+            reading: entry.slice(eq + 1),
+          },
+        ];
+      });
+      if (entries.length > 0) stems.set(prefix, entries);
+    }
+    const okuri = new Map<string, Array<{ suffix: string; stem: string }>>();
+    for (const [kanji, raw] of parseTabRows(JapaneseOkuriganaData)) {
+      okuri.set(
+        kanji,
+        raw.split(",").flatMap((entry) => {
+          const eq = entry.indexOf("=");
+          if (eq < 1) return [];
+          return [{ suffix: entry.slice(0, eq), stem: entry.slice(eq + 1) }];
+        }),
+      );
+    }
+    JapaneseTablesCache = {
+      words: parseTabRows(JapaneseWordData),
+      stems,
+      on: parseTabRows(JapaneseOnData),
+      kun: parseTabRows(JapaneseKunData),
+      okuri,
+    };
+  }
+  return JapaneseTablesCache;
+}
+
+/** Godan verb endings: dictionary-form kana -> stem-vowel kana row. */
+const JapaneseGodanRows: Record<string, string> = {
+  う: "あいうえお",
+  く: "かきくけこ",
+  ぐ: "がぎぐげご",
+  す: "さしすせそ",
+  つ: "たちつてと",
+  ぬ: "なぬねの",
+  ぶ: "ばびぶべぼ",
+  む: "まみむめも",
+  る: "らりるれろ",
+};
+const JapaneseIchidanStems =
+  "いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ";
+
+function isKanaChar(char: string) {
+  const code = char.codePointAt(0) ?? 0;
+  return (
+    (code >= 0x3041 && code <= 0x3096) || (code >= 0x30a1 && code <= 0x30fa)
+  );
+}
+
+/** Whether `kana` can be the first character after an inflected stem. */
+function stemAllows(kind: string, suffix: string, kana: string) {
+  if (kind === "s") return suffix === "する" && "しさすせそ".includes(kana);
+  if (kind === "g") {
+    const row = JapaneseGodanRows[suffix] ?? "";
+    return row.includes(kana) || kana === "っ";
+  }
+  if (kind === "a") return "いくかけさっ".includes(kana);
+  return JapaneseIchidanStems.includes(kana);
+}
+
 /**
- * Resolve kanji in a Japanese line to hiragana using the curated dictionary.
- * Returns `null` when any kanji is unknown so the line is preserved intact
- * instead of being half-romanized.
+ * Resolve kanji in a Japanese line to hiragana using JMdict common words
+ * (longest match) and inflected verb/adjective stems, with a KANJIDIC
+ * jouyou-kanji fallback (okurigana-aware kun reading, else on reading).
+ * Returns `null` only when a kanji has no reading at all, so the line stays
+ * intact instead of being half-romanized.
  */
 function resolveJapaneseKanji(text: string): string | null {
+  const { words, stems, on, kun, okuri } = japaneseTables();
   const chars = [...text];
   let out = "";
   let index = 0;
-  while (index < chars.length) {
+  const len = chars.length;
+
+  outer: while (index < len) {
     const char = chars[index]!;
     if (!HanCharRegex.test(char)) {
       out += char;
       index++;
       continue;
     }
-    let matched = false;
-    const max = Math.min(MAX_JAPANESE_KEY, chars.length - index);
-    for (let len = max; len >= 1; len--) {
-      const key = chars.slice(index, index + len).join("");
-      const reading = JapaneseReadings[key];
+
+    // 1. Longest dictionary word match (multi-kanji words only).
+    for (
+      let size = Math.min(MAX_JAPANESE_KEY, len - index);
+      size >= 2;
+      size--
+    ) {
+      const key = chars.slice(index, index + size).join("");
+      const reading = words.get(key);
       if (reading) {
         out += reading;
-        index += len;
-        matched = true;
-        break;
+        index += size;
+        continue outer;
       }
     }
-    if (!matched) return null;
+
+    // 2. Inflected verb/adjective stem: kanji prefix + stem-vowel kana.
+    for (let psize = Math.min(4, len - index - 1); psize >= 1; psize--) {
+      const prefix = chars.slice(index, index + psize).join("");
+      const entries = stems.get(prefix);
+      if (!entries) continue;
+      const next = chars[index + psize]!;
+      if (!isKanaChar(next)) continue;
+      const hit = entries.find((entry) =>
+        stemAllows(entry.kind, entry.suffix, next),
+      );
+      if (!hit) continue;
+      let end = index + psize;
+      while (end < len && (isKanaChar(chars[end]!) || chars[end] === "ー")) {
+        end++;
+      }
+      out += hit.reading + chars.slice(index + psize, end).join("");
+      index = end;
+      continue outer;
+    }
+
+    // 3. Okurigana-aware single kanji: 古びた -> ふるびた, 帰れない -> かえれない.
+    const next = chars[index + 1];
+    if (next && isKanaChar(next)) {
+      let end = index + 1;
+      while (end < len && (isKanaChar(chars[end]!) || chars[end] === "ー")) {
+        end++;
+      }
+      const run = chars.slice(index + 1, end).join("");
+      const okurigana = okuri.get(char);
+      if (okurigana) {
+        const exact = okurigana.find((entry) => entry.suffix === run);
+        const prefixed = okurigana.find((entry) =>
+          entry.suffix.startsWith(run[0] ?? "\u0000"),
+        );
+        const hit = exact ?? prefixed;
+        if (hit) {
+          const overlap = hit.stem.endsWith(hit.suffix) ? hit.suffix : null;
+          out +=
+            (overlap
+              ? hit.stem.slice(0, hit.stem.length - overlap.length)
+              : hit.stem) + run;
+          index = end;
+          continue;
+        }
+        const kunReading = kun.get(char);
+        if (kunReading) {
+          out += kunReading + run;
+          index = end;
+          continue;
+        }
+      } else {
+        const wordReading = words.get(char);
+        if (wordReading) {
+          out += wordReading + run;
+          index = end;
+          continue;
+        }
+        const kunReading = kun.get(char);
+        if (kunReading) {
+          out += kunReading + run;
+          index = end;
+          continue;
+        }
+      }
+    } else {
+      // 3b. Single-kanji noun words (姿=すがた, 光=ひかり, 夜=よる) only at a
+      //     word boundary so okurigana readings win.
+      const singleWord = words.get(char);
+      if (singleWord) {
+        out += singleWord;
+        index++;
+        continue;
+      }
+    }
+
+    // 4. Single kanji: jouyou on reading, then kun reading.
+    const fallback = on.get(char) ?? kun.get(char);
+    if (fallback) {
+      out += fallback;
+      index++;
+      continue;
+    }
+    return null;
   }
   return out;
 }
@@ -1483,6 +1681,238 @@ function isBoundary(char: string | undefined) {
   return false;
 }
 
+/** True when the consonant at `index` starts a word (not a suffix/cluster). */
+function isWordInitial(chars: string[], index: number) {
+  if (index <= 0) return true;
+  // Skip nukta so a nukta does not make a consonant look non-initial.
+  let prev = chars[index - 1];
+  if (prev === "\u093c" && index >= 2) prev = chars[index - 2];
+  return isBoundary(prev);
+}
+
+/**
+ * Hindi schwa syncope: a bare non-initial consonant loses its inherent "a"
+ * when the next consonant carries a vowel sign (मुझको -> mujhko, इतना -> itna,
+ * कजरा -> kajra). Clusters (virama) and word-initial syllables keep the "a".
+ */
+function hasFollowingCV(chars: string[], index: number, table: ScriptTable) {
+  let j = index + 1;
+  if (chars[j] === table.nukta || chars[j] === "\u093c") j++;
+  const nextConsonant = chars[j];
+  if (!nextConsonant || table.consonants[nextConsonant] === undefined)
+    return false;
+  let k = j + 1;
+  if (chars[k] === table.nukta || chars[k] === "\u093c") k++;
+  const sign = chars[k];
+  return sign !== undefined && table.vowelSigns[sign] !== undefined;
+}
+
+/** Common Urdu/Persian function words and short forms not derived letter-wise. */
+const UrduWordLexicon: Record<string, string> = {
+  ا: "a",
+  آ: "aa",
+  میں: "mein",
+  ہے: "hai",
+  ہیں: "hain",
+  ہوں: "hun",
+  تھا: "tha",
+  تھی: "thi",
+  تھے: "the",
+  کہ: "ke",
+  یہ: "yeh",
+  وہ: "wo",
+  نہ: "na",
+  ہی: "hi",
+  بھی: "bhi",
+  کی: "ki",
+  کا: "ka",
+  کے: "ke",
+  کو: "ko",
+  سے: "se",
+  پر: "par",
+  اور: "aur",
+  کیا: "kya",
+  نہیں: "nahin",
+  کچھ: "kuch",
+  بہت: "bahut",
+  ایک: "ek",
+  ہم: "hum",
+  آپ: "aap",
+  تو: "tu",
+  کوئی: "koi",
+  کبھی: "kabhi",
+  دل: "dil",
+  تم: "tum",
+  گھر: "ghar",
+  سب: "sab",
+  اب: "ab",
+  جب: "jab",
+  تب: "tab",
+  بس: "bas",
+  من: "man",
+  تن: "tan",
+  جاں: "jaan",
+  جان: "jaan",
+  پیا: "piya",
+  سجن: "sajan",
+  ماہی: "maahi",
+  نظر: "nazar",
+  خود: "khud",
+  کیوں: "kyun",
+  کہاں: "kahan",
+  یہاں: "yahan",
+  وہاں: "wahan",
+  پھر: "phir",
+  صرف: "sirf",
+  شام: "shaam",
+  رات: "raat",
+  دن: "din",
+  بات: "baat",
+  یاد: "yaad",
+  زندگی: "zindagi",
+  محبت: "mohabbat",
+  دوست: "dost",
+  دنیا: "duniya",
+  آسمان: "aasmaan",
+  زمین: "zameen",
+  ہوا: "hawa",
+  پانی: "paani",
+  آگ: "aag",
+  چاند: "chaand",
+  تارے: "taare",
+  خواب: "khwaab",
+  آنکھیں: "aankhein",
+  آنکھ: "aankh",
+  پتا: "pata",
+  رستہ: "rasta",
+  سفر: "safar",
+  سپنا: "sapna",
+  سچ: "sach",
+  جھوٹ: "jhooth",
+  آج: "aaj",
+  کل: "kal",
+  پھول: "phool",
+  درد: "dard",
+  خوشی: "khushi",
+  غم: "gham",
+  عشق: "ishq",
+  وفا: "wafa",
+  دعا: "dua",
+  خدا: "khuda",
+  یا: "ya",
+  موقع: "mauqa",
+  وقت: "waqt",
+  لمحہ: "lamha",
+  لمحے: "lamhe",
+  یادوں: "yaadon",
+  خوابوں: "khwaabon",
+  لیے: "liye",
+  لیا: "liya",
+  دیا: "diya",
+  گیا: "gaya",
+  گی: "gayi",
+  رہا: "raha",
+  رہی: "rahi",
+  رہے: "rahe",
+  تمہیں: "tumhein",
+  کیسے: "kaise",
+  بتاؤں: "bataun",
+  دیکھا: "dekha",
+  نے: "ne",
+  ہوئی: "hui",
+  ہوئے: "hue",
+  تیرے: "tere",
+  میرے: "mere",
+  سارے: "saare",
+  تیرا: "tera",
+  میرا: "mera",
+  سانسوں: "saanson",
+  دھڑکن: "dhadkan",
+  صدا: "sada",
+  دور: "door",
+  پاس: "paas",
+};
+
+/**
+ * Urdu/Arabic-script romanization: dictionary words first (function words,
+ * common nouns), then letter-by-letter. Arabic script omits short vowels, so
+ * a naive table gives consonant clusters (دل کی بات -> dl ky bat). Inserting a
+ * default "a"/"i" vowel after a consonant cluster before a word boundary
+ * makes the output readable without claiming to be a full Urdu lexicon.
+ */
+function transliterateArabic(text: string, lexicon: Record<string, string>) {
+  const words = text.split(/(\s+)/);
+  return words
+    .map((token) => {
+      if (!token || /^\s+$/.test(token)) return token;
+      // Preserve leading/trailing punctuation.
+      // Arabic punctuation (،؛؟۔) lives in the same Unicode block as the
+      // letters, so exclude it from the "core" word before lexicon lookup.
+      const match = token.match(
+        /^([^\u0600-\u06ff\u0750-\u077f]*)((?:(?![،؛؟۔])[\u0600-\u06ff\u0750-\u077f])+)(.*)$/,
+      );
+      if (!match) return token;
+      const [, prefix, core, suffix] = match;
+      const known = lexicon[core!];
+      if (known) return `${prefix}${known}${suffix}`;
+      // Letter-by-letter with a default vowel between consonants to avoid
+      // unpronounceable clusters (e.g. دل -> dil, بات -> baat).
+      const letters = [...core!].filter(
+        (ch) =>
+          ch !== "\u0640" && // tatweel
+          ch !== "\u0621" && // standalone hamza
+          ch !== "\u0651" && // shadda
+          ch !== "\u0652" && // sukun
+          ch !== "\u064e" &&
+          ch !== "\u0650" &&
+          ch !== "\u064f",
+      );
+      let out = "";
+      let prevConsonant = false;
+      const consonants = Arabic.consonants;
+      for (let i = 0; i < letters.length; i++) {
+        const ch = letters[i]!;
+        const next = letters[i + 1];
+        if (
+          ch === "ا" ||
+          ch === "آ" ||
+          ch === "ی" ||
+          ch === "و" ||
+          ch === "ے"
+        ) {
+          if (ch === "ا" || ch === "آ") {
+            out += i === 0 ? "a" : "aa";
+          } else if (ch === "ی") {
+            out += prevConsonant ? "i" : "y";
+          } else if (ch === "ے") {
+            out += "e";
+          } else {
+            out += prevConsonant ? "u" : "w";
+          }
+          prevConsonant = false;
+          continue;
+        }
+        const consonant = consonants[ch];
+        if (consonant === undefined) {
+          out += ch;
+          prevConsonant = false;
+          continue;
+        }
+        out += consonant;
+        // Arabic script omits short vowels: insert a default "a" between two
+        // consonants (دل -> dil handled by lexicon; بات -> baat by alif).
+        if (next && consonants[next] !== undefined) out += "a";
+        prevConsonant = true;
+      }
+      return `${prefix}${out}${suffix}`;
+    })
+    .join("")
+    .replaceAll("؟", "?")
+    .replaceAll("،", ",")
+    .replaceAll("؛", ";")
+    .replaceAll("۔", ".");
+}
+
 function transliterate(text: string): string {
   // Japanese: kanji lines resolve through the curated reading dictionary;
   // unknown kanji leave the whole line untouched instead of half-romanizing.
@@ -1497,6 +1927,10 @@ function transliterate(text: string): string {
   if (!NativeScriptRegex.test(text)) return text;
 
   // No `String.prototype.normalize` dependency: Android JS engines may omit it.
+  // Arabic-script (Urdu) text: dictionary words first, then letter rules.
+  if (tableFor(text.codePointAt(0) ?? 0) === Arabic) {
+    return transliterateArabic(text, UrduWordLexicon);
+  }
   const chars = [...text];
   let output = "";
   let geminate = false;
@@ -1668,10 +2102,37 @@ function transliterate(text: string): string {
         output += comboValue;
         index = nextIndex + 1;
       } else if (afterNukta && table.vowelSigns[afterNukta] !== undefined) {
-        output += table.vowelSigns[afterNukta];
-        index = nextIndex;
+        let signValue = table.vowelSigns[afterNukta]!;
+        const afterSign = chars[nextIndex + 1];
+        const afterAfterSign = chars[nextIndex + 2];
+        const isNasal =
+          afterSign === "ं" || afterSign === "ँ" || afterSign === "ఁ";
+        const isFinalSign =
+          nextIndex === chars.length - 1 ||
+          isBoundary(afterSign) ||
+          (isNasal && isBoundary(afterAfterSign));
+        if (table.finalLongAShortening && afterNukta === "ा" && isFinalSign) {
+          signValue = "a";
+        } else if (
+          table.finalLongAShortening &&
+          afterNukta === "े" &&
+          afterSign === "ं"
+        ) {
+          // में -> mein (e + anusvara).
+          signValue = "ein";
+          index = nextIndex + 1;
+        }
+        output += signValue;
+        if (index !== nextIndex + 1) index = nextIndex;
       } else if (table.finalSchwaDeletion && isBoundary(afterNukta)) {
         // Silent word-final schwa (e.g. आज -> "aaj", रात -> "raat").
+        if (hasNukta) index = nextIndex - 1;
+      } else if (
+        table.internalSchwaDeletion &&
+        !isWordInitial(chars, index) &&
+        hasFollowingCV(chars, index, table)
+      ) {
+        // Hindi schwa syncope (मुझको -> mujhko, कजरा -> kajra).
         if (hasNukta) index = nextIndex - 1;
       } else {
         output += table.inherentVowel ?? "";
@@ -1681,7 +2142,41 @@ function transliterate(text: string): string {
     }
 
     if (table.independentVowels[char] !== undefined) {
-      output += table.independentVowels[char];
+      let vowel = table.independentVowels[char]!;
+      const prev = chars[index - 1];
+      const prevIsVowel =
+        prev !== undefined &&
+        (table.vowelSigns[prev] !== undefined ||
+          table.independentVowels[prev] !== undefined);
+      // Word-final independent long ī shortens (कोई -> koi).
+      if (
+        (char === "ई" || char === "ഈ") &&
+        index === chars.length - 1 &&
+        vowel.length > 1
+      ) {
+        vowel = vowel[0]!;
+      } else if (
+        table.finalLongAShortening &&
+        char === "आ" &&
+        index === chars.length - 1
+      ) {
+        // हुआ -> hua, दुआ -> dua.
+        vowel = "a";
+      } else if (
+        table.finalLongAShortening &&
+        prevIsVowel &&
+        (char === "ए" || char === "ऐ")
+      ) {
+        // बताए -> bataye, लगाए -> lagaye, गए -> gaye.
+        vowel = `y${vowel}`;
+      } else if (
+        table.finalLongAShortening &&
+        prevIsVowel &&
+        (char === "ओ" || char === "औ")
+      ) {
+        vowel = `v${vowel}`;
+      }
+      output += vowel;
     } else if (table.vowelSigns[char] !== undefined) {
       const next = chars[index + 1];
       const comboValue =
@@ -1690,6 +2185,18 @@ function transliterate(text: string): string {
           : undefined;
       if (comboValue !== undefined) {
         output += comboValue;
+        index++;
+      } else if (
+        table.finalLongAShortening &&
+        char === "ा" &&
+        (index === chars.length - 1 || isBoundary(next))
+      ) {
+        // Word-final long ā shortens in Hindi (तेरा -> tera, पिया -> piya,
+        // स्टोरियाँ -> storiyan).
+        output += "a";
+      } else if (char === "े" && next === "ं" && table.finalLongAShortening) {
+        // में -> mein (e + anusvara).
+        output += "ein";
         index++;
       } else {
         output += table.vowelSigns[char];

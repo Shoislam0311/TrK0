@@ -202,6 +202,9 @@ async function fetchNeteaseLyrics(rawTrack: Track, signal: AbortSignal) {
       );
       if (!lyricRes.ok) continue;
       const lyricData = await lyricRes.json();
+      //? Keep the native lyric only. `tlyric` is a translation and `romalrc`
+      //? is a romanization; if the native lyric is missing, let the next
+      //? provider run instead of substituting a translation.
       const lyrics = lyricData?.lrc?.lyric;
       if (typeof lyrics === "string" && lyrics.trim()) return lyrics;
     } catch (err) {
@@ -311,7 +314,12 @@ async function fetchLyricFromProviderInner(
     return fetchNeteaseLyrics(track, signal);
   }
   if (id === "builtin-lrcred") {
-    return fetchLrcRedLyrics(track, signal, HTTPHeaders.parse(headers), endpoint);
+    return fetchLrcRedLyrics(
+      track,
+      signal,
+      HTTPHeaders.parse(headers),
+      endpoint,
+    );
   }
 
   const queryTrack = id.startsWith("builtin-") ? searchTrack(track) : track;

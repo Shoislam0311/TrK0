@@ -206,6 +206,42 @@ describe("parseTTML", () => {
     ]);
   });
 
+  it("parses Apple Music-style word-timed TTML spans", () => {
+    const result = parseTTML(`
+      <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="Word">
+        <body>
+          <div>
+            <p begin="00:12.000" end="00:15.000" itunes:key="L1" xml:lang="en">
+              <span begin="00:12.000">I've </span><span begin="00:12.300">had </span><span begin="00:12.600">e</span><span begin="00:12.800">nough</span>
+            </p>
+            <p begin="00:16.000" end="00:18.000" itunes:key="L2">
+              <span begin="00:16.000">Hello</span> <span begin="00:16.500">world</span>
+              <span ttm:role="x-translation" xml:lang="es"><span begin="00:16.000">Hola</span></span>
+            </p>
+          </div>
+        </body>
+      </tt>
+    `);
+    expect(result).toEqual([
+      {
+        timeMS: 12_000,
+        words: [
+          { timeMS: 12_000, word: "I've " },
+          { timeMS: 12_300, word: "had " },
+          { timeMS: 12_600, word: "e" },
+          { timeMS: 12_800, word: "nough" },
+        ],
+      },
+      {
+        timeMS: 16_000,
+        words: [
+          { timeMS: 16_000, word: "Hello " },
+          { timeMS: 16_500, word: "world" },
+        ],
+      },
+    ]);
+  });
+
   it("sorts background vocal lines chronologically", () => {
     const result = parseTTML(`
       <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">

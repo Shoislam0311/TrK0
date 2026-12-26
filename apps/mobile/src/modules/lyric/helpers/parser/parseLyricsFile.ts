@@ -3,6 +3,9 @@
 
 import type { SynchronizedLine, SynchronizedWord } from "./utils";
 
+type ParsedWord = { timeMS: number | null; word: string };
+type ParsedLine = { timeMS: number | null; text: string; words: ParsedWord[] };
+
 /**
  * Parses LRCLIB's `lyricsfile` (a small YAML document with word timings) into
  * the same structure as the LRC A2 parser so the player can highlight words.
@@ -19,75 +22,161 @@ import type { SynchronizedLine, SynchronizedWord } from "./utils";
 export function parseLyricsFile(input: string): SynchronizedLine[] {
   const formattedLines: SynchronizedLine[] = [];
   let inLines = false;
-  let current: {
-    timeMS: number;
-    text: string;
-    words: SynchronizedWord[];
-    pendingWord: string | null;
-  } | null = null;
+  let linesIndent = 0;
+  let lineIndent: number | null = null;
+  let currentLine: ParsedLine | null = null;
+  let currentWord: ParsedWord | null = null;
+  let currentWordIndent: number | null = null;
 
-  const flushLine = () => {
-    if (!current) return;
-    const words =
-      current.words.length > 0
-        ? current.words
-        : [{ timeMS: current.timeMS, word: current.text }];
-    formattedLines.push({ timeMS: current.timeMS, words });
-    current = null;
+  const flushWord = () => {
+    if (!currentWord) return;
+    if (currentWord.word.length > 0) currentLine?.words.push(currentWord);
+    currentWord = null;
+    currentWordIndent = null;
   };
 
-  for (const rawLine of input.split(/\r?\n/)) {
-    if (/^lines:\s*$/.test(rawLine)) {
-      inLines = true;
-      continue;
-    }
-    if (!inLines) continue;
-    if (/^\S/.test(rawLine) && !rawLine.startsWith("- ")) break;
+  const flushLine = () => {
+    flushWord();
+    const line = currentLine;
+    currentLine = null;
+    if (!line) return;
 
-    const lineText = rawLine.match(/^-\s+text:\s?(.*)$/);
-    if (lineText) {
-      flushLine();
-      current = {
-        timeMS: 0,
-        text: parseScalar(lineText[1] ?? ""),
-        words: [],
-        pendingWord: null,
-      };
-      continue;
-    }
-    if (!current) continue;
-
-    const wordText = rawLine.match(/^\s{2,}-\s+text:\s?(.*)$/);
-    if (wordText) {
-      current.pendingWord = parseScalar(wordText[1] ?? "");
-      continue;
+    const lineTime =
+      line.timeMS ??
+      line.words.find((word) => word.timeMS !== null)?.timeMS ??
+      0;
+    const words: SynchronizedWord[] = [];
+    let lastTime = lineTime;
+    for (const word of line.words) {
+      if (word.word.length === 0) continue;
+      // Keep word timings monotonic even if a word has no `start_ms`.
+      lastTime = Math.max(lastTime, word.timeMS ?? lastTime);
+      words.push({ timeMS: lastTime, word: word.word });
     }
 
-    const indent = rawLine.match(/^(\s*)start_ms:\s*([0-9]+)\s*$/);
-    if (indent) {
-      const ms = Number(indent[2]);
-      if (!Number.isFinite(ms)) continue;
-      if (indent[1]!.length >= 4 && current.pendingWord !== null) {
-        current.words.push({ timeMS: ms, word: current.pendingWord });
-        current.pendingWord = null;
-      } else if (indent[1]!.length <= 2) {
-        current.timeMS = ms;
+    const joinedWords = words.map(({ word }) => word).join("");
+    if (words.length === 0 || joinedWords.trim().length === 0) {
+      if (!line.text) return;
+      words.length = 0;
+      words.push({ timeMS: lineTime, word: line.text });
+    }
+    formattedLines.push({ timeMS: lineTime, words });
+  };
+
+  for (const rawLine of input.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const indent = rawLine.length - rawLine.trimStart().length;
+
+    if (!inLines) {
+      if (/^lines:\s*(?:#.*)?$/.test(trimmed)) {
+        inLines = true;
+        linesIndent = indent;
       }
+      continue;
     }
+
+    // A new top-level key ends the `lines` sequence.
+    if (indent <= linesIndent && !trimmed.startsWith("-")) {
+      flushLine();
+      break;
+    }
+
+    const listItem = rawLine.match(/^(\s*)-\s*(.*)$/);
+    if (!listItem) {
+      if (!currentLine) continue;
+      const field = rawLine.match(/^\s*([A-Za-z_][\w-]*):\s*(.*)$/);
+      if (!field) continue;
+      const key = field[1]!.toLowerCase();
+      const value = field[2] ?? "";
+
+      if (key === "words") {
+        flushWord();
+        continue;
+      }
+
+      const activeWord =
+        currentWordIndent !== null && indent > currentWordIndent
+          ? currentWord
+          : null;
+      if (activeWord) {
+        if (key === "text") activeWord.word = parseScalar(value);
+        else if (key === "start_ms") activeWord.timeMS = parseMS(value);
+        continue;
+      }
+
+      // Any line-level field closes the last word entry.
+      flushWord();
+      if (key === "text") currentLine.text = parseScalar(value);
+      else if (key === "start_ms") currentLine.timeMS = parseMS(value);
+      continue;
+    }
+
+    const itemIndent = listItem[1]!.length;
+    const itemField = (listItem[2] ?? "").match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+    const key = itemField?.[1]?.toLowerCase() ?? "";
+    const value = itemField?.[2] ?? "";
+    const isWordItem = lineIndent !== null && itemIndent > lineIndent;
+
+    if (isWordItem) {
+      flushWord();
+      currentWord = { timeMS: null, word: "" };
+      currentWordIndent = itemIndent;
+      if (key === "text") currentWord.word = parseScalar(value);
+      else if (key === "start_ms") currentWord.timeMS = parseMS(value);
+      continue;
+    }
+
+    flushLine();
+    if (lineIndent === null) lineIndent = itemIndent;
+    currentLine = { timeMS: null, text: "", words: [] };
+    if (key === "text") currentLine.text = parseScalar(value);
+    else if (key === "start_ms") currentLine.timeMS = parseMS(value);
   }
   flushLine();
   return formattedLines;
 }
 
+function parseMS(raw: string) {
+  const value = parseScalar(raw).trim();
+  if (!value) return null;
+  const ms = Number.parseFloat(value);
+  return Number.isFinite(ms) && ms >= 0 ? Math.round(ms) : null;
+}
+
 /** Reads a YAML scalar value (quoted or plain). */
 function parseScalar(raw: string) {
   const value = raw.trim();
-  if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) {
-    return value.slice(1, -1).replace(/''/g, "'");
-  }
-  if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
-    return value.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+  if (value.startsWith("'")) {
+    let out = "";
+    for (let i = 1; i < value.length; i++) {
+      const char = value[i]!;
+      if (char === "'") {
+        if (value[i + 1] === "'") {
+          out += "'";
+          i++;
+          continue;
+        }
+        return out;
+      }
+      out += char;
+    }
+    // Unterminated quote: treat as a plain scalar instead of dropping the `'`.
+  } else if (value.startsWith('"')) {
+    let out = "";
+    for (let i = 1; i < value.length; i++) {
+      const char = value[i]!;
+      if (char === "\\" && i + 1 < value.length) {
+        const next = value[++i]!;
+        if (next === "n") out += "\n";
+        else if (next === "t") out += "\t";
+        else out += next;
+        continue;
+      }
+      if (char === '"') return out;
+      out += char;
+    }
   }
   // Strip trailing inline comments on unquoted scalars.
-  return value.replace(/\s+#.*$/, "");
+  return value.replace(/\s+#.*$/, "").trimEnd();
 }

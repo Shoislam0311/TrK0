@@ -10,12 +10,12 @@ describe("romanizeText — Indian languages", () => {
   });
 
   it("handles composed and decomposed nukta consonants without skipping letters", () => {
-    expect(romanizeText("\u0915\u093c\u093e\u0932\u093e")).toBe("qaalaa");
-    expect(romanizeText("\u0958\u093e\u0932\u093e")).toBe("qaalaa");
+    expect(romanizeText("\u0915\u093c\u093e\u0932\u093e")).toBe("qaala");
+    expect(romanizeText("\u0958\u093e\u0932\u093e")).toBe("qaala");
     expect(romanizeText("क़लम")).toBe("qalam");
-    expect(romanizeText("पढ़ना")).toBe("parhanaa");
+    expect(romanizeText("पढ़ना")).toBe("parhna");
     expect(romanizeText("सड़क")).toBe("sarak");
-    expect(romanizeText("लड़का")).toBe("larakaa");
+    expect(romanizeText("लड़का")).toBe("larka");
     expect(romanizeText("क़, रात")).toBe("q, raat");
   });
 
@@ -66,8 +66,8 @@ describe("romanizeText — Indian languages", () => {
 
   it("transliterates Urdu retroflex letters and punctuation", () => {
     expect(romanizeText("ٹوٹ")).toBe("tut");
-    expect(romanizeText("تم؟")).toBe("tm?");
-    expect(romanizeText("دل،")).toBe("dl,");
+    expect(romanizeText("تم؟")).toBe("tum?");
+    expect(romanizeText("دل،")).toBe("dil,");
   });
 });
 
@@ -110,8 +110,9 @@ describe("romanizeText — other scripts", () => {
     expect(romanizeText("レモン")).toBe("remon");
   });
 
-  it("keeps unknown kanji lines intact instead of dropping characters", () => {
-    expect(romanizeText("鬱ならば")).toBe("鬱ならば");
+  it("romanizes rare kanji via KANJIDIC and keeps truly unknown kanji intact", () => {
+    expect(romanizeText("鬱ならば")).toBe("utsunaraba");
+    expect(romanizeText("㐀ならば")).toBe("㐀ならば");
   });
 
   it("works when String.prototype.normalize is unavailable", () => {
@@ -124,7 +125,7 @@ describe("romanizeText — other scripts", () => {
         writable: true,
       });
       expect(romanizeText("आज की रात")).toBe("aaj ki raat");
-      expect(romanizeText("\u0915\u093c\u093e\u0932\u093e")).toBe("qaalaa");
+      expect(romanizeText("\u0915\u093c\u093e\u0932\u093e")).toBe("qaala");
     } finally {
       // eslint-disable-next-line no-extend-native
       Object.defineProperty(String.prototype, "normalize", {
@@ -164,7 +165,7 @@ describe("romanizeLyrics", () => {
       {
         timeMS: 0,
         words: [
-          { timeMS: 0, word: "鬱" },
+          { timeMS: 0, word: "㐀" },
           { timeMS: 200, word: "ならば" },
         ],
       },
