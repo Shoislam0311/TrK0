@@ -14,29 +14,31 @@
   };
 
   // Baked fallback so downloads work when live release data is unavailable (for example API rate limits).
+  // Kept current with the latest tagged release; sizes are approximate until
+  // the live GitHub API replaces them.
   const FALLBACK_RELEASE = {
-    tag_name: "v1.3.1",
-    name: "TrK0 v1.3.1",
-    html_url: "https://github.com/Shoislam0311/TrK0/releases/tag/v1.3.1",
-    published_at: "2026-12-23T09:59:33Z",
+    tag_name: "v1.3.2",
+    name: "TrK0 v1.3.2",
+    html_url: "https://github.com/Shoislam0311/TrK0/releases/tag/v1.3.2",
+    published_at: "2026-12-26T00:00:00Z",
     prerelease: false,
     draft: false,
-    body: "Online-library and playback bug-fix release.",
+    body: "Audio-source, recommendations, lyrics, romanization and online-library update.",
     assets: [
       {
-        name: "trk0-v1.3.1-arm64-v8a.apk",
+        name: "trk0-v1.3.2-arm64-v8a.apk",
         size: 54949527,
-        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.1/trk0-v1.3.1-arm64-v8a.apk",
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.2/trk0-v1.3.2-arm64-v8a.apk",
       },
       {
-        name: "trk0-v1.3.1-armeabi-v7a.apk",
+        name: "trk0-v1.3.2-armeabi-v7a.apk",
         size: 42283737,
-        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.1/trk0-v1.3.1-armeabi-v7a.apk",
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.2/trk0-v1.3.2-armeabi-v7a.apk",
       },
       {
-        name: "trk0-v1.3.1-x86_64.apk",
+        name: "trk0-v1.3.2-x86_64.apk",
         size: 57360634,
-        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.1/trk0-v1.3.1-x86_64.apk",
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.2/trk0-v1.3.2-x86_64.apk",
       },
     ],
   };
