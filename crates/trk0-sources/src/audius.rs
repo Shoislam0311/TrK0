@@ -466,7 +466,7 @@ fn pick_recommendations(
     let mut cursor = 0usize;
     while out.len() < limit {
         let mut picked: Option<AudiusRelated> = None;
-        let mut blocked: Option<AudiusRelated> = None;
+        let mut blocked: Vec<AudiusRelated> = Vec::new();
         for step in 0..queues.len() {
             let index = (cursor + step) % queues.len();
             let Some(front) = queues[index].front() else {
@@ -475,7 +475,7 @@ fn pick_recommendations(
             let key = front.artist.trim().to_lowercase();
             let repeat = last_artist.as_deref() == Some(key.as_str());
             if repeat && same_artist_run >= 2 {
-                blocked = queues[index].pop_front();
+                blocked.push(queues[index].pop_front().unwrap());
                 continue;
             }
             let item = queues[index].pop_front().unwrap();
@@ -485,16 +485,26 @@ fn pick_recommendations(
             picked = Some(item);
             break;
         }
-        let item = match picked {
-            Some(item) => item,
-            // Every queue starts with an artist already played twice; accept
-            // one rather than dropping the recommendation.
-            None => match blocked {
-                Some(item) => item,
+        // Every queue front repeated the artist; emit one blocked candidate
+        // and put the rest back so nothing is lost.
+        if picked.is_none() {
+            match blocked.first() {
+                Some(item) => {
+                    picked = Some(item.clone());
+                    for extra in blocked.into_iter().skip(1) {
+                        let idx = queues
+                            .iter()
+                            .position(|q| {
+                                q.front().map(|f| f.id == extra.id).unwrap_or(false)
+                            })
+                            .unwrap_or(0);
+                        queues[idx].push_front(extra);
+                    }
+                }
                 None => break,
-            },
-        };
-        out.push(item);
+            }
+        }
+        out.push(picked.unwrap());
     }
     out
 }

@@ -218,9 +218,13 @@ async function fetchNeteaseLyrics(rawTrack: Track, signal: AbortSignal) {
 /** Base URL of the configured lrc.red endpoint (`https://lrc.red/...`). */
 function lrcRedBase(endpoint: string) {
   try {
-    return new URL(endpoint).origin;
+    const url = new URL(endpoint);
+    // Mirrors may live under a path prefix (https://host/lrc/search.json);
+    // keep everything up to the search endpoint's directory.
+    const dir = url.pathname.replace(/\/?search\.json$/, "/");
+    return `${url.origin}${dir}`;
   } catch {
-    return "https://lrc.red";
+    return "https://lrc.red/";
   }
 }
 
@@ -246,7 +250,7 @@ async function fetchLrcRedLyrics(
   for (const query of queries) {
     try {
       const response = await fetch(
-        `${base}/search.json?q=${encodeURIComponent(query)}`,
+        `${base.replace(/\/$/, "")}/search.json?q=${encodeURIComponent(query)}`,
         { headers, signal },
       );
       if (!response.ok) continue;
@@ -267,7 +271,7 @@ async function fetchLrcRedLyrics(
     if (!isrc) continue;
     try {
       const response = await fetch(
-        `${base}/s/${encodeURIComponent(isrc)}.lrc`,
+        `${base.replace(/\/$/, "")}/s/${encodeURIComponent(isrc)}.lrc`,
         { headers, signal },
       );
       if (!response.ok) continue;

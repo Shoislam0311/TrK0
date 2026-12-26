@@ -119,10 +119,15 @@ async function fetchRecommendations(
     track.onlineGenre ?? null,
     limit,
   );
-  const { queue } = playbackStore.getState();
+  const { queue, activeTrack } = playbackStore.getState();
   const queued = new Set(queue.map((key) => extractTrackId(key)));
   queued.add(track.id);
-  return related.filter((entry) => !queued.has(`yt-${entry.id}`));
+  const seedTitle = track.name.trim().toLowerCase();
+  return related.filter(
+    (entry) =>
+      !queued.has(`yt-${entry.id}`) &&
+      !(activeTrack && entry.title.trim().toLowerCase() === seedTitle),
+  );
 }
 
 /** Preload Flow tracks before the current queue runs out. */
@@ -427,7 +432,9 @@ export function registerEvents() {
             erroredTrackUris.add(retryKey);
             try {
               // Drop cached stream URLs so the retry resolves a fresh one.
-              await invalidateStreamCache(currentTrack.externalId ?? currentTrack.id);
+              await invalidateStreamCache(
+                currentTrack.externalId ?? currentTrack.id,
+              );
               AudioBrowser.load(await applyReplayGainToTrack(currentTrack));
               return;
             } catch {}

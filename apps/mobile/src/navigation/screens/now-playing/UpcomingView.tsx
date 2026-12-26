@@ -39,14 +39,16 @@ export default function Upcoming({ renderAsScreen = true }) {
   const repeat = usePlaybackStore((s) => s.repeat);
   // The queue query is fetched once; derive the live index from the store so
   // shuffle/play-next/remove can never leave a stale row highlighted.
-  const listIndex = Math.max(
-    0,
-    queue.findIndex(
-      (key) =>
-        key === activeKey ||
-        extractTrackId(key) === extractTrackId(activeKey ?? ""),
-    ),
-  );
+  const exactIndex = activeKey ? queue.indexOf(activeKey) : -1;
+  const listIndex =
+    exactIndex >= 0
+      ? exactIndex
+      : Math.max(
+          0,
+          queue.findIndex(
+            (key) => extractTrackId(key) === extractTrackId(activeKey ?? ""),
+          ),
+        );
   const [cachedData, setCachedData] = useState<TrackData[]>([]);
   const [isSynchronizing, setIsSynchronizing] = useState(false);
 

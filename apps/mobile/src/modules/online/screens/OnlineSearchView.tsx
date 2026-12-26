@@ -4,7 +4,7 @@
 import type { StaticScreenProps } from "@react-navigation/native";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { toast } from "@missingcore/ui/toast";
@@ -49,6 +49,14 @@ export default function OnlineSearch({ route }: Props) {
   const [filter, setFilter] = useState<Trk0SearchFilter>(
     route?.params?.initialFilter ?? "songs",
   );
+  // React Navigation keeps this screen mounted; sync when a new search is
+  // requested (e.g. tapping an artist from Now Playing).
+  const paramQuery = route?.params?.initialQuery;
+  const paramFilter = route?.params?.initialFilter;
+  useEffect(() => {
+    if (paramQuery !== undefined) setQuery(paramQuery);
+    if (paramFilter !== undefined) setFilter(paramFilter);
+  }, [paramQuery, paramFilter]);
   const [downloadingIds, setDownloadingIds] = useState<string[]>([]);
   const { isPending, isFetching, error, data, refetch } = useOnlineSearch(
     query,
@@ -140,8 +148,10 @@ export default function OnlineSearch({ route }: Props) {
   return (
     <View className="shrink grow gap-3 px-4 pt-safe">
       <SearchBar
+        key={`${paramQuery ?? ""}:${paramFilter ?? ""}`}
         searchPlaceholder={t("feat.online.searchPlaceholder")}
         setQuery={setQuery}
+        value={query}
         isEmpty={query === ""}
         autoFocus
       />

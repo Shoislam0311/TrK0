@@ -29,9 +29,10 @@ export async function getOrFetchTrackLyrics(track: Track) {
         : DefaultLyricProviders;
   if (providers.length === 0) return cachedMismatches ? cachedText : null;
 
-  // Each provider enforces its own timeout; no shared budget so a slow first
-  // provider cannot starve the remaining fallbacks.
+  // Each provider enforces its own 5s timeout, but downloads must not wait
+  // for every provider to time out; 12s is the overall budget.
   const controller = new AbortController();
+  const budget = setTimeout(() => controller.abort(), 12_000);
   for (const provider of providers) {
     try {
       const candidate = await fetchLyricFromProvider(
@@ -41,6 +42,7 @@ export async function getOrFetchTrackLyrics(track: Track) {
       );
       const lyricText = candidate?.trim();
       if (!lyricText) continue;
+      clearTimeout(budget);
       try {
         if (cached) {
           await updateLyric(track.id, { lyricText });
@@ -55,5 +57,6 @@ export async function getOrFetchTrackLyrics(track: Track) {
       console.log(`[Lyrics] Provider "${provider.name}" failed.`, err);
     }
   }
+  clearTimeout(budget);
   return cachedMismatches ? cachedText : null;
 }

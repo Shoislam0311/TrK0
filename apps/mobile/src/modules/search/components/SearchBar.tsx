@@ -12,6 +12,8 @@ import { TextInput, useInputRef } from "~/components/Form/Input";
 export function SearchBar(props: {
   searchPlaceholder: string;
   setQuery: (query: string) => void;
+  /** Controlled value so navigating with an initial query fills the field. */
+  value?: string;
   isEmpty: boolean;
   autoFocus?: boolean;
 }) {
@@ -19,11 +21,12 @@ export function SearchBar(props: {
   const inputRef = useInputRef();
 
   return (
-    <View className="flex-row items-center gap-2 rounded-full bg-surfaceContainerLowest pl-4">
+    <View className="bg-surfaceContainerLowest flex-row items-center gap-2 rounded-full pl-4">
       <Icon name="search" />
       <TextInput
         ref={inputRef}
         autoFocus={props.autoFocus}
+        defaultValue={props.value}
         onChangeText={props.setQuery}
         placeholder={props.searchPlaceholder}
         className="shrink grow"

@@ -189,7 +189,7 @@ impl Cache {
     pub fn delete_json_like(&self, pattern: &str) -> CoreResult<()> {
         let conn = self.lock()?;
         conn.execute(
-            "DELETE FROM kv_cache WHERE key LIKE ?1",
+            "DELETE FROM kv_cache WHERE key LIKE ?1 ESCAPE '\\'",
             params![pattern],
         )
         .map_err(|e| CoreError::Cache(format!("kv cache delete failed: {e}")))?;

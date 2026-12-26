@@ -109,23 +109,31 @@ impl SaavnClient {
             format!("{} {}", title.trim(), artist.trim())
         };
         let mut best: Option<(i32, SongCandidate)> = None;
-        if let Ok(candidates) = self.search(&query) {
-            best = candidates
-                .into_iter()
-                .filter(|candidate| !is_variant_title(&candidate.title, title))
-                .map(|candidate| {
-                    let score = score_candidate(
-                        title,
-                        artist,
-                        duration_ms,
-                        &candidate.title,
-                        &candidate.artist,
-                        candidate.duration_ms,
-                    );
-                    (score, candidate)
-                })
-                .filter(|(score, _)| *score >= MIN_SCORE)
-                .max_by_key(|(score, _)| *score);
+        match self.search(&query) {
+            Ok(candidates) => {
+                best = candidates
+                    .into_iter()
+                    .filter(|candidate| !is_variant_title(&candidate.title, title))
+                    .map(|candidate| {
+                        let score = score_candidate(
+                            title,
+                            artist,
+                            duration_ms,
+                            &candidate.title,
+                            &candidate.artist,
+                            candidate.duration_ms,
+                        );
+                        (score, candidate)
+                    })
+                    .filter(|(score, _)| *score >= MIN_SCORE)
+                    .max_by_key(|(score, _)| *score);
+            }
+            // A network failure is not a "no match"; do not start the
+            // multi-request artist catalog crawl while the API is unreachable.
+            Err(SourceError::Unavailable(reason)) => {
+                return Err(SourceError::Unavailable(reason));
+            }
+            Err(_) => {}
         }
 
         let candidate = match best {
@@ -653,6 +661,21 @@ struct ArtistProfile {
     similar: Vec<ArtistRef>,
 }
 
+/// Languages JioSaavn tags tracks with (also used to decide whether a seed
+/// "genre" value can be treated as a language).
+const KNOWN_LANGUAGES: &[&str] = &[
+    "hindi", "english", "punjabi", "tamil", "telugu", "bengali", "marathi",
+    "gujarati", "kannada", "malayalam", "odia", "oriya", "assamese", "urdu",
+    "bhojpuri", "rajasthani", "haryanvi", "kashmiri", "sindhi", "sanskrit",
+    "nepali", "spanish", "portuguese", "french", "german", "japanese",
+    "korean", "chinese", "arabic", "russian", "italian", "indian",
+];
+
+fn is_language_token(value: &str) -> bool {
+    let value = value.trim().to_ascii_lowercase();
+    !value.is_empty() && KNOWN_LANGUAGES.contains(&value.as_str())
+}
+
 fn primary_artist_name(artist: &str) -> String {
     artist
         .split([',', ';'])
@@ -1062,14 +1085,34 @@ pub(crate) fn quality_links(
     prefer_320: bool,
 ) -> Vec<QualityLink> {
     let allow_320 = supports_320 && prefer_320;
+    // Only rewrite a known tier suffix; never fabricate higher tiers for a
+    // URL that does not carry one (e.g. an old `_12` link).
+    let Some((prefix, suffix)) = split_tier_suffix(decrypted) else {
+        return vec![QualityLink {
+            bitrate_kbps: 0,
+            url: decrypted.to_string(),
+        }];
+    };
     TIERS
         .iter()
         .filter(|(id, _)| *id != "_320" || allow_320)
         .map(|(id, kbps)| QualityLink {
             bitrate_kbps: *kbps,
-            url: decrypted.replacen("_96", id, 1),
+            url: format!("{prefix}{id}{suffix}"),
         })
         .collect()
+}
+
+/// Splits `.../track_96.mp4` into (`.../track`, `.mp4`) when a known tier
+/// marker is present.
+fn split_tier_suffix(url: &str) -> Option<(&str, &str)> {
+    for (id, _) in TIERS {
+        if let Some(index) = url.rfind(id) {
+            let after = index + id.len();
+            return Some((&url[..index], &url[after..]));
+        }
+    }
+    None
 }
 
 /// True when `value` has the shape of a JioSaavn song id (8 chars).
@@ -1197,7 +1240,10 @@ fn score_recommendation(
         }
     }
     let mut score = weight;
-    if let Some(language) = seed_language {
+    // JioSaavn's `genre` field is actually the track language. Only apply the
+    // same-language radio filter when the seed language is a language token
+    // (a YouTube/Audius genre like "Electronic" must not drop everything).
+    if let Some(language) = seed_language.filter(|value| is_language_token(value)) {
         match candidate.genre.as_deref() {
             Some(value) if value.eq_ignore_ascii_case(language) => score += 12,
             // A different language is not the same radio; drop it.
@@ -1513,6 +1559,29 @@ mod tests {
         assert_eq!(best.bitrate_kbps, 320);
         assert_eq!(best.url, "https://aac.saavncdn.com/000/abcdEFGH1234_320.mp4");
         assert_eq!(full[0].url, "https://aac.saavncdn.com/000/abcdEFGH1234_12.mp4");
+    }
+
+    #[test]
+    fn quality_links_never_fabricate_higher_tiers() {
+        // A decrypted URL without a known tier suffix stays as-is.
+        let links = quality_links("https://aac.saavncdn.com/000/abcdef.mp4", true, true);
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0].bitrate_kbps, 0);
+        assert_eq!(links[0].url, "https://aac.saavncdn.com/000/abcdef.mp4");
+        // A `_12` URL is rewritten to the allowed tiers, not assumed `_96`.
+        let links = quality_links("https://aac.saavncdn.com/000/abcdef_12.mp4", true, false);
+        assert_eq!(links.iter().map(|l| l.bitrate_kbps).collect::<Vec<_>>(), vec![12, 48, 96, 160]);
+        assert!(links.iter().all(|l| l.url.ends_with(".mp4")));
+        assert_eq!(links[3].url, "https://aac.saavncdn.com/000/abcdef_160.mp4");
+    }
+
+    #[test]
+    fn language_filter_ignores_non_language_genres() {
+        assert!(is_language_token("hindi"));
+        assert!(is_language_token("English"));
+        assert!(!is_language_token("Electronic"));
+        assert!(!is_language_token("Hip-Hop/Rap"));
+        assert!(!is_language_token(""));
     }
 
     #[test]

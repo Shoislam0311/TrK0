@@ -27,6 +27,7 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
   const { providers: lyricsProviders, checkEmbedded } = lyricStore.getState();
 
   if (!activeTrack || abortController.signal.aborted) return;
+  // A lookup for this same track is already running; let it finish.
   if (inFlightTracks.has(activeTrack.id)) return;
   inFlightTracks.add(activeTrack.id);
   try {

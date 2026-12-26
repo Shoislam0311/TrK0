@@ -357,16 +357,18 @@ impl Engine {
         let track_id = track_id.trim();
         validate_video_id(track_id)?;
         let limit = limit.unwrap_or(20).clamp(1, MAX_RELATED_LIMIT) as usize;
+        // Cache the full recommendation list once; requests with different
+        // limits share it and truncate on read.
         let cache_key = format!(
-            "related:v3:{}:{}:{}:{}:{}:{}",
+            "related:v3:{}:{}:{}:{}:{}",
             self.language,
             self.region,
             track_id,
             title.trim().to_lowercase(),
-            artist.trim().to_lowercase(),
-            limit
+            artist.trim().to_lowercase()
         );
-        if let Some(cached) = self.cache.get_json::<Vec<Track>>(&cache_key)? {
+        if let Some(mut cached) = self.cache.get_json::<Vec<Track>>(&cache_key)? {
+            cached.truncate(limit);
             return Ok(cached);
         }
 
@@ -377,20 +379,21 @@ impl Engine {
         // Audius first when the seed is an Audius track id (its radio graph is
         // authoritative for that catalog). Otherwise JioSaavn goes first.
         let audius_first = trk0_sources::audius::looks_like_track_id(track_id);
+        let build_limit = limit.max(MAX_RELATED_LIMIT as usize);
         let mut sources: [&str; 2] = if audius_first {
             ["audius", "jiosaavn"]
         } else {
             ["jiosaavn", "audius"]
         };
         for source in sources.iter_mut() {
-            if tracks.len() >= limit {
+            if tracks.len() >= build_limit {
                 break;
             }
             match *source {
                 "jiosaavn" => {
                     match self
                         .saavn
-                        .related_tracks(track_id, title, artist, language, limit)
+                        .related_tracks(track_id, title, artist, language, build_limit)
                     {
                         Ok(found) => {
                             for item in found {
@@ -417,7 +420,7 @@ impl Engine {
                     match self.audius.related_tracks(
                         track_id,
                         artist,
-                        limit.saturating_sub(tracks.len()),
+                        build_limit.saturating_sub(tracks.len()),
                     ) {
                         Ok(found) => {
                             for item in found {
@@ -465,8 +468,12 @@ impl Engine {
             return Ok(());
         }
         self.cache.delete_stream(track_id)?;
-        self.cache
-            .delete_json_like(&format!("source:%:{track_id}%"))?;
+        // Escape LIKE wildcards so an id can never widen the delete pattern.
+        let escaped = track_id
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        self.cache.delete_json_like(&format!("source:%:{escaped}:%"))?;
         Ok(())
     }
 
