@@ -33,11 +33,28 @@ function extensionFor(mimeType: string) {
   return EXTENSIONS[base] ?? ".m4a";
 }
 
+/** Downloads in flight, so double taps don't run the same download twice. */
+const inFlightDownloads = new Map<string, Promise<DownloadedTrack>>();
+
+type DownloadedTrack = { trackId: string; path: string; bytes: number };
+
 /**
  * Download an online track to app storage and remember the local file path.
  * The downloaded file becomes the preferred source on future plays.
  */
-export async function downloadOnlineTrack(trackId: string) {
+export function downloadOnlineTrack(trackId: string): Promise<DownloadedTrack> {
+  const existing = inFlightDownloads.get(trackId);
+  if (existing) return existing;
+  const promise = downloadOnlineTrackInner(trackId).finally(() => {
+    inFlightDownloads.delete(trackId);
+  });
+  inFlightDownloads.set(trackId, promise);
+  return promise;
+}
+
+async function downloadOnlineTrackInner(
+  trackId: string,
+): Promise<DownloadedTrack> {
   const track = await getTrack(trackId);
   if (!track?.externalId) {
     throw new Error("Track is not downloadable.");

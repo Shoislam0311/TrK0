@@ -500,6 +500,35 @@ impl Engine {
         self.download_stream(track_id, &stream, dest_path)
     }
 
+    /// Fetches the media URL, retrying once on transient failures (network
+    /// drop, 429, 5xx) so a flaky mobile connection does not fail a download.
+    fn fetch_download_response(&self, url: &str) -> CoreResult<reqwest::blocking::Response> {
+        let mut last_error: Option<CoreError> = None;
+        for attempt in 0..2 {
+            if attempt > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+            }
+            match self.media_http.get(url).send() {
+                Ok(response) if response.status().is_success() => return Ok(response),
+                Ok(response) => {
+                    let status = response.status().as_u16();
+                    let retryable = status == 429 || (500..600).contains(&status);
+                    let error = CoreError::Http {
+                        status,
+                        retryable,
+                        message: format!("media download returned HTTP {status}"),
+                    };
+                    if !retryable {
+                        return Err(error);
+                    }
+                    last_error = Some(error);
+                }
+                Err(err) => last_error = Some(CoreError::Network(err.to_string())),
+            }
+        }
+        Err(last_error.unwrap_or_else(|| CoreError::Network("media download failed".into())))
+    }
+
     fn download_stream(
         &self,
         track_id: &str,
@@ -530,19 +559,7 @@ impl Engine {
                     "media URLs must use https".into(),
                 ));
             }
-            let mut response = self
-                .media_http
-                .get(&stream.url)
-                .send()
-                .map_err(|e| CoreError::Network(e.to_string()))?;
-            if !response.status().is_success() {
-                let status = response.status().as_u16();
-                return Err(CoreError::Http {
-                    status,
-                    retryable: status == 429 || (500..600).contains(&status),
-                    message: format!("media download returned HTTP {status}"),
-                });
-            }
+            let mut response = self.fetch_download_response(&stream.url)?;
             let expected = response.content_length();
             if let Some(expected) = expected {
                 if expected > MAX_DOWNLOAD_BYTES {
