@@ -2,7 +2,9 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
-## [Unreleased]
+## [1.3.2] - 2026-12-26
+
+Audio-source, recommendations, lyrics, romanization and online-library update. Audio now resolves only through the built-in JioSaavn (up to 320 kbps) and Audius catalogs — InnerTube is metadata-only — and the recommended queue is a catalog radio.
 
 ### Changed
 
@@ -11,6 +13,7 @@ All notable changes to TrK0 are documented in this file. The format follows [Kee
 - **Start Radio**: online track sheet now has a Start Radio action that replaces the queue with the seed plus its recommendations. TrK0 Flow is on by default (migration `flow-autoplay`) and de-duplicates against the current queue.
 - **Stream cache**: versioned `source:v4:` key with a title/artist/duration fingerprint; `invalidateStreamCache` clears a track's cached streams so retries resolve fresh.
 - **Source health / settings**: copy now states that YouTube Music is metadata-only; the "Prefer 320kbps" toggle only picks the 320 kbps JioSaavn tier.
+- Version bumped to `1.3.2` (versionCode `1302`).
 
 ### Fixed
 
