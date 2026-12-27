@@ -65,6 +65,7 @@ export function TrackSheet() {
             <TrackIntro data={data} />
             {data.source === "youtube" ? null : <TrackMetadata data={data} />}
             <IconActions
+              key={data.id}
               data={data}
               editArtwork={() => trackArtworkSheetRef.current?.present()}
             />
@@ -104,6 +105,7 @@ function TrackToPlaylistsSheet({ id }: { id: string }) {
 
 //#region Introduction
 function TrackIntro({ data }: { data: Track }) {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const onNowPlaying = useNavigationState(
     (s) => s.routes[s.index]?.name === "NowPlaying",
@@ -125,9 +127,27 @@ function TrackIntro({ data }: { data: Track }) {
         </Marquee>
         {data.source === "youtube" ? (
           <>
-            <StyledText dim numberOfLines={1}>
-              {data.onlineArtist ?? "—"}
-            </StyledText>
+            {data.onlineArtist ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`${t("term.artist")}: ${data.onlineArtist}`}
+                onPress={() => {
+                  TrueSheet.dismiss(TRACK_GLOBAL_SHEET_KEY);
+                  navigation.navigate("OnlineSearch", {
+                    initialQuery: data.onlineArtist!,
+                    initialFilter: "artists",
+                  });
+                }}
+              >
+                <StyledText className="text-primary" numberOfLines={1}>
+                  {data.onlineArtist}
+                </StyledText>
+              </Pressable>
+            ) : (
+              <StyledText dim numberOfLines={1}>
+                —
+              </StyledText>
+            )}
             {data.onlineAlbum ? (
               <StyledText dim numberOfLines={1}>
                 {data.onlineAlbum}

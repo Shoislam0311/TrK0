@@ -38,6 +38,11 @@ export const LocalMediaTrackConnector = {
           duration: tracks.duration,
           uri: tracks.uri,
           modificationTime: tracks.modificationTime,
+          source: tracks.source,
+          downloadPath: tracks.downloadPath,
+          externalId: tracks.externalId,
+          onlineArtist: tracks.onlineArtist,
+          onlineAlbum: tracks.onlineAlbum,
         })
         .from(tracks)
         .leftJoin(albums, eq(tracks.albumId, albums.id))

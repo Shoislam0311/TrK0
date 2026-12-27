@@ -2,6 +2,24 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.3.3] - 2026-12-27
+
+Playback-reliability, lyrics and SoundCloud update.
+
+### Added
+
+- **SoundCloud source**: third built-in no-login audio source (JioSaavn → Audius → SoundCloud) with the public `client_id` read from the SoundCloud page runtime config and cached, exact-id and search resolution, variant/unstreamable filtering, HLS (fMP4/AAC) download assembly, catalog radio top-up and related tracks. Source MIME now follows the resolved codec (AAC → `audio/mp4`, MP3 → `audio/mpeg`).
+- **Failed-stream auto-skip**: online tracks whose stream resolution fails now advance to the next queue item automatically (bounded to 5 distinct failures, never wrapping into a loop, never skipping local files).
+
+### Changed
+
+- **NetEase lyrics provider removed** — it returned Chinese lyrics/credits for non-Chinese tracks. Existing installs are migrated (`lyric-providers-v133`); cached lyrics with NetEase Chinese credit lines or clearly wrong script are cleared so lookup refetches from lrc.red/LRCLIB/Better Lyrics. Built-in provider order is now **lrc.red → LRCLIB (word-synced, synced, plain) → Better Lyrics**.
+- **Lyrics validation**: every provider result and cached lyric is checked against track metadata and script before display or caching (mismatched LRC tags, Latin-only lyrics for non-Latin titles, Chinese lyrics for non-CJK tracks). Same-title candidates without an artist credit are rejected; matching now penalizes cross-script mismatch consistently.
+- **Lyrics source override is per-track** instead of persisting globally across every song, and the source sheet only enables providers that return a valid match.
+- **Romanization fixes from multi-language song checks**: Gurmukhi long-ī sign and vowel glides (`ਵਾਲ਼ੀਏ` -> `vaaliye`), Arabic `ي`/`ة`/ayn and consonantal-yeh vowels (`قلبي` -> `qalabi`), Dravidian long e/o and word-final anusvara (`ನಿನ್ನಿಂದಲೇ`/`హృదయం` -> `ninnindale`/`hridayam`), Malayalam chillus/`ന്റ`/`റ്റ` (`നിന്റെ` -> `ninte`, `കാറ്റും` -> `kaattum`), Bengali conjuncts and common-word overrides (`শুকনো পাতার নূপুর পায়ে` -> `shukno patar nupur paye`), Marathi `ऱ` and Hindi conjunct schwa (`प्रभा` -> `prabha`, `अप्सरा` -> `apsara`), plus final-vowel shortening before trailing punctuation (`कोई?` -> `koi?`).
+- **Home, artists and downloads**: Home feed Quick picks items no longer repeat in later shelves; bulk download now reports failures even when some tracks were already downloaded and counts missing/non-online ids as failed; artist/genre group pages gained bulk download; playlist/album track sheets now support download/remove and online artist links instead of local-only edit/hide actions; search playlist rows show the playlist icon; the track sheet no longer keeps a stale download state across tracks.
+- Version bumped to `1.3.3` (versionCode `1303`).
+
 ## [1.3.2] - 2026-12-26
 
 Audio-source, recommendations, lyrics, romanization and online-library update. Audio now resolves only through the built-in JioSaavn (up to 320 kbps) and Audius catalogs — InnerTube is metadata-only — and the recommended queue is a catalog radio.

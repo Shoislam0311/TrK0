@@ -30,15 +30,6 @@ export interface LyricProvider {
  */
 export const DefaultLyricProviders: LyricProvider[] = [
   {
-    id: "builtin-netease",
-    name: "NetEase Cloud Music",
-    // Special-cased in `fetchLyricFromProvider` (search + lyric lookup).
-    endpoint: "https://music.163.com/api/search/get?s=%name%&type=1&limit=5",
-    isJSONResponse: true,
-    headers: "Referer: https://music.163.com/",
-    traversedFields: [],
-  },
-  {
     id: "builtin-lrcred",
     name: "lrc.red",
     // Special-cased in `fetchLyricFromProvider` (search + ISRC LRC lookup).
@@ -105,6 +96,8 @@ export interface LyricStore {
   hasSeededProviders: boolean;
   /** The online provider currently selected for displaying lyrics. */
   selectedProviderId: string | null;
+  /** Track the provider override belongs to; null means no override. */
+  selectedProviderTrackId: string | null;
 
   /** If we should adjust the "Now Playing" screen layout to fit more lyrics. */
   fullscreen: boolean;
@@ -120,6 +113,7 @@ export const PersistedFields: string[] = [
   "providers",
   "hasSeededProviders",
   "selectedProviderId",
+  "selectedProviderTrackId",
   "romanize",
   "karaoke",
 ] satisfies Array<keyof LyricStore>;

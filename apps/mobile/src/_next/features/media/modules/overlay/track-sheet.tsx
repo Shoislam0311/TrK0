@@ -1,14 +1,19 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { toast } from "@missingcore/ui/toast";
 import { useNavigation } from "@react-navigation/native";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Share, View } from "react-native";
 
 import { Queue } from "~/stores/Playback/actions";
 import { usePreferenceStore } from "~/stores/Preference/store";
+import {
+  deleteDownloadedTrack,
+  downloadOnlineTrack,
+} from "~/data/online/downloads";
 
 import { shareFile } from "~/lib/file-system";
 import { clearAllQueries, mutateGuard } from "~/lib/react-query";
@@ -49,9 +54,10 @@ export function TrackSheet(props: { ref: SheetRef }) {
       <ScrollableSheet ref={props.ref}>
         {data ? (
           <>
-            <Header data={data} />
+            <Header key={data.id} data={data} />
             <ArtistsLink data={data} />
             <PrimaryActions
+              key={`${data.id}:${data.downloadPath ?? ""}`}
               data={data}
               presentPlaylistSheet={() => playlistSheetRef.current?.present()}
             />
@@ -101,13 +107,26 @@ function TrackToPlaylistsSheet({
 }
 
 function Header({
-  data: { id, name, artwork, album, uri },
+  data: { id, name, artwork, album, uri, source, externalId, onlineAlbum },
 }: {
   data: MediaItem.Track;
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const sheetAction = useSheetAction();
+  const isOnline = source === "youtube";
+  const albumName = onlineAlbum || album?.name;
+  const share = async () => {
+    if (isOnline && externalId) {
+      try {
+        await Share.share({
+          message: `${name}\nhttps://music.youtube.com/watch?v=${externalId}`,
+        });
+      } catch {}
+      return;
+    }
+    await shareFile(uri);
+  };
   return (
     <View className="relative overflow-hidden rounded-t-lg">
       <Avatar src={artwork} contentFit="cover" className="h-40 w-full" />
@@ -124,9 +143,9 @@ function Header({
               onPress={sheetAction(() =>
                 navigation.navigate("Album", { id: album?.id ?? "" }),
               )}
-              disabled={!album}
+              disabled={!album || isOnline}
             >
-              <Text color="secondaryLabel">{album?.name || "—"}</Text>
+              <Text color="secondaryLabel">{albumName || "—"}</Text>
             </Pressable>
           </Marquee>
         </View>
@@ -135,7 +154,7 @@ function Header({
           <IconButton
             icon="share"
             aria-label={t("term.share")}
-            onPress={() => shareFile(uri)}
+            onPress={() => void share()}
           />
         </View>
       </View>
@@ -143,45 +162,138 @@ function Header({
   );
 }
 
-function ArtistsLink({ data: { artists } }: { data: MediaItem.Track }) {
+function ArtistsLink({ data }: { data: MediaItem.Track }) {
   const navigation = useNavigation();
   const sheetAction = useSheetAction();
-  if (!artists) return null;
-  return (
-    <>
-      {artists ? (
+  if (data.source === "youtube") {
+    const artist = data.onlineArtist?.trim();
+    if (!artist) return null;
+    return (
+      <>
         <ScrollView
           horizontal
           className="-mx-2"
           contentContainerClassName="gap-2 px-2"
         >
-          {artists.map(({ name, artwork }) => (
-            <ChipButton
-              key={name}
-              label={name}
-              onPress={sheetAction(() =>
-                navigation.navigate("Artist", { id: name }),
-              )}
-              Leading={
-                <Avatar
-                  src={artwork}
-                  fallback="face"
-                  className="m-0.5 mr-0 size-9 rounded-full"
-                />
-              }
-              filled
-              color="secondaryBackground"
-            />
-          ))}
+          <ChipButton
+            label={artist}
+            onPress={sheetAction(() =>
+              navigation.navigate("OnlineSearch", {
+                initialQuery: artist,
+                initialFilter: "artists",
+              }),
+            )}
+            Leading={
+              <Avatar
+                src={data.artwork}
+                fallback="face"
+                className="m-0.5 mr-0 size-9 rounded-full"
+              />
+            }
+            filled
+            color="secondaryBackground"
+          />
         </ScrollView>
-      ) : null}
+        <Divider />
+      </>
+    );
+  }
+  const { artists } = data;
+  if (!artists) return null;
+  return (
+    <>
+      <ScrollView
+        horizontal
+        className="-mx-2"
+        contentContainerClassName="gap-2 px-2"
+      >
+        {artists.map(({ name, artwork }) => (
+          <ChipButton
+            key={name}
+            label={name}
+            onPress={sheetAction(() =>
+              navigation.navigate("Artist", { id: name }),
+            )}
+            Leading={
+              <Avatar
+                src={artwork}
+                fallback="face"
+                className="m-0.5 mr-0 size-9 rounded-full"
+              />
+            }
+            filled
+            color="secondaryBackground"
+          />
+        ))}
+      </ScrollView>
       <Divider />
     </>
   );
 }
 
+function DownloadAction({
+  data: { id, downloadPath },
+}: {
+  data: MediaItem.Track;
+}) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const sheetAction = useSheetAction();
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [isDownloaded, setIsDownloaded] = useState(Boolean(downloadPath));
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["online", "downloads"] });
+    qc.invalidateQueries({ queryKey: ["online", "library"] });
+    qc.invalidateQueries({ queryKey: q.track.detail(id) });
+  };
+
+  const download = async () => {
+    setIsDownloading(true);
+    toast.t("feat.online.downloading");
+    try {
+      await downloadOnlineTrack(id);
+      setIsDownloaded(true);
+      toast.t("feat.online.downloaded");
+      invalidate();
+    } catch {
+      toast.tError("feat.online.downloadFailed");
+    }
+    setIsDownloading(false);
+  };
+
+  const removeDownload = async () => {
+    try {
+      await deleteDownloadedTrack(id);
+      setIsDownloaded(false);
+      toast.t("feat.online.removeDownload");
+      invalidate();
+    } catch {
+      toast.tError("err.flow.generic.title");
+    }
+  };
+
+  return isDownloaded ? (
+    <IconButton
+      icon="trash"
+      aria-label={t("feat.online.removeDownload")}
+      onPress={sheetAction(() => void removeDownload())}
+      filled
+      color="tertiaryBackgroundAlpha"
+    />
+  ) : (
+    <IconButton
+      icon="arrow-bar-to-down"
+      aria-label={t("feat.online.download")}
+      onPress={sheetAction(() => void download())}
+      disabled={isDownloading}
+      filled
+      color="tertiaryBackgroundAlpha"
+    />
+  );
+}
+
 function PrimaryActions({
-  data: { id, name },
+  data,
   presentPlaylistSheet,
 }: {
   data: MediaItem.Track;
@@ -190,11 +302,12 @@ function PrimaryActions({
   const { t } = useTranslation();
   const navigation = useNavigation();
   const sheetAction = useSheetAction();
+  const isOnline = data.source === "youtube";
   const hideTrack = useMutation({
-    mutationFn: () => LocalMediaAdapter.track.hide([id]),
+    mutationFn: () => LocalMediaAdapter.track.hide([data.id]),
     onSuccess: async () => {
       clearAllQueries();
-      await Queue.removeIds([id]);
+      await Queue.removeIds([data.id]);
     },
   });
 
@@ -207,31 +320,41 @@ function PrimaryActions({
         filled
         color="tertiaryBackground"
       />
-      <IconButton
-        icon="pencil"
-        aria-label={t("form.edit")}
-        onPress={sheetAction(() => navigation.navigate("ModifyTrack", { id }))}
-        filled
-        color="tertiaryBackgroundAlpha"
-      />
-      <IconButton
-        icon="message"
-        aria-label={t("feat.lyrics.title")}
-        onPress={sheetAction(() =>
-          navigation.navigate("LyricForm", { trackId: id }),
-        )}
-        filled
-        color="tertiaryBackgroundAlpha"
-      />
-      <ConfirmAction prompt={[t("template.entryHide", { name })]}>
-        <IconButton
-          icon="trash"
-          aria-label={t("template.entryHide", { name })}
-          onPress={sheetAction(() => mutateGuard(hideTrack))}
-          filled
-          color="tertiaryBackgroundAlpha"
-        />
-      </ConfirmAction>
+      {isOnline ? (
+        <DownloadAction data={data} />
+      ) : (
+        <>
+          <IconButton
+            icon="pencil"
+            aria-label={t("form.edit")}
+            onPress={sheetAction(() =>
+              navigation.navigate("ModifyTrack", { id: data.id }),
+            )}
+            filled
+            color="tertiaryBackgroundAlpha"
+          />
+          <IconButton
+            icon="message"
+            aria-label={t("feat.lyrics.title")}
+            onPress={sheetAction(() =>
+              navigation.navigate("LyricForm", { trackId: data.id }),
+            )}
+            filled
+            color="tertiaryBackgroundAlpha"
+          />
+          <ConfirmAction
+            prompt={[t("template.entryHide", { name: data.name })]}
+          >
+            <IconButton
+              icon="trash"
+              aria-label={t("template.entryHide", { name: data.name })}
+              onPress={sheetAction(() => mutateGuard(hideTrack))}
+              filled
+              color="tertiaryBackgroundAlpha"
+            />
+          </ConfirmAction>
+        </>
+      )}
     </View>
   );
 }

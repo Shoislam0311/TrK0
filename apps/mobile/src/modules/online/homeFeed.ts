@@ -67,6 +67,17 @@ export function homeItemToTrack(item: Trk0HomeItem): Trk0Track | null {
   };
 }
 
+/** Index of the first all-track shelf used as the Quick picks grid. */
+export function quickPickShelfIndex(
+  sections: ReadonlyArray<{ items: ReadonlyArray<{ kind: string }> }>,
+) {
+  return sections.findIndex(
+    (section) =>
+      section.items.length >= 3 &&
+      section.items.every((item) => item.kind === "track"),
+  );
+}
+
 /** Converts the playable items of a home/collection section, skipping shelves. */
 export function homeItemsToTracks(items: Trk0HomeItem[]) {
   return uniqueTracks(

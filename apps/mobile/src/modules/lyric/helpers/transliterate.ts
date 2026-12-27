@@ -43,6 +43,12 @@ type ScriptTable = {
   internalSchwaDeletion?: boolean;
   /** Shorten a word-final long ā sign to "a" (तेरा -> tera, not teraa). */
   finalLongAShortening?: boolean;
+  /** Word-final anusvara is pronounced "m" (Telugu/Kannada హృదయం -> hridayam). */
+  finalAnusvaraM?: boolean;
+  /** Insert a y/v glide when an independent vowel follows a vowel sign. */
+  vowelGlide?: boolean;
+  /** Exact-word overrides for spellings the letter rules cannot get right. */
+  lexicon?: Record<string, string>;
 };
 
 const Devanagari: ScriptTable = {
@@ -118,6 +124,8 @@ const Devanagari: ScriptTable = {
     स: "s",
     ह: "h",
     ळ: "l",
+    ऱ: "r",
+    ऴ: "zh",
     "\u0958": "q",
     "\u0959": "kh",
     "\u095a": "gh",
@@ -260,6 +268,12 @@ const Bengali: ScriptTable = {
   },
   inherentVowel: "a",
   finalSchwaDeletion: true,
+  lexicon: {
+    শুকনো: "shukno",
+    ঝিলমিল: "jhilmil",
+    উড়নী: "urni",
+    উড়নি: "urni",
+  },
 };
 
 const Gurmukhi: ScriptTable = {
@@ -279,7 +293,7 @@ const Gurmukhi: ScriptTable = {
   vowelSigns: {
     "ਾ": "aa",
     "ਿ": "i",
-    "ી": "i",
+    "ੀ": "i",
     "ੁ": "u",
     "ੂ": "u",
     "ੇ": "e",
@@ -354,6 +368,7 @@ const Gurmukhi: ScriptTable = {
   },
   inherentVowel: "a",
   finalSchwaDeletion: true,
+  vowelGlide: true,
 };
 
 const Gujarati: ScriptTable = {
@@ -546,10 +561,10 @@ const Tamil: ScriptTable = {
     உ: "u",
     ஊ: "uu",
     எ: "e",
-    ஏ: "ee",
+    ஏ: "e",
     ஐ: "ai",
     ஒ: "o",
-    ஓ: "oo",
+    ஓ: "o",
     ஔ: "au",
   },
   vowelSigns: {
@@ -559,15 +574,15 @@ const Tamil: ScriptTable = {
     "ு": "u",
     "ூ": "uu",
     "ெ": "e",
-    "ே": "ee",
+    "ே": "e",
     "ை": "ai",
     "ொ": "o",
-    "ோ": "oo",
+    "ோ": "o",
     "ௌ": "au",
   },
   vowelSignCombinations: {
     "\u0bc6\u0bbe": "o",
-    "\u0bc7\u0bbe": "oo",
+    "\u0bc7\u0bbe": "o",
     "\u0bc6\u0bd7": "au",
   },
   consonants: {
@@ -623,10 +638,10 @@ const Telugu: ScriptTable = {
     ఊ: "uu",
     ఋ: "ri",
     ఎ: "e",
-    ఏ: "ee",
+    ఏ: "e",
     ఐ: "ai",
     ఒ: "o",
-    ఓ: "oo",
+    ఓ: "o",
     ఔ: "au",
   },
   vowelSigns: {
@@ -637,10 +652,10 @@ const Telugu: ScriptTable = {
     "ూ": "u",
     "ృ": "ri",
     "ె": "e",
-    "ే": "ee",
+    "ే": "e",
     "ై": "ai",
     "ొ": "o",
-    "ో": "oo",
+    "ో": "o",
     "ౌ": "au",
   },
   vowelSignCombinations: {
@@ -701,6 +716,7 @@ const Telugu: ScriptTable = {
   },
   virama: "్",
   inherentVowel: "a",
+  finalAnusvaraM: true,
 };
 
 const Kannada: ScriptTable = {
@@ -714,10 +730,10 @@ const Kannada: ScriptTable = {
     ಊ: "uu",
     ಋ: "ri",
     ಎ: "e",
-    ಏ: "ee",
+    ಏ: "e",
     ಐ: "ai",
     ಒ: "o",
-    ಓ: "oo",
+    ಓ: "o",
     ಔ: "au",
   },
   vowelSigns: {
@@ -728,10 +744,10 @@ const Kannada: ScriptTable = {
     "ೂ": "u",
     "ೃ": "ri",
     "ೆ": "e",
-    "ೇ": "ee",
+    "ೇ": "e",
     "ೈ": "ai",
     "ೊ": "o",
-    "ೋ": "oo",
+    "ೋ": "o",
     "ೌ": "au",
   },
   vowelSignCombinations: {
@@ -793,6 +809,7 @@ const Kannada: ScriptTable = {
   },
   virama: "್",
   inherentVowel: "a",
+  finalAnusvaraM: true,
 };
 
 const Malayalam: ScriptTable = {
@@ -806,10 +823,10 @@ const Malayalam: ScriptTable = {
     ഊ: "uu",
     ഋ: "ri",
     എ: "e",
-    ഏ: "ee",
+    ഏ: "e",
     ഐ: "ai",
     ഒ: "o",
-    ഓ: "oo",
+    ഓ: "o",
     ഔ: "au",
   },
   vowelSigns: {
@@ -820,15 +837,15 @@ const Malayalam: ScriptTable = {
     "ൂ": "u",
     "ൃ": "ri",
     "െ": "e",
-    "േ": "ee",
+    "േ": "e",
     "ൈ": "ai",
     "ൊ": "o",
-    "ോ": "oo",
+    "ോ": "o",
     "ൌ": "au",
   },
   vowelSignCombinations: {
     "\u0d46\u0d3e": "o",
-    "\u0d47\u0d3e": "oo",
+    "\u0d47\u0d3e": "o",
     "\u0d46\u0d57": "au",
   },
   consonants: {
@@ -875,8 +892,7 @@ const Malayalam: ScriptTable = {
     ൾ: "l",
     ൿ: "k",
   },
-  marks: { "ം": "n", "ഃ": "h", "ഁ": "n", "്": "", "ൗ": "au" },
-  finalSchwaDeletion: true,
+  marks: { "ം": "m", "ഃ": "h", "ഁ": "n", "്": "", "ൗ": "au" },
   digits: {
     "൦": "0",
     "൧": "1",
@@ -939,7 +955,7 @@ const Arabic: ScriptTable = {
     ض: "z",
     ط: "t",
     ظ: "z",
-    ع: "a",
+    ع: "",
     غ: "gh",
     ف: "f",
     ق: "q",
@@ -952,9 +968,9 @@ const Arabic: ScriptTable = {
     ه: "h",
     ہ: "h",
     ھ: "h",
-    ة: "h",
-    ۃ: "h",
-    ۂ: "h",
+    ة: "a",
+    ۃ: "a",
+    ۂ: "a",
     ء: "'",
     چ: "ch",
     پ: "p",
@@ -1681,6 +1697,21 @@ function isBoundary(char: string | undefined) {
   return false;
 }
 
+function matchLexiconWord(chars: string[], index: number, table: ScriptTable) {
+  if (!table.lexicon) return undefined;
+  if (index > 0 && !isBoundary(chars[index - 1])) return undefined;
+  for (const [native, roman] of Object.entries(table.lexicon)) {
+    const wordChars = [...native];
+    if (wordChars.length === 0) continue;
+    if (!wordChars.every((c, offset) => chars[index + offset] === c)) continue;
+    if (!isBoundary(chars[index + wordChars.length])) continue;
+    return { roman, length: wordChars.length };
+  }
+  return undefined;
+}
+
+const ArabicScriptRegex = /[\u0600-\u06ff\u0750-\u077f]/;
+
 /** True when the consonant at `index` starts a word (not a suffix/cluster). */
 function isWordInitial(chars: string[], index: number) {
   if (index <= 0) return true;
@@ -1711,6 +1742,14 @@ function hasFollowingCV(chars: string[], index: number, table: ScriptTable) {
 const UrduWordLexicon: Record<string, string> = {
   ا: "a",
   آ: "aa",
+  افریں: "afreen",
+  آنکھوں: "aankhon",
+  سوا: "siwa",
+  على: "ala",
+  إلى: "ila",
+  عني: "anni",
+  ولا: "wala",
+  ولو: "walaw",
   میں: "mein",
   ہے: "hai",
   ہیں: "hain",
@@ -1831,14 +1870,58 @@ const UrduWordLexicon: Record<string, string> = {
   صدا: "sada",
   دور: "door",
   پاس: "paas",
+  پیار: "pyaar",
+  تیری: "teri",
+  یادیں: "yaadein",
+  ساری: "saari",
+  باتیں: "baatein",
+  تجھ: "tujh",
+  تجھے: "tujhe",
+  مجھ: "mujh",
+  مجھے: "mujhe",
+  کس: "kis",
+  بے: "be",
+  بتا: "bata",
+  طرح: "tarah",
+  ٹوٹا: "toota",
+  چاہا: "chaaha",
+  پوجا: "pooja",
+  جیا: "jiya",
+  بسایا: "basaya",
+  گنوایا: "ganwaaya",
+  پایا: "paaya",
+  کہوں: "kahoon",
+  بھلاؤں: "bhulaoon",
+  ہائے: "haye",
 };
+
+const ArabicDiacritics = /[\u0640\u064b-\u065f\u0670]/g;
+const ArabicVowelLetters = new Set([
+  "ا",
+  "آ",
+  "أ",
+  "إ",
+  "ى",
+  "و",
+  "ی",
+  "ي",
+  "ے",
+  "ۓ",
+  "ۀ",
+  "ة",
+  "ۃ",
+  "ۂ",
+  "ؤ",
+  "ئ",
+]);
 
 /**
  * Urdu/Arabic-script romanization: dictionary words first (function words,
  * common nouns), then letter-by-letter. Arabic script omits short vowels, so
  * a naive table gives consonant clusters (دل کی بات -> dl ky bat). Inserting a
- * default "a"/"i" vowel after a consonant cluster before a word boundary
- * makes the output readable without claiming to be a full Urdu lexicon.
+ * default "a" vowel between consonants, treating ھ as an aspirate digraph and
+ * ی before ا/آ/و as consonant y keeps the output readable without claiming to
+ * be a full Urdu lexicon.
  */
 function transliterateArabic(text: string, lexicon: Record<string, string>) {
   const words = text.split(/(\s+)/);
@@ -1852,44 +1935,90 @@ function transliterateArabic(text: string, lexicon: Record<string, string>) {
         /^([^\u0600-\u06ff\u0750-\u077f]*)((?:(?![،؛؟۔])[\u0600-\u06ff\u0750-\u077f])+)(.*)$/,
       );
       if (!match) return token;
-      const [, prefix, core, suffix] = match;
-      const known = lexicon[core!];
+      const [, prefix, rawCore, suffix] = match;
+      const core = rawCore!.replace(ArabicDiacritics, "");
+      const known = lexicon[core];
       if (known) return `${prefix}${known}${suffix}`;
       // Letter-by-letter with a default vowel between consonants to avoid
       // unpronounceable clusters (e.g. دل -> dil, بات -> baat).
-      const letters = [...core!].filter(
-        (ch) =>
-          ch !== "\u0640" && // tatweel
-          ch !== "\u0621" && // standalone hamza
-          ch !== "\u0651" && // shadda
-          ch !== "\u0652" && // sukun
-          ch !== "\u064e" &&
-          ch !== "\u0650" &&
-          ch !== "\u064f",
-      );
+      const letters = [...core].filter((ch) => ch !== "\u0621"); // standalone hamza
+      const yAsConsonant = (index: number, prevConsonant: boolean) => {
+        if (letters[index] !== "ی" && letters[index] !== "ي") return false;
+        if (!prevConsonant) return true;
+        const after = letters[index + 1];
+        return after === "ا" || after === "آ" || after === "و";
+      };
       let out = "";
       let prevConsonant = false;
       const consonants = Arabic.consonants;
       for (let i = 0; i < letters.length; i++) {
         const ch = letters[i]!;
         const next = letters[i + 1];
+        if (ch === "ی" || ch === "ي") {
+          if (yAsConsonant(i, prevConsonant)) {
+            out += "y";
+            prevConsonant = true;
+            if (
+              next !== undefined &&
+              !ArabicVowelLetters.has(next) &&
+              next !== "ھ" &&
+              consonants[next] !== undefined
+            ) {
+              out += "a";
+            }
+          } else if (prevConsonant) {
+            out += "i";
+            prevConsonant = false;
+          } else {
+            out += "y";
+            prevConsonant = true;
+          }
+          continue;
+        }
         if (
           ch === "ا" ||
           ch === "آ" ||
-          ch === "ی" ||
-          ch === "و" ||
-          ch === "ے"
+          ch === "أ" ||
+          ch === "إ" ||
+          ch === "ى"
         ) {
-          if (ch === "ا" || ch === "آ") {
-            out += i === 0 ? "a" : "aa";
-          } else if (ch === "ی") {
-            out += prevConsonant ? "i" : "y";
-          } else if (ch === "ے") {
-            out += "e";
-          } else {
-            out += prevConsonant ? "u" : "w";
-          }
+          if (ch === "إ") out += "i";
+          else if (ch === "أ") out += "a";
+          else if (ch === "ا") {
+            const before = letters[i - 1];
+            out += i === 0 || before === "ع" || before === "ء" ? "a" : "aa";
+          } else out += "aa";
           prevConsonant = false;
+          continue;
+        }
+        if (ch === "ے" || ch === "ۓ" || ch === "ۀ") {
+          out += "e";
+          prevConsonant = false;
+          continue;
+        }
+        if (ch === "و") {
+          out += prevConsonant ? "u" : "w";
+          prevConsonant = false;
+          continue;
+        }
+        if (ch === "ؤ") {
+          out += "o";
+          prevConsonant = false;
+          continue;
+        }
+        if (ch === "ئ") {
+          if (next !== undefined && ArabicVowelLetters.has(next)) {
+            out += "y";
+            prevConsonant = true;
+          } else {
+            out += "i";
+            prevConsonant = false;
+          }
+          continue;
+        }
+        if (ch === "ھ") {
+          out += "h";
+          prevConsonant = true;
           continue;
         }
         const consonant = consonants[ch];
@@ -1899,9 +2028,37 @@ function transliterateArabic(text: string, lexicon: Record<string, string>) {
           continue;
         }
         out += consonant;
-        // Arabic script omits short vowels: insert a default "a" between two
-        // consonants (دل -> dil handled by lexicon; بات -> baat by alif).
-        if (next && consonants[next] !== undefined) out += "a";
+        const nextNext = letters[i + 2];
+        const nextIsConsonantalY =
+          (next === "ی" || next === "ي") &&
+          (nextNext === "ا" || nextNext === "آ" || nextNext === "و");
+        if (next === "ھ") {
+          // Aspirated digraph: بھ -> bh, جھ -> jh, کھ -> kh, ...
+          out += "h";
+          i++;
+          const after = letters[i + 1];
+          if (
+            after !== undefined &&
+            !ArabicVowelLetters.has(after) &&
+            after !== "ھ" &&
+            consonants[after] !== undefined
+          ) {
+            out += "a";
+          }
+        } else if (nextIsConsonantalY) {
+          // ح ي ا ت ي -> hayaati (the yeh is a consonant, so keep the vowel before it).
+          if (consonant !== "") out += "a";
+        } else if (
+          consonant !== "" &&
+          next !== undefined &&
+          !ArabicVowelLetters.has(next) &&
+          next !== "ھ" &&
+          consonants[next] !== undefined
+        ) {
+          // Arabic script omits short vowels: insert a default "a" between
+          // two consonants (دل -> dil handled by lexicon; بات -> baat by alif).
+          out += "a";
+        }
         prevConsonant = true;
       }
       return `${prefix}${out}${suffix}`;
@@ -1928,7 +2085,7 @@ function transliterate(text: string): string {
 
   // No `String.prototype.normalize` dependency: Android JS engines may omit it.
   // Arabic-script (Urdu) text: dictionary words first, then letter rules.
-  if (tableFor(text.codePointAt(0) ?? 0) === Arabic) {
+  if (ArabicScriptRegex.test(text)) {
     return transliterateArabic(text, UrduWordLexicon);
   }
   const chars = [...text];
@@ -2067,6 +2224,13 @@ function transliterate(text: string): string {
       continue;
     }
 
+    const lexiconWord = matchLexiconWord(chars, index, table);
+    if (lexiconWord) {
+      output += lexiconWord.roman;
+      index += lexiconWord.length - 1;
+      continue;
+    }
+
     if (table.geminationMark && char === table.geminationMark) {
       pendingGeminate = true;
       continue;
@@ -2086,6 +2250,22 @@ function transliterate(text: string): string {
         const first = consonant.match(/^[a-z]/)?.[0];
         if (first) consonant = first + consonant;
         pendingGeminate = false;
+      }
+      // Palatal nasal in a conjunct is "n" (চঞ্চল -> chanchal), not "ny".
+      if (afterNukta === table.virama && consonant === "ny") consonant = "n";
+      // Malayalam ന്റ -> nte and റ്റ -> tta (alveolar stop, not "r").
+      if (table === Malayalam && afterNukta === table.virama) {
+        const nextConsonant = chars[nextIndex + 1];
+        if (char === "ന" && nextConsonant === "റ") {
+          output += "nt";
+          index = nextIndex + 1;
+          continue;
+        }
+        if (char === "റ" && nextConsonant === "റ") {
+          output += "tt";
+          index = nextIndex + 1;
+          continue;
+        }
       }
       output += consonant;
 
@@ -2111,7 +2291,12 @@ function transliterate(text: string): string {
           nextIndex === chars.length - 1 ||
           isBoundary(afterSign) ||
           (isNasal && isBoundary(afterAfterSign));
-        if (table.finalLongAShortening && afterNukta === "ा" && isFinalSign) {
+        if (
+          table.finalLongAShortening &&
+          afterNukta &&
+          table.vowelSigns[afterNukta] === "aa" &&
+          isFinalSign
+        ) {
           signValue = "a";
         } else if (
           table.finalLongAShortening &&
@@ -2124,12 +2309,15 @@ function transliterate(text: string): string {
         }
         output += signValue;
         if (index !== nextIndex + 1) index = nextIndex;
+      } else if ("ൺൻർൽൾൿ".includes(char)) {
+        // Malayalam chillus are pure consonants; no inherent vowel.
       } else if (table.finalSchwaDeletion && isBoundary(afterNukta)) {
         // Silent word-final schwa (e.g. आज -> "aaj", रात -> "raat").
         if (hasNukta) index = nextIndex - 1;
       } else if (
         table.internalSchwaDeletion &&
         !isWordInitial(chars, index) &&
+        chars[index - 1] !== table.virama &&
         hasFollowingCV(chars, index, table)
       ) {
         // Hindi schwa syncope (मुझको -> mujhko, कजरा -> kajra).
@@ -2148,17 +2336,29 @@ function transliterate(text: string): string {
         prev !== undefined &&
         (table.vowelSigns[prev] !== undefined ||
           table.independentVowels[prev] !== undefined);
-      // Word-final independent long ī shortens (कोई -> koi).
+      // Word-final independent long ī shortens (कोई -> koi, ગઈ -> gai).
       if (
-        (char === "ई" || char === "ഈ") &&
-        index === chars.length - 1 &&
-        vowel.length > 1
+        vowel === "ii" &&
+        (index === chars.length - 1 || isBoundary(chars[index + 1]))
       ) {
-        vowel = vowel[0]!;
+        vowel = "i";
+      } else if (
+        table.vowelGlide &&
+        prevIsVowel &&
+        (vowel === "e" || vowel === "ai")
+      ) {
+        // ਵਾਲ਼ੀਏ -> vaaliye, ਆਏ -> aaye.
+        vowel = `y${vowel}`;
+      } else if (
+        table.vowelGlide &&
+        prevIsVowel &&
+        (vowel === "o" || vowel === "au")
+      ) {
+        vowel = `v${vowel}`;
       } else if (
         table.finalLongAShortening &&
         char === "आ" &&
-        index === chars.length - 1
+        (index === chars.length - 1 || isBoundary(chars[index + 1]))
       ) {
         // हुआ -> hua, दुआ -> dua.
         vowel = "a";
@@ -2188,7 +2388,7 @@ function transliterate(text: string): string {
         index++;
       } else if (
         table.finalLongAShortening &&
-        char === "ा" &&
+        table.vowelSigns[char] === "aa" &&
         (index === chars.length - 1 || isBoundary(next))
       ) {
         // Word-final long ā shortens in Hindi (तेरा -> tera, पिया -> piya,
@@ -2202,7 +2402,23 @@ function transliterate(text: string): string {
         output += table.vowelSigns[char];
       }
     } else if (table.marks?.[char] !== undefined) {
-      output += table.marks[char];
+      let mark = table.marks[char]!;
+      if (mark === "n") {
+        const nextChar = chars[index + 1];
+        const nextRoman = nextChar ? table.consonants[nextChar] : undefined;
+        if (
+          nextRoman === "p" ||
+          nextRoman === "ph" ||
+          nextRoman === "b" ||
+          nextRoman === "bh" ||
+          nextRoman === "m"
+        ) {
+          mark = "m";
+        } else if (table.finalAnusvaraM && isBoundary(nextChar)) {
+          mark = "m";
+        }
+      }
+      output += mark;
     } else if (table.digits?.[char] !== undefined) {
       output += table.digits[char];
     } else if (char === table.virama) {

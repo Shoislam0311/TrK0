@@ -11,7 +11,7 @@ import { createLyric, updateLyric } from "~/data/lyric/api";
 import { playbackStore } from "~/stores/Playback/store";
 import { lyricStore } from "../core/store";
 import { fetchLyricFromProvider } from "../core/data";
-import { isClearlyMismatchedLyric } from "../core/matching";
+import { isAcceptableLyricForTrack } from "../core/matching";
 
 import { queryClient } from "~/lib/react-query";
 import { bgWait } from "~/utils/promise";
@@ -31,15 +31,14 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
   if (inFlightTracks.has(activeTrack.id)) return;
   inFlightTracks.add(activeTrack.id);
   try {
-    // Skip tracks that already have lyrics cached locally, unless the cached
-    // LRC header tags clearly belong to a different song (never delete the
-    // cached text on a guess; a good fetch below replaces it).
+    // Skip tracks that already have acceptable lyrics cached locally. Never
+    // delete suspicious cached text on a guess; a good fetch below replaces it.
     const cached = await db.query.lyrics.findFirst({
       where: (fields, { eq }) => eq(fields.trackId, activeTrack.id),
       columns: { trackId: true, lyricText: true },
     });
     if (abortController.signal.aborted) return;
-    if (cached && !isClearlyMismatchedLyric(activeTrack, cached.lyricText)) {
+    if (cached && isAcceptableLyricForTrack(activeTrack, cached.lyricText)) {
       return;
     }
 
@@ -86,7 +85,10 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
             provider,
             abortController.signal,
           );
-          if (candidate?.trim()) {
+          if (
+            candidate?.trim() &&
+            isAcceptableLyricForTrack(activeTrack, candidate)
+          ) {
             foundLyrics = candidate;
             break;
           }

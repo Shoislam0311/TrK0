@@ -45,6 +45,11 @@ export namespace MediaItem {
   export interface Track extends SchemaBase {
     album: SchemaBase | null;
     artists: SchemaBase[] | null;
+    source?: string | null;
+    downloadPath?: string | null;
+    externalId?: string | null;
+    onlineArtist?: string | null;
+    onlineAlbum?: string | null;
 
     duration: number;
     uri: string;

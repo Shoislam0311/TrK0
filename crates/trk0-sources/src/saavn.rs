@@ -24,8 +24,8 @@ use serde_json::Value;
 
 use crate::http::SourceHttp;
 use crate::{
-    content_words, decode_entities, pick_highest_quality, score_candidate, shared_words, words,
-    QualityLink, ResolvedSource, SourceError,
+    content_words, decode_entities, is_variant_title, pick_highest_quality, score_candidate,
+    shared_words, words, QualityLink, ResolvedSource, SourceError,
 };
 
 /// Public JioSaavn web API endpoint.
@@ -44,28 +44,6 @@ const MAX_RELATED: usize = 30;
 /// Quality tiers of the JioSaavn download-URL chain.
 const TIERS: [(&str, u32); 5] =
     [("_12", 12), ("_48", 48), ("_96", 96), ("_160", 160), ("_320", 320)];
-
-/// Words that mark a different recording when absent from the requested title.
-const VARIANT_MARKERS: &[&str] = &[
-    "karaoke",
-    "instrumental",
-    "cover",
-    "tribute",
-    "remix",
-    "mashup",
-    "medley",
-    "slowed",
-    "nightcore",
-    "sped",
-    "8d",
-    "lullaby",
-    "piano",
-    "music box",
-    "reverb",
-    "ringtone",
-    "originally",
-    "performed",
-];
 
 /// Stateless JioSaavn client.
 #[derive(Clone)]
@@ -1126,36 +1104,6 @@ fn is_saavn_song_id(value: &str) -> bool {
         && value
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-}
-
-/// True when `candidate` adds a variant marker (cover, karaoke, remix, ...)
-/// that the requested title does not have.
-fn is_variant_title(candidate: &str, requested: &str) -> bool {
-    let candidate_words = words(candidate);
-    if candidate_words.is_empty() {
-        return true;
-    }
-    let requested_words = words(requested);
-    for marker in VARIANT_MARKERS {
-        let marker_words: Vec<&str> = marker.split(' ').collect();
-        let in_candidate = if marker_words.len() == 1 {
-            candidate_words.iter().any(|word| word == marker_words[0])
-        } else {
-            format!(" {} ", candidate_words.join(" ")).contains(&format!(" {} ", marker))
-        };
-        if !in_candidate {
-            continue;
-        }
-        let in_requested = if marker_words.len() == 1 {
-            requested_words.iter().any(|word| word == marker_words[0])
-        } else {
-            format!(" {} ", requested_words.join(" ")).contains(&format!(" {} ", marker))
-        };
-        if !in_requested {
-            return true;
-        }
-    }
-    false
 }
 
 fn title_key(title: &str) -> String {

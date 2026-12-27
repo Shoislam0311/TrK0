@@ -8,6 +8,7 @@ import {
   homeItemToTrack,
   homeTrackArtist,
   homeTrackDurationMs,
+  quickPickShelfIndex,
   uniqueTracks,
 } from "./homeFeed";
 
@@ -15,15 +16,21 @@ describe("online home feed helpers", () => {
   it("cleans YouTube Music track subtitles into artist names", () => {
     expect(homeTrackArtist("Mariah Carey • 2.6B plays")).toBe("Mariah Carey");
     expect(homeTrackArtist("Song • Oasis • 4:19")).toBe("Oasis");
+    expect(homeTrackArtist("Video • 1:02")).toBe("");
+    expect(homeTrackArtist("Artist • 2.6B plays • 4:19")).toBe("Artist");
+    expect(homeTrackArtist("")).toBe("");
   });
 
   it("reads track duration tokens from subtitles", () => {
     expect(homeTrackDurationMs("Oasis • 4:19")).toBe(259_000);
     expect(homeTrackDurationMs("Blur • 1:02:03")).toBe(3_723_000);
+    expect(homeTrackDurationMs("Blur • 01:02:03")).toBe(3_723_000);
     expect(homeTrackDurationMs("Mariah Carey • 2.6B plays")).toBeNull();
     expect(homeTrackDurationMs("Artist • 4:99")).toBeNull();
     expect(homeTrackDurationMs("Artist • 1:99:59")).toBeNull();
     expect(homeTrackDurationMs("Artist • 0:00")).toBeNull();
+    expect(homeTrackDurationMs("Artist • 4:19")).toBe(259_000);
+    expect(homeTrackDurationMs("Artist • (4:19)")).toBeNull();
   });
 
   it("converts only playable track home items", () => {
@@ -109,6 +116,24 @@ describe("online home feed helpers", () => {
     expect(homeItemMediaType("browse")).toBe("playlist");
   });
 
+  it("finds the first sufficiently-sized all-track shelf for Quick picks", () => {
+    const item = (kind: string) => ({ kind });
+    expect(quickPickShelfIndex([])).toBe(-1);
+    expect(
+      quickPickShelfIndex([
+        { items: [item("playlist"), item("playlist"), item("playlist")] },
+        { items: [item("track"), item("track")] },
+        { items: [item("track"), item("track"), item("track")] },
+        { items: [item("track"), item("track"), item("track")] },
+      ]),
+    ).toBe(2);
+    expect(
+      quickPickShelfIndex([
+        { items: [item("track"), item("track"), item("playlist")] },
+      ]),
+    ).toBe(-1);
+  });
+
   it("deduplicates tracks while keeping order", () => {
     const track = (id: string) => ({
       id,
@@ -124,5 +149,50 @@ describe("online home feed helpers", () => {
     expect(
       uniqueTracks([track("a"), track("b"), track("a")]).map((t) => t.id),
     ).toEqual(["a", "b"]);
+    expect(uniqueTracks([track(""), track("c")]).map((t) => t.id)).toEqual([
+      "c",
+    ]);
+  });
+
+  it("converts, dedupes and drops non-track section items", () => {
+    const tracks = homeItemsToTracks([
+      {
+        id: "v1",
+        title: "Song 1",
+        subtitle: "Artist • 3:10",
+        thumbnailUrl: null,
+        kind: "track",
+        browseId: null,
+      },
+      {
+        id: "v1",
+        title: "Song 1 duplicate",
+        subtitle: "Artist • 3:10",
+        thumbnailUrl: null,
+        kind: "track",
+        browseId: null,
+      },
+      {
+        id: "PL1",
+        title: "Playlist",
+        subtitle: "Artist",
+        thumbnailUrl: null,
+        kind: "playlist",
+        browseId: "VLPL1",
+      },
+      {
+        id: "v2",
+        title: "Song 2",
+        subtitle: "Other Artist • 4:00",
+        thumbnailUrl: null,
+        kind: "track",
+        browseId: null,
+      },
+    ]);
+    expect(tracks.map((track) => track.id)).toEqual(["v1", "v2"]);
+    expect(tracks[0]).toMatchObject({
+      artist: "Artist",
+      durationMs: 190_000,
+    });
   });
 });

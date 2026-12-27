@@ -9,10 +9,10 @@ import { View } from "react-native";
 import type { Trk0Track } from "@trk0/core";
 import { searchOnline } from "~/data/online/api";
 import {
+  libraryTrackToTrk0,
   useDownloadedTracks,
   useHistory,
   useLibraryGroups,
-  type LibraryTrack,
 } from "~/data/online/library";
 import { useOnlineHome } from "~/data/online/queries";
 import { playOnlineTracks } from "../actions";
@@ -21,6 +21,7 @@ import {
   homeItemMediaType,
   homeItemsToTracks,
   homeItemToTrack,
+  quickPickShelfIndex,
   uniqueTracks,
 } from "../homeFeed";
 
@@ -33,20 +34,6 @@ import { Ripple } from "~/components/Base/Pressable";
 import { FilledIconButton } from "~/components/Form/Button/Icon";
 import { Em, TEm, StyledText } from "~/components/Typography/StyledText";
 import { MediaImage } from "~/modules/media/components/MediaImage";
-
-function libraryTrackToTrk0(track: LibraryTrack): Trk0Track {
-  return {
-    id: track.externalId ?? track.id.replace(/^yt-/, ""),
-    title: track.name,
-    artist: track.onlineArtist ?? "",
-    album: track.onlineAlbum,
-    durationMs: track.duration > 0 ? track.duration * 1000 : null,
-    thumbnailUrl: track.altArtwork,
-    artistId: null,
-    albumId: null,
-    genre: track.onlineGenre ?? null,
-  };
-}
 
 export default function OnlineHome() {
   const { t } = useTranslation();
@@ -62,14 +49,10 @@ export default function OnlineHome() {
 
   // Use a song-only YouTube Music shelf as the "Quick picks" grid instead of
   // repeating the same tracks in a second shelf below it.
-  const quickPickShelfIndex = ytSections.findIndex(
-    (section) =>
-      section.items.length >= 3 &&
-      section.items.every((item) => item.kind === "track"),
-  );
+  const ytQuickPickIndex = quickPickShelfIndex(ytSections);
   const quickPickYtTracks =
-    quickPickShelfIndex >= 0
-      ? ytSections[quickPickShelfIndex]!.items.map(homeItemToTrack).filter(
+    ytQuickPickIndex >= 0
+      ? ytSections[ytQuickPickIndex]!.items.map(homeItemToTrack).filter(
           (track): track is Trk0Track => !!track,
         )
       : [];
@@ -121,9 +104,15 @@ export default function OnlineHome() {
     .filter((section) => section.tracks.length > 0);
 
   // Each YouTube Music home item appears in the first shelf that claims it.
-  const seenYtItems = new Set<string>();
+  const seenYtItems = new Set<string>(
+    ytQuickPickIndex >= 0
+      ? ytSections[ytQuickPickIndex]!.items.map(
+          (item) => `${item.kind}:${item.id}`,
+        )
+      : [],
+  );
   const ytShelves = ytSections
-    .filter((_, index) => index !== quickPickShelfIndex)
+    .filter((_, index) => index !== ytQuickPickIndex)
     .map((section) => ({
       title: section.title || t("feat.online.recommendedForYou"),
       items: section.items.filter((item) => {

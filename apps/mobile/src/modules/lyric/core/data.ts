@@ -14,6 +14,7 @@ import {
   MIN_LYRIC_SCORE,
   cleanArtistName,
   cleanTrackTitle,
+  isAcceptableLyricForTrack,
   scoreLyricCandidate,
   type LyricMatchCandidate,
 } from "./matching";
@@ -166,55 +167,6 @@ function searchTrack(track: Track): Track {
   };
 }
 
-/** NetEase needs a search request followed by a lyric request. */
-async function fetchNeteaseLyrics(rawTrack: Track, signal: AbortSignal) {
-  const track = searchTrack(rawTrack);
-  const query = encodeURIComponent(
-    [track.name, getArtistsString(track.artists, "")].filter(Boolean).join(" "),
-  );
-  const headers = {
-    "User-Agent": providerUserAgent(),
-    Referer: "https://music.163.com/",
-  };
-
-  const searchRes = await fetch(
-    `https://music.163.com/api/search/get?s=${query}&type=1&limit=5`,
-    { headers, signal },
-  );
-  if (!searchRes.ok) return null;
-  const searchData = await searchRes.json();
-  const songs: unknown[] = Array.isArray(searchData?.result?.songs)
-    ? searchData.result.songs
-    : [];
-  const ranked = rankCandidates(track, songs, "ms").slice(0, 3);
-  if (ranked.length === 0) return null;
-
-  // Try a few top matches; the first match may be an instrumental/cover with
-  // empty lyrics while a later result has the actual lyric.
-  for (const { item } of ranked) {
-    const song = asJsonObject(item);
-    const id = song?.id;
-    if (typeof id !== "number" && typeof id !== "string") continue;
-    try {
-      const lyricRes = await fetch(
-        `https://music.163.com/api/song/lyric?id=${id}&lv=1&kv=1&tv=-1`,
-        { headers, signal },
-      );
-      if (!lyricRes.ok) continue;
-      const lyricData = await lyricRes.json();
-      //? Keep the native lyric only. `tlyric` is a translation and `romalrc`
-      //? is a romanization; if the native lyric is missing, let the next
-      //? provider run instead of substituting a translation.
-      const lyrics = lyricData?.lrc?.lyric;
-      if (typeof lyrics === "string" && lyrics.trim()) return lyrics;
-    } catch (err) {
-      if (signal.aborted) return null;
-      console.log("[Lyrics] NetEase lyric fetch failed.", err);
-    }
-  }
-  return null;
-}
-
 /** Base URL of the configured lrc.red endpoint (`https://lrc.red/...`). */
 function lrcRedBase(endpoint: string) {
   try {
@@ -276,7 +228,7 @@ async function fetchLrcRedLyrics(
       );
       if (!response.ok) continue;
       const text = await response.text();
-      if (text.trim()) return text;
+      if (text.trim() && isAcceptableLyricForTrack(track, text)) return text;
     } catch (err) {
       if (signal.aborted) return null;
       console.log("[Lyrics] lrc.red lyric fetch failed.", err);
@@ -314,9 +266,6 @@ async function fetchLyricFromProviderInner(
   { id, endpoint, headers, isJSONResponse, traversedFields }: LyricProvider,
   signal: AbortSignal,
 ): Promise<string | null> {
-  if (id === "builtin-netease") {
-    return fetchNeteaseLyrics(track, signal);
-  }
   if (id === "builtin-lrcred") {
     return fetchLrcRedLyrics(
       track,
@@ -338,20 +287,18 @@ async function fetchLyricFromProviderInner(
   const data = await (isJSONResponse ? response.json() : response.text());
 
   // Return response as we expect it to be a string.
-  if (!isJSONResponse) return data || null;
+  if (!isJSONResponse) {
+    if (typeof data !== "string" || !data.trim()) return null;
+    return isAcceptableLyricForTrack(track, data) ? data : null;
+  }
 
   try {
     // Search endpoints return an array of candidates; try the best metadata
     // match first and skip clearly mismatched tracks. If the hit has an empty
     // requested field (e.g. LRCLIB without word-sync), the next match is tried.
     const candidates: unknown[] = Array.isArray(data) ? data : [data];
-    const durationUnit: DurationUnit = id.startsWith("builtin-lrclib")
-      ? "s"
-      : id === "builtin-lrcred"
-        ? "s"
-        : id === "builtin-netease"
-          ? "ms"
-          : "auto";
+    const durationUnit: DurationUnit =
+      id.startsWith("builtin-lrclib") || id === "builtin-lrcred" ? "s" : "auto";
     // Only built-in responses carry predictable metadata keys; custom
     // providers keep their original response order.
     const ranked = id.startsWith("builtin-")
@@ -364,7 +311,11 @@ async function fetchLyricFromProviderInner(
         traversalObj = (traversalObj as JsonObject)[fieldName];
         if (Array.isArray(traversalObj)) traversalObj = traversalObj[0];
       }
-      if (typeof traversalObj === "string" && traversalObj.trim()) {
+      if (
+        typeof traversalObj === "string" &&
+        traversalObj.trim() &&
+        isAcceptableLyricForTrack(track, traversalObj)
+      ) {
         return traversalObj;
       }
     }

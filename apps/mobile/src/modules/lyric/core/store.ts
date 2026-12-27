@@ -29,6 +29,7 @@ export const lyricStore = createPersistedStore<LyricStore>(
     providers: [],
     hasSeededProviders: false,
     selectedProviderId: null,
+    selectedProviderTrackId: null,
 
     fullscreen: false,
     romanize: true,

@@ -24,6 +24,11 @@ describe("romanizeText — Indian languages", () => {
     expect(romanizeText("নিটোল পায়ে রিনিক-ঝিনিক")).toBe(
       "nitol paye rinik-jhinik",
     );
+    expect(romanizeText("শুকনো পাতার নূপুর পায়ে")).toBe("shukno patar nupur paye");
+    expect(romanizeText("চঞ্চল ঝরনার জল")).toBe("chanchal jharanar jal");
+    expect(romanizeText("বকুল-চাঁপার কলি")).toBe("bakul-champar kali");
+    expect(romanizeText("ঝিলমিল-ঝিলমিল")).toBe("jhilmil-jhilmil");
+    expect(romanizeText("উড়নী গায়")).toBe("urni gay");
     expect(romanizeText("\u09a1\u09bc")).toBe("r");
     expect(romanizeText("\u09dc")).toBe("r");
     expect(romanizeText("ৰ")).toBe("r");
@@ -35,6 +40,8 @@ describe("romanizeText — Indian languages", () => {
     expect(romanizeText("ગીત")).toBe("git");
     expect(romanizeText("નદી")).toBe("nadi");
     expect(romanizeText("ઑફિસ")).toBe("ophis");
+    expect(romanizeText("ગઈ")).toBe("gai");
+    expect(romanizeText("જાઓ")).toBe("jaao");
   });
 
   it("handles Gurmukhi addak gemination", () => {
@@ -42,6 +49,37 @@ describe("romanizeText — Indian languages", () => {
     expect(romanizeText("\u0a38\u0a3c\u0a3e")).toBe("shaa");
     expect(romanizeText("ਪੱਕਾ")).toBe("pakkaa");
     expect(romanizeText("ਸਿੱਖ")).toBe("sikkh");
+  });
+
+  it("transliterates Gurmukhi vowel signs and vowel glides", () => {
+    expect(romanizeText("ਨੀ")).toBe("ni");
+    expect(romanizeText("ਵਾਲ਼ੀਏ")).toBe("vaaliye");
+    expect(romanizeText("ਆਏ")).toBe("aaye");
+    expect(romanizeText("ਕੋਈ")).toBe("koi");
+  });
+
+  it("fixes Hindi conjuncts, schwa syncope, nasals and punctuation", () => {
+    expect(romanizeText("कोई?")).toBe("koi?");
+    expect(romanizeText("प्रभा")).toBe("prabha");
+    expect(romanizeText("अप्सरा")).toBe("apsara");
+    expect(romanizeText("संभव")).toBe("sambhav");
+    expect(romanizeText("वाऱ्याची")).toBe("vaaryaachi");
+  });
+
+  it("romanizes Tamil, Telugu, Kannada and Malayalam vowels and nasals", () => {
+    expect(romanizeText("கோலி சோடாவே")).toBe("koli chotaave");
+    expect(romanizeText("సరుకేరో")).toBe("sarukero");
+    expect(romanizeText("హృదయం")).toBe("hridayam");
+    expect(romanizeText("ప్రపంచం")).toBe("prapancham");
+    expect(romanizeText("ನಿನ್ನಿಂದಲೇ")).toBe("ninnindale");
+    expect(romanizeText("ಬೇಕಂತಲೇ")).toBe("bekantale");
+    expect(romanizeText("നേരം")).toBe("neram");
+    expect(romanizeText("നിന്റെ കണ്ണിൽ എന്റെ ലോകം")).toBe(
+      "ninte kannil ente lokam",
+    );
+    expect(romanizeText("കാറ്റും")).toBe("kaattum");
+    expect(romanizeText("പറ്റി")).toBe("patti");
+    expect(romanizeText("വിലസിടും")).toBe("vilasitum");
   });
 
   it("handles Odia nukta and rare letters", () => {
@@ -68,6 +106,35 @@ describe("romanizeText — Indian languages", () => {
     expect(romanizeText("ٹوٹ")).toBe("tut");
     expect(romanizeText("تم؟")).toBe("tum?");
     expect(romanizeText("دل،")).toBe("dil,");
+  });
+
+  it("handles Urdu aspirates, consonant y, hamza and diacritics", () => {
+    expect(romanizeText("تیرے پیار میں")).toBe("tere pyaar mein");
+    expect(romanizeText("دل ہار کے")).toBe("dil haar ke");
+    expect(romanizeText("تجھ کو چاہا، تجھ کو پوجا")).toBe(
+      "tujh ko chaaha, tujh ko pooja",
+    );
+    expect(romanizeText("تُو ہی بتا، کیسے بھلاؤں")).toBe(
+      "tu hi bata, kaise bhulaoon",
+    );
+    expect(romanizeText("ہائے، تیری یادیں")).toBe("haye, teri yaadein");
+    expect(romanizeText("کیسے جیا، کیا کیا کِیا")).toBe(
+      "kaise jiya, kya kya kya",
+    );
+    expect(romanizeText("کیا گنوایا")).toBe("kya ganwaaya");
+    expect(romanizeText("کِیا")).toBe("kya");
+  });
+
+  it("handles Arabic yeh, ta marbuta, ayn and mixed Latin lines", () => {
+    expect(romanizeText("قلبي")).toBe("qalabi");
+    expect(romanizeText("بعيد")).toBe("baid");
+    expect(romanizeText("عالبحر")).toBe("alabahar");
+    expect(romanizeText("حكاية")).toBe("hakaaya");
+    expect(romanizeText("حياتي")).toBe("hayaati");
+    expect(romanizeText("في عيونك حكاية")).toBe("fi yunak hakaaya");
+    expect(romanizeText("افریں افریں")).toBe("afreen afreen");
+    expect(romanizeText("تیری آنکھوں کے سوا")).toBe("teri aankhon ke siwa");
+    expect(romanizeText("3 دقات")).toBe("3 daqaat");
   });
 });
 

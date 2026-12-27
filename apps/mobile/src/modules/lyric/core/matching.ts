@@ -49,6 +49,28 @@ const VERSION_WORDS = new Set([
   "inst",
 ]);
 
+/** Version words that mean a different recording, not just a localized title. */
+const RECORDING_VARIANT_WORDS = new Set([
+  "remix",
+  "remixed",
+  "live",
+  "cover",
+  "acoustic",
+  "instrumental",
+  "karaoke",
+  "slowed",
+  "reverb",
+  "sped",
+  "nightcore",
+  "lofi",
+  "edit",
+  "demo",
+  "unplugged",
+  "teaser",
+  "clip",
+  "inst",
+]);
+
 const NOISE_WORDS = new Set([
   "official",
   "video",
@@ -216,6 +238,77 @@ function artistScriptDiffers(trackArtist: string, candidateArtist: string) {
   );
 }
 
+/** Lowercased word tokens of a title after cleaning media noise. */
+function titleTokens(title: string) {
+  return uniqueWords(matchWords(cleanTrackTitle(title)));
+}
+
+/** True when the candidate title adds a recording variant absent from the track title. */
+export function titleHasUnexpectedRecordingVariant(
+  trackTitle: string,
+  candidateTitle: string,
+) {
+  const requested = new Set(titleTokens(trackTitle));
+  for (const word of titleTokens(candidateTitle)) {
+    if (RECORDING_VARIANT_WORDS.has(word) && !requested.has(word)) return true;
+  }
+  return false;
+}
+
+/** True when the text contains letters from a non-Latin script. */
+export function hasNonLatinLetters(text: string) {
+  return NonLatinLettersRegex.test(text);
+}
+
+const LatinLettersRegex = /[A-Za-z\u00c0-\u024f\u1e00-\u1eff\u0100-\u017f]/;
+const HanLettersRegex = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const KanaOrHangulRegex = /[\u3040-\u30ff\uac00-\ud7af]/;
+
+/**
+ * True when the lyric script does not fit the track metadata: Latin-only
+ * lyrics for a non-Latin-titled track (transliteration/translation), or
+ * Han-only lyrics for a track whose metadata has no CJK characters (a Chinese
+ * mismatch or translation).
+ */
+export function isWrongScriptLyric(track: LyricMatchTrack, lyricText: string) {
+  if (NonLatinLettersRegex.test(track.name)) {
+    if (
+      !NonLatinLettersRegex.test(lyricText) &&
+      LatinLettersRegex.test(lyricText)
+    ) {
+      return true;
+    }
+  }
+  const metadata = [
+    track.name,
+    ...(track.artists ?? []),
+    track.albumName ?? "",
+  ].join(" ");
+  const metadataHasCjk =
+    HanLettersRegex.test(metadata) || KanaOrHangulRegex.test(metadata);
+  if (!metadataHasCjk && HanLettersRegex.test(lyricText)) {
+    if (!KanaOrHangulRegex.test(lyricText)) return true;
+  }
+  return false;
+}
+
+/** NetEase inserted timestamped Chinese credit lines (e.g. `作词 : ...`). */
+export function hasChineseProviderCredits(lyricText: string) {
+  return /(?:作词|作曲|编曲|制作人)\s+:\s/.test(lyricText);
+}
+
+/** True when fetched or cached lyrics pass metadata and script validation. */
+export function isAcceptableLyricForTrack(
+  track: LyricMatchTrack,
+  lyricText: string,
+) {
+  if (!lyricText.trim()) return false;
+  if (hasChineseProviderCredits(lyricText)) return false;
+  if (isClearlyMismatchedLyric(track, lyricText)) return false;
+  if (isWrongScriptLyric(track, lyricText)) return false;
+  return true;
+}
+
 /**
  * Scores a provider candidate against the requested track. Returns `null`
  * when the candidate has no recognizable title to compare; `-1000` when the
@@ -278,7 +371,10 @@ export function scoreLyricCandidate(
   }
 
   let artistMatched = false;
-  if (queryArtist.length > 0 && candArtist.length > 0) {
+  if (queryArtist.length > 0) {
+    // A same-title hit without an artist credit can't be confirmed as the
+    // same recording, so don't trust it over a credited match.
+    if (candArtist.length === 0) return -1000;
     const shared = sharedWords(queryArtist, candArtist);
     const compactMatch =
       shared === 0 &&
@@ -375,6 +471,7 @@ export function isClearlyMismatchedLyric(
   const { title, artist, album } = extractLyricHeaderFields(lyricText);
   if (!title && !artist) return false;
 
+  const trackTitleText = cleanTrackTitle(track.name);
   const trackArtistText = (track.artists ?? [])
     .map(cleanArtistName)
     .filter(Boolean)
@@ -383,19 +480,18 @@ export function isClearlyMismatchedLyric(
   const queryArtist = contentWords(uniqueWords(matchWords(trackArtistText)));
   const candArtist = contentWords(uniqueWords(matchWords(candidateArtistText)));
 
-  // Without a track artist we can't reliably prove a mismatch.
-  if (queryArtist.length === 0) return false;
-
-  // Matching (or cross-script) artists often mean the title is merely
-  // localized/translated (e.g. a Korean title with an English LRC header),
-  // so don't flag those on title/album differences alone.
+  // Matching (or cross-script) artists mean the title may just be localized or
+  // translated (e.g. a Korean title with an English LRC header), so don't flag
+  // those on title/album differences alone.
   const artistsMatch =
+    queryArtist.length > 0 &&
     candArtist.length > 0 &&
     (sharedWords(queryArtist, candArtist) > 0 ||
       artistScriptDiffers(trackArtistText, candidateArtistText));
   if (artistsMatch) return false;
 
   const artistMismatch =
+    queryArtist.length > 0 &&
     candArtist.length > 0 &&
     sharedWords(queryArtist, candArtist) === 0 &&
     sameScript(trackArtistText, candidateArtistText);
@@ -408,12 +504,24 @@ export function isClearlyMismatchedLyric(
     return !albumClearlyMatches(track.albumName, album);
   }
 
+  // A tag for a live/remix/cover recording is a different recording.
+  if (titleHasUnexpectedRecordingVariant(track.name, title)) return true;
   // A matching album suggests the lyric is the same song under another title.
   if (album && albumClearlyMatches(track.albumName, album)) return false;
   // Without an artist mismatch, only flag titles in the same script so
   // localized/translated titles aren't mistaken for another song.
-  if (!artistMismatch && !sameScript(track.name, title)) return false;
+  if (!artistMismatch && !sameScript(trackTitleText, title)) return false;
 
-  const score = scoreLyricCandidate(track, { title, artist, album });
+  // Artist tags are optional; when absent, score the title against the track's
+  // own credited artist so a matching title alone isn't treated as a mismatch.
+  const headerArtist =
+    artist ??
+    ((track.artists ?? []).map(cleanArtistName).filter(Boolean).join(", ") ||
+      undefined);
+  const score = scoreLyricCandidate(track, {
+    title,
+    artist: headerArtist,
+    album,
+  });
   return score !== null && score < MIN_LYRIC_SCORE;
 }

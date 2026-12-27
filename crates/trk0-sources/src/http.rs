@@ -71,6 +71,31 @@ impl SourceHttp {
         })
     }
 
+    /// `GET` returning a text body (HTML, JS bundles, HLS playlists), retrying
+    /// transient failures. Bounded to the same 4 MiB cap as JSON responses.
+    pub fn get_text(
+        &self,
+        url: &str,
+        query: &[(&str, String)],
+        headers: &[(&str, &str)],
+        attempts: usize,
+    ) -> Result<String, SourceError> {
+        self.with_retries(attempts, || {
+            let mut req = self.client.get(url);
+            for (key, value) in headers {
+                req = req.header(*key, *value);
+            }
+            if !query.is_empty() {
+                let owned: Vec<(&str, &str)> = query
+                    .iter()
+                    .map(|(key, value)| (*key, value.as_str()))
+                    .collect();
+                req = req.query(&owned);
+            }
+            self.read_text(req)
+        })
+    }
+
     /// `POST` with a JSON body, returning parsed JSON, retrying transient failures.
     pub fn post_json(
         &self,
@@ -118,12 +143,19 @@ impl SourceHttp {
     }
 
     fn read_json(&self, req: RequestBuilder) -> Result<Value, Failure> {
-        let mut response = req.send().map_err(|e| {
-            if e.is_timeout() || e.is_connect() || e.is_request() || e.is_body() {
-                Failure::Retry(SourceError::Unavailable("network request failed".into()))
-            } else {
-                Failure::Retry(SourceError::Unavailable("network request failed".into()))
-            }
+        let buffer = self.read_body(req)?;
+        serde_json::from_slice(&buffer)
+            .map_err(|_| Failure::Retry(SourceError::InvalidResponse("invalid JSON body".into())))
+    }
+
+    fn read_text(&self, req: RequestBuilder) -> Result<String, Failure> {
+        let buffer = self.read_body(req)?;
+        Ok(String::from_utf8_lossy(&buffer).into_owned())
+    }
+
+    fn read_body(&self, req: RequestBuilder) -> Result<Vec<u8>, Failure> {
+        let mut response = req.send().map_err(|_| {
+            Failure::Retry(SourceError::Unavailable("network request failed".into()))
         })?;
 
         let status = response.status().as_u16();
@@ -146,8 +178,7 @@ impl SourceHttp {
                 "response exceeded size limit".into(),
             )));
         }
-        serde_json::from_slice(&buffer)
-            .map_err(|_| Failure::Retry(SourceError::InvalidResponse("invalid JSON body".into())))
+        Ok(buffer)
     }
 }
 

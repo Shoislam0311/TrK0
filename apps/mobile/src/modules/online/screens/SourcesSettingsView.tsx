@@ -59,7 +59,7 @@ export default function SourcesSettings() {
       <SegmentedList>
         <SegmentedList.Item
           labelText="Built-in Sources"
-          supportingText="JioSaavn (up to 320 kbps) and Audius (public catalog) resolve audio on-device; YouTube Music is used for browsing and metadata only. No server to configure or add-on URL to enter."
+          supportingText="JioSaavn (up to 320 kbps), Audius (public catalog) and SoundCloud (public catalog) resolve audio on-device; YouTube Music is used for browsing and metadata only. No server to configure or add-on URL to enter."
         />
       </SegmentedList>
 

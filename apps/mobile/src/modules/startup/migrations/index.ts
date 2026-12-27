@@ -4,7 +4,7 @@
 import type { Asset } from "@missingcore/native-utils/media";
 import { getAudioAssets } from "@missingcore/native-utils/media";
 import type { SQL } from "drizzle-orm";
-import { gt, inArray, sql } from "drizzle-orm";
+import { eq, gt, inArray, sql } from "drizzle-orm";
 import { Image } from "expo-image";
 import AsyncStorage from "expo-sqlite/kv-store";
 
@@ -13,6 +13,7 @@ import type { HiddenTrack } from "~/db/schema";
 import {
   albumsToArtists,
   hiddenTracks,
+  lyrics,
   playlists,
   tracks,
   tracksPlayEvents,
@@ -359,7 +360,7 @@ const MigrationFunctionMap: Record<
     lyricStore.setState({ providers: [...updated] });
   },
 
-  //? v1.3.1 — add NetEase & Better Lyrics in default precedence order.
+  //? v1.3.1 — add Better Lyrics in default precedence order.
   "lyric-providers-v131": async () => {
     const { lyricStore } = await import("~/modules/lyric/core/store");
     const { DefaultLyricProviders } =
@@ -368,7 +369,7 @@ const MigrationFunctionMap: Record<
       "builtin-lyrist",
       "builtin-some-random-api",
     ]);
-    const newBuiltinIds = new Set(["builtin-netease", "builtin-better-lyrics"]);
+    const newBuiltinIds = new Set(["builtin-better-lyrics"]);
     const defaultOrder = new Map(
       DefaultLyricProviders.map((provider, index) => [provider.id, index]),
     );
@@ -451,6 +452,55 @@ const MigrationFunctionMap: Record<
 
     // Cached lyrics are kept intact: the table has no provenance column, so a
     // heuristic cleanup could delete user-authored or embedded lyrics.
+  },
+
+  //? v1.3.3 — remove NetEase (returned Chinese/wrong lyrics), reset the
+  //? global provider override, and drop cached lyrics that clearly mismatch
+  //? the track's script or carry NetEase's Chinese credit lines.
+  "lyric-providers-v133": async () => {
+    const { lyricStore } = await import("~/modules/lyric/core/store");
+    const { hasChineseProviderCredits, isWrongScriptLyric } =
+      await import("~/modules/lyric/core/matching");
+    const state = lyricStore.getState();
+    const providers = state.providers.filter(
+      (provider) =>
+        provider.id !== "builtin-netease" &&
+        !/^https?:\/\/music\.163\.com\//i.test(provider.endpoint),
+    );
+    lyricStore.setState({
+      providers,
+      selectedProviderId: null,
+      selectedProviderTrackId: null,
+    });
+
+    const rows = await db
+      .select({
+        trackId: lyrics.trackId,
+        lyricText: lyrics.lyricText,
+        name: tracks.name,
+        onlineArtist: tracks.onlineArtist,
+        onlineAlbum: tracks.onlineAlbum,
+      })
+      .from(lyrics)
+      .innerJoin(tracks, eq(lyrics.trackId, tracks.id));
+    const invalidTrackIds = rows
+      .filter((row) => {
+        const text = row.lyricText.trim();
+        if (!text) return false;
+        if (hasChineseProviderCredits(text)) return true;
+        return isWrongScriptLyric(
+          {
+            name: row.name,
+            artists: row.onlineArtist ? [row.onlineArtist] : null,
+            albumName: row.onlineAlbum,
+          },
+          text,
+        );
+      })
+      .map((row) => row.trackId);
+    for (const trackIds of chunkArray(invalidTrackIds, 100)) {
+      await db.delete(lyrics).where(inArray(lyrics.trackId, trackIds));
+    }
   },
 
   //? v1.3.3 — continuous recommended queue is on by default.

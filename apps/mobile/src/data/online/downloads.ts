@@ -146,20 +146,27 @@ export async function downloadOnlineTracks(trackIds: string[]) {
     columns: { id: true, downloadPath: true },
   });
 
+  const rowsById = new Map(rows.map((track) => [track.id, track]));
   let downloaded = 0;
   let skipped = 0;
   let failed = 0;
-  for (const track of rows) {
+  for (const trackId of uniqueIds) {
+    const track = rowsById.get(trackId);
+    if (!track) {
+      // Unknown or non-online ids count as failures instead of vanishing.
+      failed++;
+      continue;
+    }
     if (track.downloadPath) {
       skipped++;
       continue;
     }
     try {
-      await downloadOnlineTrack(track.id);
+      await downloadOnlineTrack(trackId);
       downloaded++;
     } catch (err) {
       failed++;
-      console.log(`[Downloads] Failed to download ${track.id}.`, err);
+      console.log(`[Downloads] Failed to download ${trackId}.`, err);
     }
   }
   return { downloaded, skipped, failed };

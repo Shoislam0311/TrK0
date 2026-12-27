@@ -7,7 +7,7 @@ import type { Track } from "~/data/track/types";
 import { DefaultLyricProviders } from "../core/constants";
 import { lyricStore } from "../core/store";
 import { fetchLyricFromProvider } from "../core/data";
-import { isClearlyMismatchedLyric } from "../core/matching";
+import { isAcceptableLyricForTrack } from "../core/matching";
 
 /** Returns cached lyrics, or fetches and caches them from the configured providers. */
 export async function getOrFetchTrackLyrics(track: Track) {
@@ -16,9 +16,9 @@ export async function getOrFetchTrackLyrics(track: Track) {
     columns: { lyricText: true },
   });
   const cachedText = cached?.lyricText.trim() ?? "";
-  const cachedMismatches =
-    cachedText.length > 0 && isClearlyMismatchedLyric(track, cachedText);
-  if (cachedText && !cachedMismatches) return cachedText;
+  if (cachedText && isAcceptableLyricForTrack(track, cachedText)) {
+    return cachedText;
+  }
 
   const lyricState = lyricStore.getState();
   const providers =
@@ -27,7 +27,7 @@ export async function getOrFetchTrackLyrics(track: Track) {
       : lyricState.hasSeededProviders
         ? []
         : DefaultLyricProviders;
-  if (providers.length === 0) return cachedMismatches ? cachedText : null;
+  if (providers.length === 0) return null;
 
   // Each provider enforces its own 5s timeout, but downloads must not wait
   // for every provider to time out; 12s is the overall budget.
@@ -41,7 +41,7 @@ export async function getOrFetchTrackLyrics(track: Track) {
         controller.signal,
       );
       const lyricText = candidate?.trim();
-      if (!lyricText) continue;
+      if (!lyricText || !isAcceptableLyricForTrack(track, lyricText)) continue;
       clearTimeout(budget);
       try {
         if (cached) {
@@ -58,5 +58,5 @@ export async function getOrFetchTrackLyrics(track: Track) {
     }
   }
   clearTimeout(budget);
-  return cachedMismatches ? cachedText : null;
+  return null;
 }

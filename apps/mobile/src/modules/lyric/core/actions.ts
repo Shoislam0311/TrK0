@@ -20,11 +20,21 @@ export function deleteLyricProvider(providerId: string) {
     providers: prev.providers.filter((provider) => provider.id !== providerId),
     selectedProviderId:
       prev.selectedProviderId === providerId ? null : prev.selectedProviderId,
+    selectedProviderTrackId:
+      prev.selectedProviderId === providerId
+        ? null
+        : prev.selectedProviderTrackId,
   }));
 }
 
-export function selectLyricProvider(providerId: string | null) {
-  lyricStore.setState({ selectedProviderId: providerId });
+export function selectLyricProvider(
+  providerId: string | null,
+  trackId: string | null = null,
+) {
+  lyricStore.setState({
+    selectedProviderId: providerId,
+    selectedProviderTrackId: providerId ? trackId : null,
+  });
 }
 
 export function moveLyricProvider(fromIndex: number, toIndex: number) {

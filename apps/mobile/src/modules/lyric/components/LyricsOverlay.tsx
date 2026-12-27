@@ -104,7 +104,9 @@ function LyricsContent({ trackId }: { trackId: string }) {
   const { offset, extraTop } = use(LyricOffsetContext);
   const selectedProvider = useLyricStore(
     useShallow((s) =>
-      s.providers.find(({ id }) => id === s.selectedProviderId),
+      s.selectedProviderTrackId === trackId
+        ? s.providers.find(({ id }) => id === s.selectedProviderId)
+        : undefined,
     ),
   );
 
@@ -226,6 +228,9 @@ function LyricsSourceSheet(props: {
   const { t } = useTranslation();
   const providers = useLyricStore((s) => s.providers);
   const selectedProviderId = useLyricStore((s) => s.selectedProviderId);
+  const selectedProviderTrackId = useLyricStore(
+    (s) => s.selectedProviderTrackId,
+  );
   const sheetListHandlers = useEnableSheetScroll();
 
   const cachedQuery = useQuery({
@@ -285,10 +290,13 @@ function LyricsSourceSheet(props: {
         keyExtractor={({ id }) => id ?? "cached"}
         renderItem={({ item }) => (
           <RadioField
-            selected={selectedProviderId === item.id}
+            selected={
+              selectedProviderId === item.id &&
+              selectedProviderTrackId === props.trackId
+            }
             disabled={item.pending || !item.available}
             onSelect={() => {
-              selectLyricProvider(item.id);
+              selectLyricProvider(item.id, props.trackId);
               props.ref.current?.dismiss();
             }}
           >

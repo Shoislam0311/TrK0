@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQuery } from "@tanstack/react-query";
+
+import type { Trk0Track } from "@trk0/core";
+
 import { db } from "~/db";
 import type { tracks } from "~/db/schema";
 import { tracksPlayEvents } from "~/db/schema";
@@ -26,6 +29,84 @@ export type HistoryEntry = {
   lastPlayed: number;
   playCount: number;
 };
+
+/** Convert a stored online library row back into a provider track. */
+export function libraryTrackToTrk0(track: LibraryTrack): Trk0Track {
+  return {
+    id: track.externalId ?? track.id.replace(/^yt-/, ""),
+    title: track.name,
+    artist: track.onlineArtist ?? "",
+    album: track.onlineAlbum,
+    durationMs: track.duration > 0 ? track.duration * 1000 : null,
+    thumbnailUrl: track.altArtwork,
+    artistId: null,
+    albumId: null,
+    genre: track.onlineGenre ?? null,
+  };
+}
+
+/** Group tracks into artist/genre cards sorted by track count then name. */
+export function buildLibraryGroups(
+  rows: ReadonlyArray<LibraryTrack>,
+  kind: LibraryGroupKind,
+): LibraryGroup[] {
+  const groups = new Map<string, LibraryGroup>();
+  for (const track of rows) {
+    const name = (
+      kind === "artist" ? track.onlineArtist : track.onlineGenre
+    )?.trim();
+    if (!name) continue;
+    const existing = groups.get(name);
+    if (existing) {
+      existing.trackCount++;
+      if (!existing.artwork) existing.artwork = track.altArtwork;
+    } else {
+      groups.set(name, {
+        name,
+        trackCount: 1,
+        artwork: track.altArtwork,
+      });
+    }
+  }
+  return [...groups.values()].sort(
+    (a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name),
+  );
+}
+
+/** Summarize playlists that contain at least one downloaded online track. */
+export function summarizeDownloadedPlaylists(
+  rows: ReadonlyArray<{
+    name: string;
+    artwork: string | null;
+    tracksToPlaylists: ReadonlyArray<{
+      track: {
+        source: string;
+        downloadPath: string | null;
+        altArtwork: string | null;
+      } | null;
+    }>;
+  }>,
+): LibraryPlaylist[] {
+  return rows
+    .map((playlist) => {
+      const downloaded = playlist.tracksToPlaylists
+        .map((relation) => relation.track)
+        .filter(
+          (track): track is NonNullable<typeof track> =>
+            track?.source === "youtube" && track.downloadPath !== null,
+        );
+      return {
+        id: playlist.name,
+        name: playlist.name,
+        artwork:
+          playlist.artwork ??
+          downloaded.find((track) => track.altArtwork)?.altArtwork ??
+          null,
+        trackCount: downloaded.length,
+      };
+    })
+    .filter((playlist) => playlist.trackCount > 0);
+}
 
 async function getListenedTrackIds() {
   const rows = await db
@@ -53,25 +134,7 @@ export function useDownloadedPlaylists() {
         orderBy: (fields, { asc }) => asc(fields.name),
       });
 
-      return rows
-        .map((playlist) => {
-          const downloaded = playlist.tracksToPlaylists
-            .map((relation) => relation.track)
-            .filter(
-              (track) =>
-                track?.source === "youtube" && track.downloadPath !== null,
-            );
-          return {
-            id: playlist.name,
-            name: playlist.name,
-            artwork:
-              playlist.artwork ??
-              downloaded.find((track) => track.altArtwork)?.altArtwork ??
-              null,
-            trackCount: downloaded.length,
-          };
-        })
-        .filter((playlist) => playlist.trackCount > 0);
+      return summarizeDownloadedPlaylists(rows);
     },
     staleTime: 30_000,
   });
@@ -160,28 +223,7 @@ export function useLibraryGroups(
         }
       }
 
-      const groups = new Map<string, LibraryGroup>();
-      for (const track of rows) {
-        const name = (
-          kind === "artist" ? track.onlineArtist : track.onlineGenre
-        )?.trim();
-        if (!name) continue;
-        const existing = groups.get(name);
-        if (existing) {
-          existing.trackCount++;
-          if (!existing.artwork) existing.artwork = track.altArtwork;
-        } else {
-          groups.set(name, {
-            name,
-            trackCount: 1,
-            artwork: track.altArtwork,
-          });
-        }
-      }
-
-      return [...groups.values()].sort(
-        (a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name),
-      );
+      return buildLibraryGroups(rows, kind);
     },
     staleTime: 30_000,
   });

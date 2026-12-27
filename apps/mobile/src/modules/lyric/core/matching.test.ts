@@ -5,6 +5,7 @@ import {
   MIN_LYRIC_SCORE,
   cleanTrackTitle,
   extractLyricHeaderFields,
+  isAcceptableLyricForTrack,
   isClearlyMismatchedLyric,
   scoreLyricCandidate,
 } from "./matching";
@@ -200,6 +201,47 @@ describe("lyric candidate matching", () => {
     expect(
       isClearlyMismatchedLyric(track, "[al:Aashiqui 2]\n[00:01.00]hello"),
     ).toBe(false);
+  });
+
+  it("rejects a same-title hit without an artist credit", () => {
+    expect(scoreLyricCandidate(track, { title: "Tum Hi Ho" })).toBeLessThan(0);
+  });
+
+  it("rejects Chinese lyrics and NetEase credits for a non-CJK track", () => {
+    expect(isAcceptableLyricForTrack(track, "[00:01.00] 我愛你")).toBe(false);
+    expect(
+      isAcceptableLyricForTrack(
+        track,
+        "[00:00.000] 作词 : Amitabh Bhattacharya\n[00:10.00] Hum tere bin ab reh nahi sakte",
+      ),
+    ).toBe(false);
+    expect(
+      isAcceptableLyricForTrack(
+        track,
+        "[00:10.00] Hum tere bin ab reh nahi sakte",
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects lyrics whose script does not fit the track", () => {
+    expect(
+      isAcceptableLyricForTrack(
+        { name: "봄날", artists: ["BTS"] },
+        "[00:01.00] bomnal",
+      ),
+    ).toBe(false);
+    expect(
+      isAcceptableLyricForTrack(
+        { name: "봄날", artists: ["BTS"] },
+        "[00:01.00] 보고 싶다",
+      ),
+    ).toBe(true);
+    expect(
+      isAcceptableLyricForTrack(
+        { name: "Lemon", artists: ["Kenshi Yonezu"] },
+        "[00:01.00] 夢ならばどれほどよかったでしょう",
+      ),
+    ).toBe(true);
   });
 
   it("keeps meaningful parenthetical titles and version penalties", () => {

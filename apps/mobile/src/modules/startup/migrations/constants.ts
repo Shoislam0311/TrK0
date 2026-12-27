@@ -18,6 +18,7 @@ export type MigrationOption =
   | "online-tabs"
   | "lyric-providers-v131"
   | "lyric-providers-v132"
+  | "lyric-providers-v133"
   | "flow-autoplay";
 
 /**
@@ -74,6 +75,6 @@ export const MigrationHistory: Record<
   },
   13: {
     version: "v1.3.3",
-    changes: ["flow-autoplay"],
+    changes: ["lyric-providers-v133", "flow-autoplay"],
   },
 };

@@ -436,12 +436,14 @@ export function registerEvents() {
                 currentTrack.externalId ?? currentTrack.id,
               );
               AudioBrowser.load(await applyReplayGainToTrack(currentTrack));
+              PlaybackControls.resetFailedOnlineSkips();
               return;
             } catch {}
           }
           toast.error(
             `Something went wrong when playing: ${currentTrack.name}.\n[${e.code}] ${e.message}`,
           );
+          await PlaybackControls.skipFailedOnlineTrack(currentTrack.id);
           return;
         }
         return await playbackStore.getState().reset();

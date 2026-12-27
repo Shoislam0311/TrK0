@@ -196,7 +196,9 @@ export default function OnlineSearch({ route }: Props) {
                     ? "album"
                     : item.kind === "artist"
                       ? "artist"
-                      : "track"
+                      : item.kind === "playlist"
+                        ? "playlist"
+                        : "track"
                 }
                 title={item.title}
                 description={item.description}

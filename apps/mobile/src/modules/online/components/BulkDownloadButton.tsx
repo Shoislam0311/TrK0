@@ -23,8 +23,12 @@ export function useBulkDownload() {
     toast.t("feat.online.downloading");
     try {
       const result = await downloadOnlineTracks(trackIds);
-      if (result.downloaded === 0 && result.skipped > 0) {
-        toast.t("feat.online.alreadyDownloaded");
+      if (
+        result.failed > 0 &&
+        result.downloaded === 0 &&
+        result.skipped === 0
+      ) {
+        toast.tError("feat.online.downloadFailed");
       } else if (result.failed > 0) {
         toast(
           t("feat.online.downloadPartial", {
@@ -32,6 +36,8 @@ export function useBulkDownload() {
             failed: result.failed,
           }),
         );
+      } else if (result.downloaded === 0 && result.skipped > 0) {
+        toast.t("feat.online.alreadyDownloaded");
       } else {
         toast(t("feat.online.downloadedCount", { count: result.downloaded }));
       }

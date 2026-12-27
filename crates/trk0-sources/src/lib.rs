@@ -4,6 +4,7 @@
 //! - [`http`]: bounded blocking JSON client shared by every source.
 //! - [`saavn`]: JioSaavn search + DES-ECB media URL decryption (up to 320 kbps).
 //! - [`audius`]: Audius public API search + stream redirect (no account/token).
+//! - [`soundcloud`]: SoundCloud public API search + HLS stream resolution.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -11,9 +12,11 @@ use std::fmt;
 pub mod audius;
 pub mod http;
 pub mod saavn;
+pub mod soundcloud;
 
 pub use audius::AudiusClient;
 pub use saavn::SaavnClient;
+pub use soundcloud::SoundCloudClient;
 
 /// Metadata describing where a resolved audio stream came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,6 +124,58 @@ pub(crate) fn words(text: &str) -> Vec<String> {
         .filter(|word| !word.is_empty())
         .map(str::to_string)
         .collect()
+}
+
+/// Words that mark a different recording when absent from the requested title.
+const VARIANT_MARKERS: &[&str] = &[
+    "karaoke",
+    "instrumental",
+    "cover",
+    "tribute",
+    "remix",
+    "mashup",
+    "medley",
+    "slowed",
+    "nightcore",
+    "sped",
+    "8d",
+    "lullaby",
+    "piano",
+    "music box",
+    "reverb",
+    "ringtone",
+    "originally",
+    "performed",
+];
+
+/// True when `candidate` adds a variant marker (cover, karaoke, remix, ...)
+/// that the requested title does not have.
+pub(crate) fn is_variant_title(candidate: &str, requested: &str) -> bool {
+    let candidate_words = words(candidate);
+    if candidate_words.is_empty() {
+        return true;
+    }
+    let requested_words = words(requested);
+    for marker in VARIANT_MARKERS {
+        let marker_words: Vec<&str> = marker.split(' ').collect();
+        let in_candidate = if marker_words.len() == 1 {
+            candidate_words.iter().any(|word| word == marker_words[0])
+        } else {
+            format!(" {} ", candidate_words.join(" ")).contains(&format!(" {} ", marker))
+        };
+        if !in_candidate {
+            continue;
+        }
+        let in_requested = if marker_words.len() == 1 {
+            requested_words.iter().any(|word| word == marker_words[0])
+        } else {
+            format!(" {} ", requested_words.join(" ")).contains(&format!(" {} ", marker))
+        };
+        if !in_requested {
+            return true;
+        }
+    }
+    false
 }
 
 /// Scores a provider candidate against the requested track metadata.

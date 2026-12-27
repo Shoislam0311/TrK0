@@ -32,6 +32,10 @@ let loadGeneration = 0;
 /** Monotonic token for user-initiated selection changes. */
 let selectionGeneration = 0;
 
+const MAX_AUTO_SKIPS = 5;
+/** Online tracks skipped after a stream failure in the current run. */
+const failedOnlineTrackIds = new Set<string>();
+
 export function bumpSelectionGeneration() {
   selectionGeneration++;
   return selectionGeneration;
@@ -39,6 +43,28 @@ export function bumpSelectionGeneration() {
 
 export function isCurrentSelection(token: number) {
   return token === selectionGeneration;
+}
+
+export function resetFailedOnlineSkips() {
+  failedOnlineTrackIds.clear();
+}
+
+/**
+ * Advance past an online track whose stream failed. Bounded so a dead queue
+ * stops instead of looping, and never skips local tracks.
+ */
+export async function skipFailedOnlineTrack(trackId?: string) {
+  const { activeTrack, activeKey, queue, queuePosition } =
+    playbackStore.getState();
+  if (!activeTrack || activeTrack.source !== "youtube") return false;
+  if (trackId && activeTrack.id !== trackId) return false;
+  failedOnlineTrackIds.add(extractTrackId(activeKey ?? activeTrack.id));
+  if (failedOnlineTrackIds.size >= MAX_AUTO_SKIPS) return false;
+  const nextKey = queue[queuePosition + 1];
+  if (!nextKey) return false;
+  if (failedOnlineTrackIds.has(extractTrackId(nextKey))) return false;
+  await next(true);
+  return true;
 }
 
 /** Loads the track specified by `activeTrack`. Track will start at `0s`. */
@@ -53,6 +79,7 @@ export async function loadCurrentTrack() {
     if (generation !== loadGeneration) return;
     if (!latest || latest.id !== activeTrack.id) return;
     AudioBrowser.load(resolved);
+    resetFailedOnlineSkips();
   } catch (err) {
     if (generation !== loadGeneration) return;
     toast.error(
@@ -61,6 +88,9 @@ export async function loadCurrentTrack() {
       }`,
     );
     playbackStore.setState({ isPlaying: false });
+    if (activeTrack.source === "youtube") {
+      await skipFailedOnlineTrack(activeTrack.id);
+    }
     return;
   }
 
@@ -131,6 +161,7 @@ export async function playToggle(opts?: PlayPauseOptions) {
 
 /** Loads the track before `queuePosition`. */
 export async function prev() {
+  resetFailedOnlineSkips();
   const { getTrack, reset, lastPosition, queue, queuePosition } =
     playbackStore.getState();
 
@@ -163,6 +194,7 @@ export async function prev() {
 
 /** Loads the track after `queuePosition`. */
 export async function next(naturalProgression = false) {
+  if (!naturalProgression) resetFailedOnlineSkips();
   const token = bumpSelectionGeneration();
   const nextTrackContext = await getNextTrack();
   // Returning nothing means we've reset the queue.
@@ -199,6 +231,7 @@ export async function playKey(key: string) {
 
 /** Play track at specified index in queue. */
 export async function playAtIndex(index: number) {
+  resetFailedOnlineSkips();
   const { getTrack, reset, queue, queuePosition, numQueuedNext } =
     playbackStore.getState();
 
@@ -235,6 +268,7 @@ export async function playFromList({
   source: PlayFromSource;
   trackId?: string;
 }) {
+  resetFailedOnlineSkips();
   const { getTrack, reset, shuffle, playingFrom, queue, activeTrack } =
     playbackStore.getState();
 

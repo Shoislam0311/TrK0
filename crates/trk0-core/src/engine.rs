@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use trk0_sources::audius::AudiusClient;
 use trk0_sources::saavn::SaavnClient;
+use trk0_sources::soundcloud::SoundCloudClient;
 use trk0_sources::SourceError;
 
 use crate::cache::Cache;
@@ -29,6 +30,8 @@ const MAX_HOME_ITEMS: usize = 30;
 const MAX_RELATED_LIMIT: u32 = 50;
 /// Upper bound for a single downloaded track (200 MiB).
 const MAX_DOWNLOAD_BYTES: u64 = 200 * 1024 * 1024;
+/// Upper bound for one HLS playlist body (1 MiB).
+const MAX_HLS_PLAYLIST_BYTES: u64 = 1024 * 1024;
 
 /// Stateful TrK0 engine backed by SQLite cache and direct InnerTube calls.
 pub struct Engine {
@@ -38,6 +41,7 @@ pub struct Engine {
     region: String,
     saavn: SaavnClient,
     audius: AudiusClient,
+    soundcloud: SoundCloudClient,
     /// Direct media downloader (no catalog/stream resolution credentials).
     media_http: reqwest::blocking::Client,
 }
@@ -62,7 +66,7 @@ impl Engine {
         let media_http = reqwest::blocking::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(10))
             .redirect(reqwest::redirect::Policy::limited(5))
-            .user_agent("TrK0/1.3.2")
+            .user_agent("TrK0/1.3.3")
             .build()
             .map_err(|e| CoreError::Network(format!("failed to build media client: {e}")))?;
         Ok(Self {
@@ -72,6 +76,7 @@ impl Engine {
             region: region.to_string(),
             saavn: SaavnClient::new().map_err(source_error_to_core)?,
             audius: AudiusClient::new().map_err(source_error_to_core)?,
+            soundcloud: SoundCloudClient::new().map_err(source_error_to_core)?,
             media_http,
         })
     }
@@ -252,17 +257,25 @@ impl Engine {
 
         let mut errors: Vec<String> = Vec::new();
 
+        // SoundCloud ids are all-digit and can collide with the 8-char
+        // JioSaavn and short Audius id shapes, so try SoundCloud first for
+        // numeric ids. A miss falls through to the other exact-id lookups.
+        if trk0_sources::soundcloud::looks_like_track_id(track_id) {
+            if let Ok(resolved) = self.soundcloud.resolve_by_id(track_id) {
+                return self.cache_resolved_stream(cache_key, track_id, resolved);
+            }
+        }
         // Exact ids first: JioSaavn song ids and Audius track ids resolve
         // without metadata search (which is polluted by covers for global
         // catalog music). JioSaavn ids are 8 chars; Audius ids are 4-10.
         if trk0_sources::saavn::looks_like_song_id(track_id) {
             if let Ok(resolved) = self.saavn.resolve_by_id(track_id, prefer_320) {
-                return self.cache_resolved_stream(cache_key, track_id, resolved, "audio/mp4");
+                return self.cache_resolved_stream(cache_key, track_id, resolved);
             }
         }
         if trk0_sources::audius::looks_like_track_id(track_id) {
             if let Ok(resolved) = self.audius.resolve_by_id(track_id) {
-                return self.cache_resolved_stream(cache_key, track_id, resolved, "audio/mpeg");
+                return self.cache_resolved_stream(cache_key, track_id, resolved);
             }
         }
 
@@ -273,9 +286,7 @@ impl Engine {
                 .saavn
                 .resolve_by_metadata(title, artist, duration_ms, prefer_320)
             {
-                Ok(resolved) => {
-                    return self.cache_resolved_stream(cache_key, track_id, resolved, "audio/mp4");
-                }
+                Ok(resolved) => return self.cache_resolved_stream(cache_key, track_id, resolved),
                 Err(err) => errors.push(format!("jiosaavn: {err}")),
             }
         }
@@ -284,10 +295,17 @@ impl Engine {
         // tracks that JioSaavn doesn't carry.
         if !title.trim().is_empty() {
             match self.audius.resolve_by_metadata(title, artist, duration_ms) {
-                Ok(resolved) => {
-                    return self.cache_resolved_stream(cache_key, track_id, resolved, "audio/mpeg");
-                }
+                Ok(resolved) => return self.cache_resolved_stream(cache_key, track_id, resolved),
                 Err(err) => errors.push(format!("audius: {err}")),
+            }
+        }
+
+        // SoundCloud's public catalog covers uploads, indie and regional music
+        // that the licensed catalogs miss. HLS streams play natively.
+        if !title.trim().is_empty() {
+            match self.soundcloud.resolve_by_metadata(title, artist, duration_ms) {
+                Ok(resolved) => return self.cache_resolved_stream(cache_key, track_id, resolved),
+                Err(err) => errors.push(format!("soundcloud: {err}")),
             }
         }
 
@@ -307,8 +325,13 @@ impl Engine {
         cache_key: String,
         track_id: &str,
         resolved: trk0_sources::ResolvedSource,
-        mime_type: &str,
     ) -> CoreResult<StreamInfo> {
+        // Progressive SoundCloud streams are MP3; HLS/AAC and JioSaavn are MP4.
+        let mime_type = if resolved.codec.eq_ignore_ascii_case("mp3") {
+            "audio/mpeg"
+        } else {
+            "audio/mp4"
+        };
         let stream = StreamInfo {
             track_id: track_id.to_string(),
             url: resolved.url,
@@ -335,6 +358,13 @@ impl Engine {
             },
             SourceHealth {
                 name: "audius".to_string(),
+                kind: "public".to_string(),
+                available: true,
+                failures: 0,
+                last_error: None,
+            },
+            SourceHealth {
+                name: "soundcloud".to_string(),
                 kind: "public".to_string(),
                 available: true,
                 failures: 0,
@@ -379,11 +409,14 @@ impl Engine {
         // Audius first when the seed is an Audius track id (its radio graph is
         // authoritative for that catalog). Otherwise JioSaavn goes first.
         let audius_first = trk0_sources::audius::looks_like_track_id(track_id);
+        let soundcloud_first = trk0_sources::soundcloud::looks_like_track_id(track_id);
         let build_limit = limit.max(MAX_RELATED_LIMIT as usize);
-        let mut sources: [&str; 2] = if audius_first {
-            ["audius", "jiosaavn"]
+        let mut sources: [&str; 3] = if soundcloud_first {
+            ["soundcloud", "jiosaavn", "audius"]
+        } else if audius_first {
+            ["audius", "jiosaavn", "soundcloud"]
         } else {
-            ["jiosaavn", "audius"]
+            ["jiosaavn", "audius", "soundcloud"]
         };
         for source in sources.iter_mut() {
             if tracks.len() >= build_limit {
@@ -416,7 +449,7 @@ impl Engine {
                         Err(err) => errors.push(format!("jiosaavn: {err}")),
                     }
                 }
-                _ => {
+                "audius" => {
                     match self.audius.related_tracks(
                         track_id,
                         artist,
@@ -441,6 +474,34 @@ impl Engine {
                             }
                         }
                         Err(err) => errors.push(format!("audius: {err}")),
+                    }
+                }
+                _ => {
+                    match self.soundcloud.related_tracks(
+                        track_id,
+                        title,
+                        artist,
+                        build_limit.saturating_sub(tracks.len()),
+                    ) {
+                        Ok(found) => {
+                            for item in found {
+                                if !seen.insert(item.title.to_lowercase()) {
+                                    continue;
+                                }
+                                tracks.push(Track {
+                                    id: item.id,
+                                    title: item.title,
+                                    artist: item.artist,
+                                    album: None,
+                                    duration_ms: item.duration_ms,
+                                    thumbnail_url: item.thumbnail_url,
+                                    artist_id: None,
+                                    album_id: None,
+                                    genre: item.genre,
+                                });
+                            }
+                        }
+                        Err(err) => errors.push(format!("soundcloud: {err}")),
                     }
                 }
             }
@@ -477,7 +538,8 @@ impl Engine {
         Ok(())
     }
 
-    /// Downloads using the best available built-in source (JioSaavn / Audius).
+    /// Downloads using the best available built-in source (JioSaavn / Audius /
+    /// SoundCloud). SoundCloud HLS streams are assembled into one MP4 file.
     #[allow(clippy::too_many_arguments)]
     pub fn download_best_track(
         &self,
@@ -529,6 +591,102 @@ impl Engine {
         Err(last_error.unwrap_or_else(|| CoreError::Network("media download failed".into())))
     }
 
+    /// Fetches a text body (HLS playlist) with the same retry policy as media.
+    fn fetch_download_text(&self, url: &str) -> CoreResult<String> {
+        let mut last_error: Option<CoreError> = None;
+        for attempt in 0..2 {
+            if attempt > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+            }
+            match self.media_http.get(url).send() {
+                Ok(mut response) if response.status().is_success() => {
+                    let mut buffer = Vec::new();
+                    response
+                        .by_ref()
+                        .take(MAX_HLS_PLAYLIST_BYTES + 1)
+                        .read_to_end(&mut buffer)
+                        .map_err(|e| CoreError::Io(format!("failed to read playlist: {e}")))?;
+                    if buffer.len() as u64 > MAX_HLS_PLAYLIST_BYTES {
+                        return Err(CoreError::Io("HLS playlist is too large".into()));
+                    }
+                    return Ok(String::from_utf8_lossy(&buffer).into_owned());
+                }
+                Ok(response) => {
+                    let status = response.status().as_u16();
+                    let retryable = status == 429 || (500..600).contains(&status);
+                    let error = CoreError::Http {
+                        status,
+                        retryable,
+                        message: format!("HLS playlist returned HTTP {status}"),
+                    };
+                    if !retryable {
+                        return Err(error);
+                    }
+                    last_error = Some(error);
+                }
+                Err(err) => last_error = Some(CoreError::Network(err.to_string())),
+            }
+        }
+        Err(last_error.unwrap_or_else(|| CoreError::Network("HLS playlist failed".into())))
+    }
+
+    /// Downloads an HLS track by concatenating its init segment and media
+    /// segments into one fragmented MP4 (`init.mp4` + `data*.m4s`). The
+    /// player and the lyrics tagger both accept the result.
+    fn download_hls_stream(
+        &self,
+        playlist_url: &str,
+        partial: &Path,
+        destination: &Path,
+    ) -> CoreResult<i64> {
+        let text = self.fetch_download_text(playlist_url)?;
+        let playlist = match trk0_sources::soundcloud::parse_hls_playlist(&text) {
+            Some(playlist) => playlist,
+            None => {
+                let variant = trk0_sources::soundcloud::parse_hls_variant(&text)
+                    .ok_or_else(|| CoreError::Io("HLS playlist has no segments".into()))?;
+                let variant_text = self.fetch_download_text(&variant)?;
+                trk0_sources::soundcloud::parse_hls_playlist(&variant_text)
+                    .ok_or_else(|| CoreError::Io("HLS variant playlist has no segments".into()))?
+            }
+        };
+
+        let mut urls = Vec::with_capacity(playlist.segments.len() + 1);
+        if let Some(init_url) = playlist.init_url {
+            urls.push(init_url);
+        }
+        urls.extend(playlist.segments);
+
+        let mut file = File::create(partial)
+            .map_err(|e| CoreError::Io(format!("failed to create download file: {e}")))?;
+        let mut total: u64 = 0;
+        for url in urls {
+            let mut response = self.fetch_download_response(&url)?;
+            let remaining = MAX_DOWNLOAD_BYTES.saturating_sub(total);
+            let mut limited = (&mut response).take(remaining + 1);
+            let copied = std::io::copy(&mut limited, &mut file)
+                .map_err(|e| CoreError::Io(format!("download failed: {e}")))?;
+            total = total.saturating_add(copied);
+            if total > MAX_DOWNLOAD_BYTES {
+                return Err(CoreError::Io(format!(
+                    "download exceeded {} bytes",
+                    MAX_DOWNLOAD_BYTES
+                )));
+            }
+        }
+        if total == 0 {
+            return Err(CoreError::Io("download produced an empty file".into()));
+        }
+        file.flush()
+            .map_err(|e| CoreError::Io(format!("failed to flush download: {e}")))?;
+        file.sync_all()
+            .map_err(|e| CoreError::Io(format!("failed to sync download: {e}")))?;
+        drop(file);
+        fs::rename(partial, destination)
+            .map_err(|e| CoreError::Io(format!("failed to finalize download: {e}")))?;
+        i64::try_from(total).map_err(|_| CoreError::Io("download size overflow".into()))
+    }
+
     fn download_stream(
         &self,
         track_id: &str,
@@ -553,7 +711,16 @@ impl Engine {
         let partial = partial_path(&destination);
         let _ = fs::remove_file(&partial);
 
-        let result = (|| -> CoreResult<i64> {
+        let is_hls = stream
+            .url
+            .split('?')
+            .next()
+            .map(|path| path.ends_with(".m3u8"))
+            .unwrap_or(false);
+        let result = if is_hls {
+            self.download_hls_stream(&stream.url, &partial, &destination)
+        } else {
+            (|| -> CoreResult<i64> {
             if !stream.url.starts_with("https://") {
                 return Err(CoreError::InvalidInput(
                     "media URLs must use https".into(),
@@ -599,7 +766,8 @@ impl Engine {
             fs::rename(&partial, &destination)
                 .map_err(|e| CoreError::Io(format!("failed to finalize download: {e}")))?;
             i64::try_from(bytes).map_err(|_| CoreError::Io("download size overflow".into()))
-        })();
+            })()
+        };
 
         if result.is_err() {
             let _ = fs::remove_file(&partial);
@@ -730,7 +898,7 @@ mod tests {
         let engine = Engine::open(&dir).unwrap();
 
         let health = engine.source_health();
-        assert_eq!(health.len(), 2);
+        assert_eq!(health.len(), 3);
         let saavn = health
             .iter()
             .find(|entry| entry.name == "jiosaavn")
@@ -743,6 +911,12 @@ mod tests {
             .expect("audius entry");
         assert_eq!(audius.kind, "public");
         assert!(audius.available);
+        let soundcloud = health
+            .iter()
+            .find(|entry| entry.name == "soundcloud")
+            .expect("soundcloud entry");
+        assert_eq!(soundcloud.kind, "public");
+        assert!(soundcloud.available);
 
         let _ = fs::remove_dir_all(dir);
     }
@@ -777,7 +951,7 @@ mod tests {
         };
         let key = "source:v4:320:en:US:track123:42".to_string();
         let stream = engine
-            .cache_resolved_stream(key.clone(), "track123", resolved, "audio/mp4")
+            .cache_resolved_stream(key.clone(), "track123", resolved)
             .unwrap();
         assert_eq!(stream.source, "jiosaavn");
         assert_eq!(stream.mime_type, "audio/mp4");
@@ -789,6 +963,18 @@ mod tests {
             .get_json::<StreamInfo>(&key)
             .unwrap()
             .is_some());
+
+        let mp3 = trk0_sources::ResolvedSource {
+            url: "https://cdn.example/audio.mp3".into(),
+            provider: "soundcloud".into(),
+            codec: "mp3".into(),
+            bitrate_kbps: Some(128),
+            genre: None,
+        };
+        let mp3_stream = engine
+            .cache_resolved_stream("source:v4:fallback:en:US:track124:0".into(), "track124", mp3)
+            .unwrap();
+        assert_eq!(mp3_stream.mime_type, "audio/mpeg");
 
         engine.invalidate_stream_cache("track123").unwrap();
         assert!(engine
@@ -808,6 +994,8 @@ mod tests {
         assert!(trk0_sources::audius::looks_like_track_id("6M5E9"));
         assert!(!trk0_sources::audius::looks_like_track_id("fW-Mxsnu"));
         assert!(!trk0_sources::audius::looks_like_track_id("dQw4w9WgXcQ"));
+        assert!(trk0_sources::soundcloud::looks_like_track_id("803700937"));
+        assert!(!trk0_sources::soundcloud::looks_like_track_id("fW-Mxsnu"));
     }
 
     #[test]
