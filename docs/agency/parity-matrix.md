@@ -1,6 +1,6 @@
 # v1.0 Parity Matrix
 
-> **Source of truth for release scope.** **Status:** Android `v1.3.3` prepared with the online-only library, bulk playlist downloads, built-in JioSaavn/Audius/SoundCloud audio, catalog radio/Start Radio, automatic lyrics with full offline romanization, karaoke mode, Flow prefetch and optional fade crossfade. Rows marked `◐` are implemented but not device-verified; unchecked rows are deferred, not dropped. iOS is deferred.
+> **Source of truth for release scope.** **Status:** Android `v1.3.4` prepared with signed-in YouTube Music playback/timed lyrics/personalized Home, the online-only library, bulk playlist downloads, built-in JioSaavn/Audius/SoundCloud audio, catalog radio/Start Radio, automatic lyrics with full offline romanization, karaoke mode, Flow prefetch and optional fade crossfade. Rows marked `◐` are implemented but not device-verified; unchecked rows are deferred, not dropped. iOS is deferred.
 
 **Removed by design:** TrK0 Rooms / group listening, hosted add-on servers, custom add-on server URLs, and AI lyrics translation. Platform constraints are documented, not cuts.
 
@@ -9,7 +9,7 @@
 ## A. Playback & streaming
 
 - [x] Ad-free YouTube Music streaming (search, home, library, playlists, moods/genres, podcasts, charts)
-- [ ] YouTube Music account sign-in + library sync
+- [◐] YouTube Music account sign-in + library sync (v1.3.4: cookie/WebView sign-in, signed-in `/player`, personalized Home and YT Music timed lyrics; library sync actions not yet implemented)
 - [x] Background playback + media notification / lock-screen / Control Center controls
 - [x] Queue management: play next, add to queue, reorder, remove, clear (MissingCore queue UX)
 - [x] Offline downloads (tracks/albums/playlists, bulk playlist download) + download manager + offline playback

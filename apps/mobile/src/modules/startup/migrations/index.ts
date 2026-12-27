@@ -503,6 +503,27 @@ const MigrationFunctionMap: Record<
     }
   },
 
+  //? v1.3.4 — add the YouTube Music lyrics provider for existing installs.
+  "lyric-providers-v134": async () => {
+    const { lyricStore } = await import("~/modules/lyric/core/store");
+    const { DefaultLyricProviders } =
+      await import("~/modules/lyric/core/constants");
+    const provider = DefaultLyricProviders.find(
+      (entry) => entry.id === "builtin-ytmusic",
+    );
+    if (!provider) return;
+    const state = lyricStore.getState();
+    if (state.providers.some((entry) => entry.id === "builtin-ytmusic")) return;
+    const providers = [...state.providers];
+    const syncedIndex = providers.findIndex(
+      (entry) => entry.id === "builtin-lrclib-synced",
+    );
+    providers.splice(syncedIndex >= 0 ? syncedIndex + 1 : providers.length, 0, {
+      ...provider,
+    });
+    lyricStore.setState({ providers });
+  },
+
   //? v1.3.3 — continuous recommended queue is on by default.
   "flow-autoplay": async () => {
     preferenceStore.setState({ flowAutoplay: true });

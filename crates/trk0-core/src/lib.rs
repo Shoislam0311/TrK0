@@ -1,8 +1,9 @@
 //! TrK0 shared engine.
 //!
-//! M2: public YouTube Music InnerTube client (search, home, direct stream
-//! resolution), SQLite cache, and atomic track downloads. Higher-level
-//! features (library sync, lyrics, stats, scrobbling) land in later milestones.
+//! M2: YouTube Music InnerTube client (search, home, browse, signed-in
+//! `/player` resolution, lyrics), SQLite cache, and atomic track downloads.
+//! Higher-level features (library sync, stats, scrobbling) land in later
+//! milestones.
 
 pub mod cache;
 pub mod engine;

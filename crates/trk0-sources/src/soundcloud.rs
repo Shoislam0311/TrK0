@@ -17,8 +17,8 @@ use serde_json::Value;
 
 use crate::http::SourceHttp;
 use crate::{
-    content_words, is_variant_title, score_candidate, shared_words, words, ResolvedSource,
-    SourceError,
+    content_words, is_variant_title, score_candidate, search_queries, shared_words, words,
+    ResolvedSource, SourceError, CONFIDENT_SCORE, MAX_SEARCH_QUERIES,
 };
 
 const SITE_URL: &str = "https://soundcloud.com/";
@@ -102,6 +102,10 @@ impl SoundCloudClient {
     }
 
     /// Finds the best matching streamable track and returns its stream URL.
+    ///
+    /// Tries the full metadata first, then progressively shorter queries
+    /// (parentheticals stripped, each credited artist on its own) while still
+    /// scoring every candidate against the original title and artist.
     pub fn resolve_by_metadata(
         &self,
         title: &str,
@@ -111,32 +115,55 @@ impl SoundCloudClient {
         if title.trim().is_empty() {
             return Err(SourceError::NotFound);
         }
-        let query = if artist.trim().is_empty() {
-            title.trim().to_string()
-        } else {
-            format!("{} {}", title.trim(), artist.trim())
-        };
-        let body = self.get_json(
-            &format!("{API_BASE}/search/tracks"),
-            &[
-                ("q", query),
-                ("limit", SEARCH_LIMIT.to_string()),
-                ("app_locale", "en".to_string()),
-            ],
-        )?;
+        let mut ranked: Vec<(i32, SoundCloudTrack)> = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut last_error = SourceError::NotFound;
 
-        let mut ranked: Vec<(i32, SoundCloudTrack)> =
-            parse_search(&body, title, artist, duration_ms);
+        for query in search_queries(title, artist)
+            .into_iter()
+            .take(MAX_SEARCH_QUERIES)
+        {
+            let body = match self.search_tracks(&query) {
+                Ok(body) => body,
+                Err(SourceError::Unavailable(reason)) => {
+                    return Err(SourceError::Unavailable(reason));
+                }
+                Err(err) => {
+                    last_error = err;
+                    continue;
+                }
+            };
+            for (score, track) in parse_search(&body, title, artist, duration_ms) {
+                if seen.insert(track.id.clone()) {
+                    ranked.push((score, track));
+                }
+            }
+            if ranked.iter().any(|(score, _)| *score >= CONFIDENT_SCORE) {
+                break;
+            }
+        }
+
         ranked.sort_by(|a, b| b.0.cmp(&a.0));
 
-        let mut last_error = SourceError::NotFound;
+        let mut stream_error = None;
         for (_, track) in ranked.into_iter().take(MAX_STREAM_ATTEMPTS) {
             match self.resolve_track_stream(&track) {
                 Ok(resolved) => return Ok(resolved),
-                Err(err) => last_error = err,
+                Err(err) => stream_error = Some(err),
             }
         }
-        Err(last_error)
+        Err(stream_error.unwrap_or(last_error))
+    }
+
+    fn search_tracks(&self, query: &str) -> Result<Value, SourceError> {
+        self.get_json(
+            &format!("{API_BASE}/search/tracks"),
+            &[
+                ("q", query.to_string()),
+                ("limit", SEARCH_LIMIT.to_string()),
+                ("app_locale", "en".to_string()),
+            ],
+        )
     }
 
     /// Resolves a SoundCloud numeric track id directly (no search).

@@ -32,8 +32,8 @@ async function resolveTrackUri(track: Track) {
   if (!track.externalId) throw new Error("Online track has no provider id.");
   const trackId = track.externalId;
   const { prefer320 } = preferenceStore.getState();
-  // Audio always comes from the built-in metadata sources (JioSaavn/Audius);
-  // InnerTube is metadata-only.
+  // Signed-in YouTube Music resolves first; otherwise JioSaavn, Audius and
+  // SoundCloud resolve on-device with anonymous YouTube as a last resort.
   const stream = await resolveBestStream(
     trackId,
     track.name,

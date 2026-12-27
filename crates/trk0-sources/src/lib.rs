@@ -216,14 +216,14 @@ pub(crate) fn score_candidate(
     let artist_score = if query_artist.is_empty() {
         0.0
     } else {
-        overlap_f1(&query_artist, &cand_artist)
+        overlap_f1(&artist_core_words(&query_artist), &artist_core_words(&cand_artist))
     };
     score += (artist_score * 40.0).round() as i32;
     // A same-title song by a different artist is not the requested track.
-    // Compare only meaningful words (ignore "the"/"of"/etc.).
+    // Compare only meaningful words (ignore "the"/"of"/"music"/"records"/...).
     if !query_artist.is_empty() {
-        let qa = content_words(&query_artist);
-        let ca = content_words(&cand_artist);
+        let qa = artist_core_words(&query_artist);
+        let ca = artist_core_words(&cand_artist);
         if cand_artist.is_empty() {
             // Missing artist on a candidate is not a match; don't let it win.
             score -= 120;
@@ -243,7 +243,9 @@ pub(crate) fn score_candidate(
         } else if delta <= 10_000 {
             score += 5;
         } else if delta > 30_000 {
-            score -= 15;
+            // A different recording length is strong evidence of a wrong
+            // version (cover, remix, edit) rather than the requested track.
+            score -= 40;
         }
     }
     score
@@ -251,6 +253,12 @@ pub(crate) fn score_candidate(
 
 const ARTIST_STOPWORDS: &[&str] = &[
     "the", "a", "an", "and", "of", "feat", "ft", "featuring", "with", "x", "vs",
+];
+
+/// Words too generic to prove two artists are the same act.
+const GENERIC_ARTIST_WORDS: &[&str] = &[
+    "music", "official", "records", "record", "production", "productions", "channel", "tv",
+    "entertainment", "studio", "studios", "media", "band", "de", "la", "el",
 ];
 
 pub(crate) fn content_words(words: &[String]) -> Vec<String> {
@@ -264,6 +272,161 @@ pub(crate) fn content_words(words: &[String]) -> Vec<String> {
     } else {
         filtered
     }
+}
+
+fn artist_core_words(words: &[String]) -> Vec<String> {
+    let filtered: Vec<String> = content_words(words)
+        .into_iter()
+        .filter(|word| !GENERIC_ARTIST_WORDS.contains(&word.as_str()))
+        .collect();
+    if filtered.is_empty() {
+        content_words(words)
+    } else {
+        filtered
+    }
+}
+
+/// Removes `(...)`, `[...]` and `{...}` segments from a title, collapsing
+/// whitespace and trimming leftover separators. Falls back to the raw title
+/// when stripping would leave nothing.
+pub(crate) fn strip_title_parentheticals(title: &str) -> String {
+    let mut out = String::with_capacity(title.len());
+    let mut depth = 0usize;
+    for ch in title.chars() {
+        match ch {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth = depth.saturating_sub(1),
+            _ if depth == 0 => out.push(ch),
+            _ => {}
+        }
+    }
+    let collapse = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cleaned = collapse(&out)
+        .trim_matches(|c: char| matches!(c, '-' | '–' | '—' | ':' | '|' | '/'))
+        .trim()
+        .to_string();
+    if cleaned.is_empty() {
+        collapse(title)
+    } else {
+        cleaned
+    }
+}
+
+/// Splits a multi-artist credit string into individual names. Always splits
+/// on commas, semicolons and `feat./ft./featuring`; splits on `&` only when
+/// the credit is already a list (comma/semicolon/feat present) so band names
+/// such as `Simon & Garfunkel` stay intact. ` x ` is treated as a
+/// collaboration separator.
+pub(crate) fn split_artists(artist: &str) -> Vec<String> {
+    let lower_full = artist.to_lowercase();
+    let is_list = artist.contains(',')
+        || artist.contains(';')
+        || [" feat. ", " feat ", " ft. ", " ft ", " featuring "]
+            .iter()
+            .any(|marker| lower_full.contains(marker));
+    let mut parts: Vec<String> = Vec::new();
+    let mut current = String::new();
+    let chars: Vec<char> = artist.chars().collect();
+    let flush = |parts: &mut Vec<String>, current: &mut String| {
+        let name = current
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .trim_matches(|c: char| matches!(c, ',' | ';' | '&' | '-' | '–'))
+            .trim()
+            .to_string();
+        current.clear();
+        if !name.is_empty() && !parts.iter().any(|p| p.eq_ignore_ascii_case(&name)) {
+            parts.push(name);
+        }
+    };
+    let mut index = 0;
+    while index < chars.len() {
+        let ch = chars[index];
+        let lower: String = chars[index..]
+            .iter()
+            .take(11)
+            .collect::<String>()
+            .to_lowercase();
+        let feat_prefix = ["feat.", "feat ", "ft.", "ft ", "featuring "]
+            .iter()
+            .find(|marker| lower.starts_with(*marker))
+            .copied();
+        if let Some(marker) = feat_prefix {
+            flush(&mut parts, &mut current);
+            index += marker.chars().count();
+            continue;
+        }
+        if ch == ',' || ch == ';' || (ch == '&' && is_list) {
+            flush(&mut parts, &mut current);
+            index += 1;
+            continue;
+        }
+        // ` x ` / ` X ` as a collaboration separator (e.g. "Artist x Producer").
+        if (ch == 'x' || ch == 'X')
+            && index > 0
+            && chars[index - 1].is_whitespace()
+            && chars.get(index + 1).is_some_and(|c| c.is_whitespace())
+        {
+            flush(&mut parts, &mut current);
+            index += 1;
+            continue;
+        }
+        current.push(ch);
+        index += 1;
+    }
+    flush(&mut parts, &mut current);
+    if parts.is_empty() && !artist.trim().is_empty() {
+        parts.push(artist.trim().to_string());
+    }
+    parts
+}
+
+/// Maximum number of search queries tried per source for one resolution.
+pub(crate) const MAX_SEARCH_QUERIES: usize = 5;
+
+/// Score at which a candidate is confident enough to stop trying more queries.
+pub(crate) const CONFIDENT_SCORE: i32 = 120;
+
+/// Ordered, de-duplicated search queries tried when a provider's full-metadata
+/// search finds no acceptable match. Matching still scores candidates against
+/// the original title/artist; these variants only widen the search query.
+///
+/// Covers both the combined credit and each credited artist on its own, so a
+/// track uploaded under only one of several collaborators (e.g. `Timotee
+/// Music, Jayne rufino & SAFIRA DE LUCCA`) can still be found.
+pub(crate) fn search_queries(title: &str, artist: &str) -> Vec<String> {
+    let title = title.trim();
+    let artist = artist.trim();
+    let stripped = strip_title_parentheticals(title);
+    let artists = split_artists(artist);
+    let mut queries: Vec<String> = Vec::new();
+    let mut push = |candidate: String| {
+        let candidate = candidate.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !candidate.is_empty() && !queries.iter().any(|q| q == &candidate) {
+            queries.push(candidate);
+        }
+    };
+    // 1. Full metadata exactly as stored.
+    if !artist.is_empty() {
+        push(format!("{title} {artist}"));
+    } else {
+        push(title.to_string());
+    }
+    // 2. Stripped title with the combined artist credit.
+    if stripped != title && !artist.is_empty() {
+        push(format!("{stripped} {artist}"));
+    }
+    // 3. Each credited artist on its own with the stripped title, so a track
+    //    uploaded under a single collaborator's name is still reachable.
+    for name in &artists {
+        push(format!("{stripped} {name}"));
+    }
+    // 4. Title-only search when stripping changed the title.
+    if stripped != title {
+        push(stripped);
+    }
+    queries
 }
 
 pub(crate) fn shared_words(a: &[String], b: &[String]) -> usize {
@@ -373,5 +536,95 @@ mod tests {
             Some(368_000),
         );
         assert!(right > wrong + 100, "right={right} wrong={wrong}");
+    }
+
+    #[test]
+    fn generic_artist_words_do_not_establish_artist_match() {
+        let wrong = score_candidate(
+            "A Cruel Angel's Thesis (Evangelion Cover)",
+            "Timotee Music, Jayne rufino & SAFIRA DE LUCA",
+            Some(245_000),
+            "Neon Genesis Evangelion - A Cruel Angel's Thesis (Trap Version)",
+            "Mitsaki Music",
+            Some(152_021),
+        );
+        assert!(wrong < 25, "generic-word match scored {wrong}");
+        let right = score_candidate(
+            "A Cruel Angel's Thesis (Evangelion Cover)",
+            "Timotee Music",
+            Some(245_000),
+            "A Cruel Angel's Thesis (Evangelion Cover)",
+            "Timotee Music",
+            Some(245_000),
+        );
+        assert!(right >= 100, "exact match scored {right}");
+    }
+
+    #[test]
+    fn title_parentheticals_are_stripped_for_search_variants() {
+        assert_eq!(
+            strip_title_parentheticals(
+                "A Cruel Angel's Thesis (Evangelion Cover) (feat. Tiago Pereira, Rick covers & Thelfos)"
+            ),
+            "A Cruel Angel's Thesis"
+        );
+        assert_eq!(strip_title_parentheticals("Kesariya (From \"Brahmastra\")"), "Kesariya");
+        assert_eq!(strip_title_parentheticals("Plain Title"), "Plain Title");
+        assert_eq!(strip_title_parentheticals("(Only Parentheses)"), "(Only Parentheses)");
+    }
+
+    #[test]
+    fn search_queries_progress_from_full_to_short() {
+        let queries = search_queries(
+            "A Cruel Angel's Thesis (Evangelion Cover) (feat. Tiago Pereira, Rick covers & Thelfos)",
+            "Timotee Music, Jayne rufino & SAFIRA DE LUCCA",
+        );
+        assert_eq!(
+            queries,
+            vec![
+                "A Cruel Angel's Thesis (Evangelion Cover) (feat. Tiago Pereira, Rick covers & Thelfos) Timotee Music, Jayne rufino & SAFIRA DE LUCCA",
+                "A Cruel Angel's Thesis Timotee Music, Jayne rufino & SAFIRA DE LUCCA",
+                "A Cruel Angel's Thesis Timotee Music",
+                "A Cruel Angel's Thesis Jayne rufino",
+                "A Cruel Angel's Thesis SAFIRA DE LUCCA",
+                "A Cruel Angel's Thesis",
+            ]
+        );
+        assert_eq!(search_queries("Song", ""), vec!["Song"]);
+        assert_eq!(
+            search_queries("Song (Live)", "Artist"),
+            vec!["Song (Live) Artist", "Song Artist", "Song"]
+        );
+        assert_eq!(
+            search_queries("Song", "Artist A, Artist B & Artist C"),
+            vec![
+                "Song Artist A, Artist B & Artist C",
+                "Song Artist A",
+                "Song Artist B",
+                "Song Artist C"
+            ]
+        );
+    }
+
+    #[test]
+    fn splits_collaboration_credit_strings() {
+        assert_eq!(
+            split_artists("Timotee Music, Jayne rufino & SAFIRA DE LUCCA"),
+            vec!["Timotee Music", "Jayne rufino", "SAFIRA DE LUCCA"]
+        );
+        assert_eq!(
+            split_artists("A feat. B ft. C"),
+            vec!["A", "B", "C"]
+        );
+        assert_eq!(
+            split_artists("Artist x Producer"),
+            vec!["Artist", "Producer"]
+        );
+        assert_eq!(
+            split_artists("Simon & Garfunkel"),
+            vec!["Simon & Garfunkel"]
+        );
+        assert_eq!(split_artists("Arijit Singh"), vec!["Arijit Singh"]);
+        assert!(split_artists("  ").is_empty());
     }
 }

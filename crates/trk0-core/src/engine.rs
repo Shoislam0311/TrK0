@@ -66,7 +66,7 @@ impl Engine {
         let media_http = reqwest::blocking::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(10))
             .redirect(reqwest::redirect::Policy::limited(5))
-            .user_agent("TrK0/1.3.3")
+            .user_agent("TrK0/1.3.4")
             .build()
             .map_err(|e| CoreError::Network(format!("failed to build media client: {e}")))?;
         Ok(Self {
@@ -131,7 +131,12 @@ impl Engine {
             .unwrap_or(12)
             .clamp(1, MAX_HOME_SECTIONS as u32) as usize;
         let max_items = max_items.unwrap_or(12).clamp(1, MAX_HOME_ITEMS as u32) as usize;
-        let cache_key = format!("home:{}:{}", self.language, self.region);
+        let auth_tag = if self.client.has_youtube_auth() {
+            "auth"
+        } else {
+            "anon"
+        };
+        let cache_key = format!("home:{}:{}:{auth_tag}", self.language, self.region);
 
         if let Some(mut cached) = self.cache.get_json::<HomeFeed>(&cache_key)? {
             truncate_home_feed(&mut cached, max_sections, max_items);
@@ -167,10 +172,12 @@ impl Engine {
         Ok(collection)
     }
 
-    /// Resolves the best available stream from the built-in metadata sources
-    /// (JioSaavn, then Audius). `prefer_lossless` is retained for FFI
+    /// Resolves the best available stream for an online track. A signed-in
+    /// YouTube Music session is tried first via InnerTube `/player`; then the
+    /// built-in catalogs (JioSaavn, Audius, SoundCloud); anonymous requests
+    /// fall back to InnerTube last. `prefer_lossless` is retained for FFI
     /// compatibility and ignored; `prefer_320` picks the 320-tier cap on
-    /// JioSaavn. InnerTube is metadata-only and never resolves audio.
+    /// JioSaavn.
     pub fn resolve_best_stream(
         &self,
         track_id: &str,
@@ -257,6 +264,19 @@ impl Engine {
 
         let mut errors: Vec<String> = Vec::new();
 
+        // Signed-in YouTube Music playback comes first so the exact YouTube
+        // recording is preferred over catalog covers.
+        if self.client.has_youtube_auth() {
+            match self.client.resolve_youtube_stream(track_id, prefer_mp4) {
+                Ok(stream) => {
+                    self.cache
+                        .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
+                    return Ok(stream);
+                }
+                Err(err) => errors.push(format!("youtube: {err}")),
+            }
+        }
+
         // SoundCloud ids are all-digit and can collide with the 8-char
         // JioSaavn and short Audius id shapes, so try SoundCloud first for
         // numeric ids. A miss falls through to the other exact-id lookups.
@@ -309,7 +329,19 @@ impl Engine {
             }
         }
 
-        let _ = (prefer_mp4, track_id);
+        // Without a signed-in session, try anonymous YouTube Music last so a
+        // network that is not bot-gated still gets the full library.
+        if !self.client.has_youtube_auth() {
+            match self.client.resolve_youtube_stream(track_id, prefer_mp4) {
+                Ok(stream) => {
+                    self.cache
+                        .put_json(&cache_key, &stream, SOURCE_STREAM_TTL_SECS)?;
+                    return Ok(stream);
+                }
+                Err(err) => errors.push(format!("youtube: {err}")),
+            }
+        }
+
         let detail = if errors.is_empty() {
             "no built-in source matched".to_string()
         } else {
@@ -348,29 +380,43 @@ impl Engine {
 
     /// Snapshot of the built-in direct sources.
     pub fn source_health(&self) -> Vec<SourceHealth> {
-        vec![
-            SourceHealth {
-                name: "jiosaavn".to_string(),
-                kind: "320kbps".to_string(),
-                available: true,
-                failures: 0,
-                last_error: None,
-            },
-            SourceHealth {
-                name: "audius".to_string(),
-                kind: "public".to_string(),
-                available: true,
-                failures: 0,
-                last_error: None,
-            },
-            SourceHealth {
-                name: "soundcloud".to_string(),
-                kind: "public".to_string(),
-                available: true,
-                failures: 0,
-                last_error: None,
-            },
-        ]
+        let signed_in = self.client.has_youtube_auth();
+        let youtube = |account: bool| SourceHealth {
+            name: "youtube".to_string(),
+            kind: if account { "account" } else { "optional" }.to_string(),
+            available: true,
+            failures: 0,
+            last_error: None,
+        };
+        let mut sources = Vec::with_capacity(4);
+        if signed_in {
+            sources.push(youtube(true));
+        }
+        sources.push(SourceHealth {
+            name: "jiosaavn".to_string(),
+            kind: "320kbps".to_string(),
+            available: true,
+            failures: 0,
+            last_error: None,
+        });
+        sources.push(SourceHealth {
+            name: "audius".to_string(),
+            kind: "public".to_string(),
+            available: true,
+            failures: 0,
+            last_error: None,
+        });
+        sources.push(SourceHealth {
+            name: "soundcloud".to_string(),
+            kind: "public".to_string(),
+            available: true,
+            failures: 0,
+            last_error: None,
+        });
+        if !signed_in {
+            sources.push(youtube(false));
+        }
+        sources
     }
 
     /// Loads recommended tracks for the current queue from the built-in
@@ -782,6 +828,35 @@ impl Engine {
         })
     }
 
+    /// Stores a signed-in YouTube Music cookie and clears cached responses so
+    /// the personalized home feed and YouTube playback take effect immediately.
+    pub fn set_youtube_session(
+        &self,
+        cookie: &str,
+        visitor_data: Option<&str>,
+        data_sync_id: Option<&str>,
+    ) -> CoreResult<()> {
+        self.client
+            .set_youtube_auth(cookie, visitor_data, data_sync_id)?;
+        self.cache.clear()
+    }
+
+    /// Signs out of YouTube Music and clears cached responses.
+    pub fn clear_youtube_session(&self) -> CoreResult<()> {
+        self.client.clear_youtube_auth();
+        self.cache.clear()
+    }
+
+    /// Whether a signed-in YouTube Music session is configured.
+    pub fn has_youtube_session(&self) -> bool {
+        self.client.has_youtube_auth()
+    }
+
+    /// Fetches YouTube Music timed (LRC) or plain lyrics for a video id.
+    pub fn youtube_lyrics(&self, video_id: &str) -> CoreResult<Option<String>> {
+        self.client.lyrics(video_id)
+    }
+
     /// Clears all cached search/home/stream entries.
     pub fn clear_cache(&self) -> CoreResult<()> {
         self.cache.clear()
@@ -898,7 +973,16 @@ mod tests {
         let engine = Engine::open(&dir).unwrap();
 
         let health = engine.source_health();
-        assert_eq!(health.len(), 3);
+        assert_eq!(health.len(), 4);
+        let youtube = health
+            .iter()
+            .find(|entry| entry.name == "youtube")
+            .expect("youtube entry");
+        assert_eq!(youtube.kind, "optional");
+        assert_eq!(
+            health.last().map(|entry| entry.name.as_str()),
+            Some("youtube")
+        );
         let saavn = health
             .iter()
             .find(|entry| entry.name == "jiosaavn")

@@ -154,6 +154,16 @@ declare class Trk0CoreModule extends NativeModule {
     language: string | null,
     limit: number | null,
   ): Promise<Trk0Track[]>;
+  setYoutubeSession(
+    cookie: string,
+    visitorData: string | null,
+    dataSyncId: string | null,
+  ): Promise<void>;
+  clearYoutubeSession(): Promise<void>;
+  hasYoutubeSession(): Promise<boolean>;
+  youtubeLyrics(videoId: string): Promise<string | null>;
+  getWebViewCookies(url: string): Promise<string | null>;
+  clearWebViewCookies(): Promise<void>;
   invalidateStreamCache(trackId: string): Promise<void>;
   downloadBestTrack(
     trackId: string,
@@ -245,8 +255,9 @@ export async function browseCollection(
 }
 
 /**
- * Resolves the best available stream for an online track from the built-in
- * catalogs (JioSaavn, then Audius). InnerTube is metadata-only.
+ * Resolves the best available stream for an online track. With a signed-in
+ * YouTube Music account it tries YouTube first; otherwise it uses the built-in
+ * catalogs (JioSaavn, Audius, SoundCloud) and falls back to YouTube last.
  */
 export async function resolveBestStream(
   trackId: string,
@@ -315,6 +326,44 @@ export async function relatedTracks(
     language,
     limit,
   );
+}
+
+/** Stores a signed-in YouTube Music cookie (SAPISID + account cookies). */
+export async function setYoutubeSession(
+  cookie: string,
+  visitorData: string | null = null,
+  dataSyncId: string | null = null,
+): Promise<void> {
+  await initializeEngine();
+  return getNativeModule().setYoutubeSession(cookie, visitorData, dataSyncId);
+}
+
+/** Signs out of YouTube Music and clears cached streams/home. */
+export async function clearYoutubeSession(): Promise<void> {
+  await initializeEngine();
+  return getNativeModule().clearYoutubeSession();
+}
+
+/** Whether a signed-in YouTube Music session is configured. */
+export async function hasYoutubeSession(): Promise<boolean> {
+  await initializeEngine();
+  return getNativeModule().hasYoutubeSession();
+}
+
+/** Fetches YouTube Music timed (LRC) or plain lyrics for a video id. */
+export async function youtubeLyrics(videoId: string): Promise<string | null> {
+  await initializeEngine();
+  return getNativeModule().youtubeLyrics(videoId);
+}
+
+/** Reads the Android WebView cookie jar for a URL. */
+export async function getWebViewCookies(url: string): Promise<string | null> {
+  return getNativeModule().getWebViewCookies(url);
+}
+
+/** Clears Android WebView cookies before a fresh sign-in. */
+export async function clearWebViewCookies(): Promise<void> {
+  return getNativeModule().clearWebViewCookies();
 }
 
 /** Clears cached stream URLs for a track so a retry resolves fresh. */

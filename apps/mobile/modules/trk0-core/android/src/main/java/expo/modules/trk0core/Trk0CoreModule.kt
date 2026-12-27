@@ -189,6 +189,42 @@ class Trk0CoreModule : Module() {
       }
     }
 
+    AsyncFunction("setYoutubeSession") Coroutine {
+        cookie: String,
+        visitorData: String?,
+        dataSyncId: String?,
+      ->
+      withContext(Dispatchers.IO) {
+        requireEngine().setYoutubeSession(cookie, visitorData, dataSyncId)
+      }
+    }
+
+    AsyncFunction("clearYoutubeSession") Coroutine { ->
+      withContext(Dispatchers.IO) { requireEngine().clearYoutubeSession() }
+    }
+
+    AsyncFunction("hasYoutubeSession") Coroutine { ->
+      withContext(Dispatchers.IO) { requireEngine().hasYoutubeSession() }
+    }
+
+    AsyncFunction("youtubeLyrics") Coroutine { videoId: String ->
+      withContext(Dispatchers.IO) { requireEngine().youtubeLyrics(videoId) }
+    }
+
+    AsyncFunction("getWebViewCookies") Coroutine { url: String ->
+      withContext(Dispatchers.Main) {
+        android.webkit.CookieManager.getInstance().getCookie(url)
+      }
+    }
+
+    AsyncFunction("clearWebViewCookies") Coroutine { ->
+      withContext(Dispatchers.Main) {
+        val cookies = android.webkit.CookieManager.getInstance()
+        cookies.removeAllCookies(null)
+        cookies.flush()
+      }
+    }
+
     AsyncFunction("invalidateStreamCache") Coroutine { trackId: String ->
       withContext(Dispatchers.IO) {
         requireEngine().invalidateStreamCache(trackId)

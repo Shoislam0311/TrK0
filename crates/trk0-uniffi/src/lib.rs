@@ -476,6 +476,37 @@ impl Engine {
         Ok(tracks.into_iter().map(Track::from).collect())
     }
 
+    /// Stores a signed-in YouTube Music cookie (SAPISID + account cookies).
+    pub fn set_youtube_session(
+        &self,
+        cookie: String,
+        visitor_data: Option<String>,
+        data_sync_id: Option<String>,
+    ) -> Result<(), EngineError> {
+        self.inner.set_youtube_session(
+            &cookie,
+            visitor_data.as_deref(),
+            data_sync_id.as_deref(),
+        )?;
+        Ok(())
+    }
+
+    /// Signs out of YouTube Music.
+    pub fn clear_youtube_session(&self) -> Result<(), EngineError> {
+        self.inner.clear_youtube_session()?;
+        Ok(())
+    }
+
+    /// Whether a signed-in YouTube Music session is configured.
+    pub fn has_youtube_session(&self) -> bool {
+        self.inner.has_youtube_session()
+    }
+
+    /// Fetches YouTube Music lyrics (timed LRC or plain text) for a video id.
+    pub fn youtube_lyrics(&self, video_id: String) -> Result<Option<String>, EngineError> {
+        Ok(self.inner.youtube_lyrics(&video_id)?)
+    }
+
     /// Clears cached stream URLs for a track so a retry resolves fresh.
     pub fn invalidate_stream_cache(&self, track_id: String) -> Result<(), EngineError> {
         self.inner.invalidate_stream_cache(&track_id)?;

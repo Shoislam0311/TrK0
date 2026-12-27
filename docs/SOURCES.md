@@ -1,6 +1,6 @@
 # Built-in direct sources
 
-> TrK0 has **no extension servers**. Audio is resolved on-device by three built-in catalogs in `crates/trk0-sources`: **JioSaavn** (licensed, up to 320 kbps), **Audius** (public catalog) and **SoundCloud** (public catalog, HLS/AAC). YouTube Music (InnerTube) is used for **browsing and metadata only** — it never resolves audio.
+> TrK0 has **no extension servers**. Audio is resolved on-device by three built-in catalogs in `crates/trk0-sources` — **JioSaavn** (licensed, up to 320 kbps), **Audius** (public catalog) and **SoundCloud** (public catalog, HLS/AAC) — and, when the user signs in, by YouTube Music's signed-in InnerTube player. Anonymous YouTube Music (InnerTube) is used for **browsing and metadata** and only tried for streaming as a last resort. No account cookie is bundled in the APK: the session comes from the user's own sign-in on their device.
 
 The JioSaavn reference snapshot lives in `reference/echo-saavn-320/` (MIT); the historical lossless snapshot stays in `reference/echo-lossless/` (not compiled). Licenses are preserved in [NOTICE](../NOTICE) and [ATTRIBUTIONS.md](../ATTRIBUTIONS.md).
 
@@ -51,14 +51,32 @@ Audius covers independent, electronic and remix-heavy catalogs that JioSaavn doe
 
 SoundCloud covers independent/Pakistani/regional catalog music missing from JioSaavn and Audius (for example `Tere Pyar Main` by Kaavish when the YouTube id is not in either catalog).
 
+## YouTube Music (signed-in account)
+
+| Fact | Detail |
+| --- | --- |
+| Sign-in | On-device **Settings → YouTube Music account**: Google sign-in in an in-app WebView (UA masked so the login flow runs) or paste the `music.youtube.com` cookie header. Requires `SAPISID` or `__Secure-3PAPISID` (plus the other account cookies); optional `visitorData` / `dataSyncId` are stored when supplied. |
+| Storage | Cookie header stored on-device in app storage (`expo-sqlite/kv-store`); never sent to a TrK0 server and never bundled in the APK. Signing out clears it and the engine cache. |
+| Auth headers | `Cookie`, `Authorization: SAPISIDHASH <unix_ts>_<sha1("<ts> <SAPISID> https://music.youtube.com")>`, `X-Goog-Visitor-Id`, `X-Goog-AuthUser: 0`, `X-Origin: https://music.youtube.com`, `X-Goog-Api-Format-Version: 1`; the user id (`onBehalfOfUser`) is set from `dataSyncId` when available. |
+| Player request | InnerTube `POST /youtubei/v1/player?prettyPrint=false` with `videoId`, `contentCheckOk`, `racyCheckOk`, and `playbackContext.contentPlaybackContext.signatureTimestamp` (read from `youtube.com/watch?v=...` `"STS"` or the player `base.js` `signatureTimestamp` and cached) for clients that need it. |
+| Client cascade | `VISIONOS` → `ANDROID_VR 1.65.10` → `TVHTML5` (login) → `ANDROID_VR 1.43.32` → `IPADOS` → `IOS` → `WEB_CREATOR` (login) → `WEB_REMIX` (login). The first client returning a direct HTTPS `adaptiveFormats`/`formats` audio URL wins; `signatureCipher`-only rows are skipped. |
+| Format choice | Playback picks the highest-bitrate direct audio; downloads prefer `audio/mp4` (AAC) when offered, otherwise fall back to the best audio format. `StreamInfo.source` is `youtube`, with `expires_in_seconds` from `streamingData.expiresInSeconds` (default 6 h). |
+| Lyrics | `POST /youtubei/v1/next` finds the `MUSIC_PAGE_TYPE_TRACK_LYRICS` tab browseId, then `browse` via the `ANDROID_MUSIC 7.21.50` client reads `timedLyricsModel.timedLyricsData` and emits `[mm:ss.cc]line` LRC; plain fallback reads `musicDescriptionShelfRenderer`. Works anonymously too. |
+| Personalization | Home (`FEmusic_home`) is fetched with the same signed-in headers, so shelves are personalized. Home cache key includes the auth state (`home:<lang>:<region>:<auth|anon>`) and signing in/out clears all cached entries. |
+| Limits | Some clients (e.g. `TVHTML5`, `WEB_CREATOR`) are only tried when signed in. Age-restricted/paid streams may still require a PoToken/BotGuard attestation (not implemented). Anonymous playback is bot-gated on many networks, so anonymous resolution runs last and failures fall through cleanly. |
+
 ## Stream resolution order
 
-1. Exact SoundCloud id (numeric) → exact JioSaavn id → exact Audius id.
-2. JioSaavn metadata search → JioSaavn artist catalog.
-3. Audius metadata search.
-4. SoundCloud metadata search (and SoundCloud radio top-up for recommendations).
+1. **Signed-in YouTube Music** `player` request (when a session is configured; uses the track's YouTube video id directly).
+2. Exact SoundCloud id (numeric) → exact JioSaavn id → exact Audius id.
+3. JioSaavn metadata search → JioSaavn artist catalog.
+4. Audius metadata search.
+5. SoundCloud metadata search (and SoundCloud radio top-up for recommendations).
+6. Anonymous YouTube Music `player` request (only when no session is configured).
 
-Source cache key is versioned (`source:v4:<mode>:<format>:<lang>:<region>:<trackId>:<fingerprint>`), where the fingerprint hashes title, artist and duration so a match resolved from missing or stale metadata is never reused for the same video. `invalidateStreamCache(trackId)` deletes the cached stream row and every `source:%:<trackId>%` KV entry so a retry resolves fresh.
+Catalog matching tries the full title/artist pair, a parenthetical-stripped title, and each credited artist individually; generic artist words (`music`, `records`, `official`, …) do not count as artist overlap, and a >30 s duration mismatch costs 40 points.
+
+Source cache key is versioned (`source:v4:<mode>:<format>:<lang>:<region>:<trackId>:<fingerprint>`), where the fingerprint hashes title, artist and duration so a match resolved from missing or stale metadata is never reused for the same video. `invalidateStreamCache(trackId)` deletes the cached stream row and every `source:%:<trackId>%` KV entry so a retry resolves fresh. Signing in or out clears the entire cache.
 
 ## Recommended queue (`related_tracks`)
 
@@ -78,9 +96,9 @@ Audius runs first when the seed is an Audius id, otherwise JioSaavn runs first a
 
 ## Failure behavior
 
-- JioSaavn / Audius / SoundCloud `NotFound` falls through to the next source; if nothing matches, `resolve_best_stream` returns `NotFound` with provider errors.
-- `sourceHealth()` reports `jiosaavn` (`320kbps`), `audius` (`public`) and `soundcloud` (`public`).
-- InnerTube `LOGIN_REQUIRED` no longer affects playback because InnerTube audio resolution was removed.
+- Every provider `NotFound` falls through to the next source; if nothing matches, `resolve_best_stream` returns `NotFound` with provider errors.
+- `sourceHealth()` reports `youtube` (`account` when signed in, `optional` otherwise, listed first when signed in), `jiosaavn` (`320kbps`), `audius` (`public`) and `soundcloud` (`public`).
+- Anonymous InnerTube `LOGIN_REQUIRED` only affects playback when no session is configured; catalog results still play, and signed-in users resolve YouTube Music first.
 - The app auto-skips online tracks whose stream resolution fails (bounded to 5 distinct failures per run) so queue/Flow don't dead-stop; local files are never auto-skipped.
 
 ---

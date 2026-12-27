@@ -3,6 +3,7 @@
 
 import * as v from "valibot";
 
+import { youtubeLyrics as fetchYoutubeMusicLyrics } from "@trk0/core";
 import { getArtistsString } from "~/data/artist/utils";
 import type { Track } from "~/data/track/types";
 
@@ -273,6 +274,19 @@ async function fetchLyricFromProviderInner(
       HTTPHeaders.parse(headers),
       endpoint,
     );
+  }
+  if (id === "builtin-ytmusic") {
+    const videoId = track.externalId;
+    if (!videoId) return null;
+    try {
+      const lyrics = await fetchYoutubeMusicLyrics(videoId);
+      if (!lyrics?.trim()) return null;
+      return isAcceptableLyricForTrack(track, lyrics) ? lyrics : null;
+    } catch (err) {
+      if (!signal.aborted)
+        console.log("[Lyrics] YouTube Music fetch failed.", err);
+      return null;
+    }
   }
 
   const queryTrack = id.startsWith("builtin-") ? searchTrack(track) : track;

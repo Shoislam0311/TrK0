@@ -57,6 +57,15 @@ export const DefaultLyricProviders: LyricProvider[] = [
     traversedFields: ["syncedLyrics"],
   },
   {
+    id: "builtin-ytmusic",
+    name: "YouTube Music",
+    // Special-cased in `fetchLyricFromProvider` (next → timed/plain lyrics browse).
+    endpoint: "https://music.youtube.com/",
+    isJSONResponse: false,
+    headers: `User-Agent: TrK0 (${Links.GitHub})`,
+    traversedFields: [],
+  },
+  {
     id: "builtin-lrclib-plain",
     name: "LRCLIB (plain)",
     endpoint:

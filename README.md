@@ -40,11 +40,11 @@
 <br>
 
 > [!IMPORTANT]
-> **Status — v1.3.3 · Online-only Android release.** TrK0 is now built around an online music library: Online, Downloads, History, Playlists, Artists and Genres. Downloads are available across the app, playlists can be downloaded in one tap, listening history stays on-device, and lyrics support automatic lookup, romanization and karaoke mode. Gapless playback, Flow prefetching and an optional crossfade transition are included. The full v1.0 parity audit still tracks [the parity matrix](./docs/agency/parity-matrix.md); iOS work remains deferred.
+> **Status — v1.3.4 · Online-only Android release.** TrK0 is now built around an online music library: Online, Downloads, History, Playlists, Artists and Genres. Downloads are available across the app, playlists can be downloaded in one tap, listening history stays on-device, and lyrics support automatic lookup, romanization and karaoke mode. Sign in with a YouTube Music account for full YouTube Music playback, timed lyrics and a personalized Home feed on top of the built-in JioSaavn/Audius/SoundCloud catalogs. Gapless playback, Flow prefetching and an optional crossfade transition are included. The full v1.0 parity audit still tracks [the parity matrix](./docs/agency/parity-matrix.md); iOS work remains deferred.
 
 TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. It is built to combine the exact frontend and player experience of [MissingCore/Music](https://github.com/MissingCore/Music) with a shared **Rust engine** and the complete [Echo Music](https://github.com/EchoMusicApp/Echo-Music) feature set.
 
-**Serverless by design.** TrK0 runs no servers: no hosted relay, no add-on server URLs, and no group-listening backend. Built-in 320 kbps (JioSaavn) and Audius audio resolve directly on your device; no relay or extension server is involved.
+**Serverless by design.** TrK0 runs no servers: no hosted relay, no add-on server URLs, and no group-listening backend. Built-in 320 kbps (JioSaavn), Audius and SoundCloud audio resolve directly on your device, and a signed-in YouTube Music session resolves exact YouTube Music streams on-device; no relay or extension server is involved.
 
 **Distribution.** Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases) — there is no Google Play listing. iOS builds target TestFlight and self-build once signing is configured — no App Store listing. Licensed under **AGPL-3.0-only**.
 
@@ -67,19 +67,20 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 | Android + iOS | Android in v1.3 (iOS deferred) | Android | Android |
 | Ads, accounts or paywalls | None | None | None |
 
-### What ships in v1.3.3 (Android)
+### What ships in v1.3.4 (Android)
 
 - **Online music library** — six root tabs: Online, Downloads, History, Playlists, Artists and Genres. Artists and genres are derived from listened and downloaded tracks; History is built from on-device play events.
 - **Downloads everywhere** — download individual tracks from Search, Collections or Track Details, or download an entire playlist in one tap. Already-downloaded tracks are skipped. Downloads are organized into Songs, Artists, Genres and Playlists.
 - **On-device playlists** — create playlists from online tracks and export them as M3U, Spotify CSV (Exportify-compatible) or YouTube Music CSV.
 - **Smooth autoplay** — gapless preloading remains, TrK0 Flow (on by default) prefetches recommendations before the queue runs out and extends it when it ends, Start Radio builds a queue from any online track, and Playback Settings includes an optional 0–12 second crossfade transition.
-- **Lyrics suite** — automatic lyrics lookup per track (lrc.red, LRCLIB word/synced/plain, Better Lyrics), validated against track metadata/script, cached and download-embedded lyrics, per-track source override, line- and word-synced display, fully offline Latin-script romanization (Hindi/Bengali/Indic schwa, Urdu lexicon, Japanese JMdict/KANJIDIC, Chinese pinyin, Korean aromanize), and a focused karaoke mode with large active-word highlighting.
-- **Streaming & discovery** — YouTube Music metadata browsing (Home, Search, Collections), a crowded deduped Online Home feed, Start Radio and TrK0 Flow autoplay from the built-in JioSaavn/Audius/SoundCloud catalogs.
-- **Built-in direct sources** — JioSaavn (up to 320 kbps), Audius (public catalog) and SoundCloud (public catalog, HLS/AAC) resolve audio inside the Rust engine, with catalog-aware matching, failed-stream auto-skip, a provider health panel, and a Start Radio action. YouTube Music InnerTube is metadata-only (search, home, browse) and never resolves audio. No extension servers and no user-supplied URLs.
+- **YouTube Music account** — sign in with Google in-app (WebView) or paste a `music.youtube.com` cookie header from **Settings → YouTube Music account**. A signed-in session enables full YouTube Music playback through InnerTube `/player` (`SAPISIDHASH` auth, no bundled credentials), a personalized Home feed, and YouTube Music timed/plain lyrics as a built-in lyric provider. The session cookie stays on-device and sign-out clears cached home/stream data.
+- **Lyrics suite** — automatic lyrics lookup per track (lrc.red, LRCLIB word/synced/plain, YouTube Music, Better Lyrics), validated against track metadata/script, cached and download-embedded lyrics, per-track source override, line- and word-synced display, fully offline Latin-script romanization (Hindi/Bengali/Indic schwa, Urdu lexicon, Japanese JMdict/KANJIDIC, Chinese pinyin, Korean aromanize), and a focused karaoke mode with large active-word highlighting.
+- **Streaming & discovery** — YouTube Music metadata browsing (Home, Search, Collections) with a personalized Home feed when signed in, a crowded deduped Online Home feed, Start Radio and TrK0 Flow autoplay from the built-in JioSaavn/Audius/SoundCloud catalogs.
+- **Built-in direct sources** — JioSaavn (up to 320 kbps), Audius (public catalog) and SoundCloud (public catalog, HLS/AAC) resolve audio inside the Rust engine, with catalog-aware matching (multi-artist and parenthetical title variants), failed-stream auto-skip, a provider health panel, and a Start Radio action. Signed-in users try YouTube Music first and fall back to these catalogs; anonymous users keep catalogs first with YouTube Music as a last resort. No extension servers and no user-supplied URLs.
 - **Audio & integrations** — 10-band EQ with AutoEq, ReplayGain, sleep timer, widgets, Android Auto, scrobbling (Last.fm/ListenBrainz), song.link sharing, listening stats and TrK0 Rewind, and JSON/M3U/CSV backup.
 - **Removed by design** — local-library tabs, local scanning, online discovery/import shortcuts, TrK0 Rooms / group listening, hosted add-on servers, and AI lyrics translation.
 
-**Not in v1.3.3** (deferred, not silently dropped): iOS/CarPlay, Google Cast/AirPlay, Discord Rich Presence, TrK0 Link LAN sync, USB DAC/spatial suite, YouTube account sign-in, music recognition, Ambient Mode, Music DNA, Music Flow, true overlapping crossfade (the native player exposes no dual-stream API; TrK0 uses a configurable fade transition), SponsorBlock, Canvas, community translations, and the screenshot parity audit. See the parity matrix for per-row status.
+**Not in v1.3.4** (deferred, not silently dropped): iOS/CarPlay, Google Cast/AirPlay, Discord Rich Presence, TrK0 Link LAN sync, USB DAC/spatial suite, YouTube PoToken/BotGuard handling for age-restricted or paid streams, music recognition, Ambient Mode, Music DNA, Music Flow, true overlapping crossfade (the native player exposes no dual-stream API; TrK0 uses a configurable fade transition), SponsorBlock, Canvas, community translations, and the screenshot parity audit. See the parity matrix for per-row status.
 
 ---
 
@@ -88,7 +89,7 @@ TrK0 is an unofficial, ad-free, open-source music app for **Android and iOS**. I
 | Layer | Responsibility |
 |:--|:--|
 | `apps/mobile/` | Real fork of MissingCore/Music (React Native + Expo, TypeScript). Keeps upstream screens, navigation, theme, animations, and player intact. |
-| `crates/trk0-core` | Rust engine: InnerTube metadata (search, home, browse), stream resolution via built-in catalogs, catalog radio recommendations, lyrics, downloads, SQLite cache, stats, scrobbling, backups, Link sync. |
+| `crates/trk0-core` | Rust engine: InnerTube metadata (search, home, browse), signed-in YouTube Music player + lyrics, stream resolution via built-in catalogs, catalog radio recommendations, lyrics, downloads, SQLite cache, stats, scrobbling, backups, Link sync. |
 | `crates/trk0-sources` | Built-in audio catalogs: JioSaavn (up to 320 kbps), Audius and SoundCloud, plus their radio/related graphs. |
 | `crates/trk0-crypto` · `trk0-recognition` | Stream signature/decipher helpers and Android on-device audio recognition (iOS uses ShazamKit). |
 | `crates/trk0-uniffi` | UniFFI interface generating Kotlin and Swift bindings for the thin React Native module. |
@@ -103,13 +104,13 @@ All compilation and packaging runs in **GitHub Actions**; no local build toolcha
 |:--|:--|:--:|
 | **M0** | Foundation — monorepo, MissingCore fork, Rust workspace, UniFFI bridge, cloud CI | Done (device baseline pending) |
 | **M1** | Identity + iOS shell — full TrK0 branding, iOS target boots with the MissingCore UI shell | Branding done; iOS shell deferred |
-| **M2** | Rust core v1 + streaming — InnerTube metadata client, SQLite cache, downloads, native audio | Done on Android (audio resolved by built-in JioSaavn/Audius sources since M6; InnerTube is metadata-only); iOS deferred |
+| **M2** | Rust core v1 + streaming — InnerTube metadata client, SQLite cache, downloads, native audio | Done on Android (audio resolved by built-in JioSaavn/Audius/SoundCloud catalogs and signed-in YouTube Music since v1.3.4); iOS deferred |
 | **M3** | Player + playback parity — Now Playing, queue, lyrics, background playback, gapless, download manager | Done on Android: gapless, optional fade crossfade, karaoke lyrics, romanization, badges, download manager |
 | **M4** | Discovery + library — Home/Explore/Charts/Podcasts, Flow, stats + Rewind, metadata tools, themes, imports | Done on Android: Discover, Flow autoplay, Spotify list import, CSV helpers (recognition/Ambient/DNA deferred) |
 | **M5** | Integrations + platform — scrobbling, sharing, widgets, Android Auto | Done on Android: ListenBrainz/Last.fm outbox + song.link share (Discord/Link/Cast deferred) |
 | **M6** | Audio Lab + direct sources — 10-band EQ, 320 kbps direct playback | Done in Rust: JioSaavn 320, Audius, Sources health panel (spatial/USB DAC deferred) |
 | **M7** | iOS parity + polish — CarPlay, Live Activities, background downloads, HIG polish, TestFlight/self-build packaging | Deferred (Android-first v1.0) |
-| **M8** | Hardening + release — full test suites, screenshot regression, audits, signed APKs, release candidate | v1.3.3: Rust + typecheck + Jest green; signed APK via release workflow; on-device verification pending |
+| **M8** | Hardening + release — full test suites, screenshot regression, audits, signed APKs, release candidate | v1.3.4: Rust + typecheck + Jest green; signed APK via release workflow; on-device verification pending |
 
 The [parity matrix](./docs/agency/parity-matrix.md) is the single source of truth for release scope.
 
@@ -126,7 +127,7 @@ TrK0's identity is a five-row dot-matrix wordmark and a 5×5 dot-matrix **0** ri
 ### Install
 
 > [!NOTE]
-> Signed Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). The current release is **v1.3.3** (`com.trk0.music`). There is no Google Play listing. Debug builds remain available as CI artifacts.
+> Signed Android APKs are published on [GitHub Releases](https://github.com/Shoislam0311/TrK0/releases). The current release is **v1.3.4** (`com.trk0.music`). There is no Google Play listing. Debug builds remain available as CI artifacts.
 
 | Platform | Install today | Public release plan |
 |:--|:--|:--|

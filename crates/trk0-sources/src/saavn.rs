@@ -25,7 +25,8 @@ use serde_json::Value;
 use crate::http::SourceHttp;
 use crate::{
     content_words, decode_entities, is_variant_title, pick_highest_quality, score_candidate,
-    shared_words, words, QualityLink, ResolvedSource, SourceError,
+    search_queries, shared_words, words, QualityLink, ResolvedSource, SourceError,
+    CONFIDENT_SCORE, MAX_SEARCH_QUERIES,
 };
 
 /// Public JioSaavn web API endpoint.
@@ -81,18 +82,18 @@ impl SaavnClient {
         if title.trim().is_empty() {
             return Err(SourceError::NotFound);
         }
-        let query = if artist.trim().is_empty() {
-            title.trim().to_string()
-        } else {
-            format!("{} {}", title.trim(), artist.trim())
-        };
         let mut best: Option<(i32, SongCandidate)> = None;
-        match self.search(&query) {
-            Ok(candidates) => {
-                best = candidates
-                    .into_iter()
-                    .filter(|candidate| !is_variant_title(&candidate.title, title))
-                    .map(|candidate| {
+        let mut seen: HashSet<String> = HashSet::new();
+        for query in search_queries(title, artist)
+            .into_iter()
+            .take(MAX_SEARCH_QUERIES)
+        {
+            match self.search(&query) {
+                Ok(candidates) => {
+                    for candidate in candidates
+                        .into_iter()
+                        .filter(|candidate| !is_variant_title(&candidate.title, title))
+                    {
                         let score = score_candidate(
                             title,
                             artist,
@@ -101,17 +102,24 @@ impl SaavnClient {
                             &candidate.artist,
                             candidate.duration_ms,
                         );
-                        (score, candidate)
-                    })
-                    .filter(|(score, _)| *score >= MIN_SCORE)
-                    .max_by_key(|(score, _)| *score);
+                        if score < MIN_SCORE || !seen.insert(candidate.id.clone()) {
+                            continue;
+                        }
+                        if best.as_ref().is_none_or(|(current, _)| score > *current) {
+                            best = Some((score, candidate));
+                        }
+                    }
+                }
+                // A network failure is not a "no match"; do not start the
+                // multi-request artist catalog crawl while the API is unreachable.
+                Err(SourceError::Unavailable(reason)) => {
+                    return Err(SourceError::Unavailable(reason));
+                }
+                Err(_) => {}
             }
-            // A network failure is not a "no match"; do not start the
-            // multi-request artist catalog crawl while the API is unreachable.
-            Err(SourceError::Unavailable(reason)) => {
-                return Err(SourceError::Unavailable(reason));
+            if best.as_ref().is_some_and(|(score, _)| *score >= CONFIDENT_SCORE) {
+                break;
             }
-            Err(_) => {}
         }
 
         let candidate = match best {
@@ -383,31 +391,40 @@ impl SaavnClient {
             }
         }
         if allow_search && !title.is_empty() {
-            let query = if artist.is_empty() {
-                title.to_string()
-            } else {
-                format!("{title} {artist}")
-            };
-            if let Ok(candidates) = self.search(&query) {
-                if let Some((_, song)) = candidates
+            let mut best: Option<(i32, SongCandidate)> = None;
+            let mut seen: HashSet<String> = HashSet::new();
+            for query in search_queries(title, artist)
+                .into_iter()
+                .take(MAX_SEARCH_QUERIES)
+            {
+                let Ok(candidates) = self.search(&query) else {
+                    continue;
+                };
+                for candidate in candidates
                     .into_iter()
                     .filter(|candidate| !is_variant_title(&candidate.title, title))
-                    .map(|candidate| {
-                        let score = score_candidate(
-                            title,
-                            artist,
-                            duration_ms,
-                            &candidate.title,
-                            &candidate.artist,
-                            candidate.duration_ms,
-                        );
-                        (score, candidate)
-                    })
-                    .filter(|(score, _)| *score >= MIN_SCORE)
-                    .max_by_key(|(score, _)| *score)
                 {
-                    return (Some(song), None);
+                    let score = score_candidate(
+                        title,
+                        artist,
+                        duration_ms,
+                        &candidate.title,
+                        &candidate.artist,
+                        candidate.duration_ms,
+                    );
+                    if score < MIN_SCORE || !seen.insert(candidate.id.clone()) {
+                        continue;
+                    }
+                    if best.as_ref().is_none_or(|(current, _)| score > *current) {
+                        best = Some((score, candidate));
+                    }
                 }
+                if best.as_ref().is_some_and(|(score, _)| *score >= CONFIDENT_SCORE) {
+                    break;
+                }
+            }
+            if let Some((_, song)) = best {
+                return (Some(song), None);
             }
         }
         if title.is_empty() {
@@ -420,7 +437,9 @@ impl SaavnClient {
             let Some(profile) = self.artist_profile(&artist_id) else {
                 continue;
             };
-            if let Some(song) = self.best_from_profile(&profile, title, artist, duration_ms) {
+            let stripped = crate::strip_title_parentheticals(title);
+            let wanted = if stripped != title { stripped.as_str() } else { title };
+            if let Some(song) = self.best_from_profile(&profile, wanted, artist, duration_ms) {
                 return (Some(song), Some(profile));
             }
         }
@@ -447,25 +466,33 @@ impl SaavnClient {
         artist: &str,
         duration_ms: Option<i64>,
     ) -> Option<SongCandidate> {
-        if let Some(song) = best_catalog_match(&profile.top_songs, title, artist, duration_ms) {
-            return Some(song);
-        }
-        for playlist_id in profile.playlist_ids.iter().take(2) {
-            if let Ok(tracks) = self.playlist_tracks(playlist_id) {
-                if let Some(song) = best_catalog_match(&tracks, title, artist, duration_ms) {
-                    return Some(song);
+        let stripped = crate::strip_title_parentheticals(title);
+        let titles: Vec<&str> = if stripped != title {
+            vec![title, stripped.as_str()]
+        } else {
+            vec![title]
+        };
+        for wanted in &titles {
+            if let Some(song) = best_catalog_match(&profile.top_songs, wanted, artist, duration_ms) {
+                return Some(song);
+            }
+            for playlist_id in profile.playlist_ids.iter().take(2) {
+                if let Ok(tracks) = self.playlist_tracks(playlist_id) {
+                    if let Some(song) = best_catalog_match(&tracks, wanted, artist, duration_ms) {
+                        return Some(song);
+                    }
                 }
             }
-        }
-        for album_id in profile
-            .album_ids
-            .iter()
-            .chain(profile.single_ids.iter())
-            .take(3)
-        {
-            if let Ok(tracks) = self.album_tracks(album_id) {
-                if let Some(song) = best_catalog_match(&tracks, title, artist, duration_ms) {
-                    return Some(song);
+            for album_id in profile
+                .album_ids
+                .iter()
+                .chain(profile.single_ids.iter())
+                .take(3)
+            {
+                if let Ok(tracks) = self.album_tracks(album_id) {
+                    if let Some(song) = best_catalog_match(&tracks, wanted, artist, duration_ms) {
+                        return Some(song);
+                    }
                 }
             }
         }
@@ -655,27 +682,22 @@ fn is_language_token(value: &str) -> bool {
 }
 
 fn primary_artist_name(artist: &str) -> String {
-    artist
-        .split([',', ';'])
-        .map(str::trim)
-        .find(|part| !part.is_empty())
-        .unwrap_or("")
-        .to_string()
+    crate::split_artists(artist).into_iter().next().unwrap_or_default()
 }
 
-/// Names to try when looking up an artist: the primary credit, then the full
-/// credit string if it differs.
+/// Names to try when looking up an artist: every credited artist (primary
+/// first), then the full credit string if it differs.
 fn artist_lookup_names(artist: &str) -> Vec<String> {
-    let primary = primary_artist_name(artist);
     let full = artist.trim();
-    let mut names = Vec::new();
-    if !primary.is_empty() {
-        names.push(primary);
+    let mut names: Vec<String> = Vec::new();
+    for name in crate::split_artists(artist) {
+        if !name.is_empty() && !names.iter().any(|existing| existing == &name) {
+            names.push(name);
+        }
     }
     if !full.is_empty()
         && full.len() <= 80
         && names.first().map(String::as_str) != Some(full)
-        && names.len() < 2
     {
         names.push(full.to_string());
     }
@@ -1581,7 +1603,11 @@ mod tests {
         assert_eq!(primary_artist_name("  "), "");
         assert_eq!(
             artist_lookup_names("Arijit Singh, Mithoon"),
-            vec!["Arijit Singh".to_string(), "Arijit Singh, Mithoon".to_string()]
+            vec![
+                "Arijit Singh".to_string(),
+                "Mithoon".to_string(),
+                "Arijit Singh, Mithoon".to_string()
+            ]
         );
     }
 

@@ -19,6 +19,7 @@ export type MigrationOption =
   | "lyric-providers-v131"
   | "lyric-providers-v132"
   | "lyric-providers-v133"
+  | "lyric-providers-v134"
   | "flow-autoplay";
 
 /**
@@ -76,5 +77,9 @@ export const MigrationHistory: Record<
   13: {
     version: "v1.3.3",
     changes: ["lyric-providers-v133", "flow-autoplay"],
+  },
+  14: {
+    version: "v1.3.4",
+    changes: ["lyric-providers-v134"],
   },
 };

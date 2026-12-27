@@ -63,6 +63,7 @@ import OnlineCollection from "~/modules/online/screens/OnlineCollectionView";
 import OnlineHome from "~/modules/online/screens/OnlineHomeView";
 import OnlineSearch from "~/modules/online/screens/OnlineSearchView";
 import SourcesSettings from "~/modules/online/screens/SourcesSettingsView";
+import YoutubeAccount from "~/modules/online/screens/YoutubeAccountView";
 
 import { PlayFromProvider } from "~/_next/features/media/modules/play-from";
 import ScrobblingSettings from "~/modules/integrations/screens/ScrobblingSettingsView";
@@ -300,6 +301,10 @@ export const RootStack = createNativeStackNavigator({
     OnlineGroup: {
       screen: OnlineGroupView,
       options: { title: "feat.online.title" },
+    },
+    YoutubeAccount: {
+      screen: YoutubeAccount,
+      options: { title: "feat.online.youtubeAccount" },
     },
     Settings: {
       screen: Settings,

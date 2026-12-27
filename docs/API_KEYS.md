@@ -6,7 +6,7 @@ Most of TrK0 works with no keys at all. Everything below is either an optional i
 
 | Service | Method | Notes |
 | --- | --- | --- |
-| YouTube Music | InnerTube metadata only (unofficial web client; no account, no audio) | No official public metadata API key exists |
+| YouTube Music | InnerTube (unofficial web client; no API key, optional on-device account cookie for signed-in playback/lyrics) | No official public metadata API key exists |
 | 320 kbps | Direct JioSaavn public web API from `crates/trk0-sources` | No key, no server |
 | Lossless | Direct public providers (Qobuz-DL, LastBabe, Monochrome, Deezer bridge, Eljohnzc, Instable) | No key; providers race directly on the device |
 | Lyrics | LRCLIB, BetterLyrics, KuGou, Paxsenix, YouLyPlus, SimpMusic, Unison | Some providers may optionally use tokens/cookies |

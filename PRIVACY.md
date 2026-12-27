@@ -10,6 +10,7 @@ TrK0 is an open-source, ad-free, serverless music app for Android and iOS. TrK0 
 | Library index, playlists, favorites, playback history, settings, and listening stats | App functionality, personalization, and TrK0 Rewind. | On your device only, in local app storage. |
 | Cached artwork, lyrics, track matches, and resolved stream URLs | Faster repeat loads and optional offline access. | On your device only, in the app cache and local database. |
 | Optional integration settings and tokens (for example Last.fm, ListenBrainz, Discord, Spotify, Genius, casting, or an AI lyrics provider) | Enables features you explicitly configure. | On your device in app storage; sent only to the service you configured. |
+| Optional YouTube Music account session (cookie header + visitor/data-sync ids) | Enables signed-in YouTube Music playback, timed lyrics and a personalized Home feed. | On your device in app storage (unencrypted, like integration tokens); sent only to YouTube/Google endpoints when you use those features. Signing out deletes it. |
 | Search and playback queries | Resolves metadata, streams, lyrics, or share links you request. | Sent directly from your device to the relevant third-party endpoint (for example YouTube/InnerTube, JioSaavn, a lossless provider, a lyrics provider, Odesli, or Wikipedia). |
 | TrK0 Link sync data | Library, playlist, preference sync, and playback handoff between your own devices. | Sent directly between your devices over your local network. It is not routed through a TrK0 server. |
 | App update check | Checks GitHub Releases for a newer version. | A direct request to the GitHub API; no account is required. |
@@ -28,7 +29,8 @@ TrK0 has no TrK0 account to create or delete. You control your data directly on 
 
 TrK0 does not send your library or listening history to a TrK0 server. Optional features make requests directly from your device to third-party services you choose to use:
 
-- **Built-in audio sources and search** — direct requests to public music metadata and stream endpoints (for example JioSaavn and lossless providers) when you play or search online.
+- **Built-in audio sources and search** — direct requests to public music metadata and stream endpoints (for example JioSaavn, Audius, SoundCloud) when you play or search online.
+- **YouTube Music account (optional)** — when you sign in, YouTube/Google endpoints receive the requests needed for your session's playback, lyric lookup and Home feed; the cookie is stored only on your device.
 - **Lyrics providers** — only the providers you configure in the app.
 - **App updates** — GitHub Releases, with no account required.
 - **Optional integrations** — services you explicitly enable with your own keys or account, such as Last.fm, ListenBrainz, Discord, Spotify, or casting.

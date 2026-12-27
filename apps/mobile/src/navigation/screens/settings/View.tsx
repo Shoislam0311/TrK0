@@ -92,6 +92,12 @@ export default function Settings() {
 
         <SegmentedList>
           <SegmentedList.Item
+            labelText="feat.online.youtubeAccount"
+            supportingText={t("feat.online.youtubeAccountBrief")}
+            onPress={() => navigation.navigate("YoutubeAccount")}
+            Leading={<Icon name="glyph-music" />}
+          />
+          <SegmentedList.Item
             labelText="feat.online.sources"
             supportingText={t("feat.online.sourcesBrief")}
             onPress={() => navigation.navigate("SourcesSettings")}

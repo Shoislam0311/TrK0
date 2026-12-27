@@ -19,7 +19,7 @@ export default (): ExpoConfig => {
     slug: "trk0",
     description:
       "TrK0 — open-source, ad-free music player for Android and iOS.",
-    version: "1.3.3",
+    version: "1.3.4",
     platforms: ["android", "ios"],
     githubUrl: "https://github.com/Shoislam0311/TrK0",
     orientation: "portrait",
@@ -35,7 +35,7 @@ export default (): ExpoConfig => {
     },
     android: {
       package: "com.trk0.music",
-      versionCode: 1303,
+      versionCode: 1304,
       allowBackup: false,
       adaptiveIcon: {
         foregroundImage: `./assets/${BUILD_THEME}/adaptive-icon.png`,

@@ -13,7 +13,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use serde_json::Value;
 
 use crate::http::SourceHttp;
-use crate::{score_candidate, ResolvedSource, SourceError};
+use crate::{
+    score_candidate, search_queries, ResolvedSource, SourceError, CONFIDENT_SCORE,
+    MAX_SEARCH_QUERIES,
+};
 
 const API_BASE: &str = "https://api.audius.co/v1";
 const APP_NAME: &str = "TrK0";
@@ -39,6 +42,10 @@ impl AudiusClient {
     }
 
     /// Finds the best matching streamable track and returns its stream URL.
+    ///
+    /// Tries the full metadata first, then progressively shorter queries
+    /// (parentheticals stripped, each credited artist on its own) while still
+    /// scoring every candidate against the original title and artist.
     pub fn resolve_by_metadata(
         &self,
         title: &str,
@@ -48,28 +55,45 @@ impl AudiusClient {
         if title.trim().is_empty() {
             return Err(SourceError::NotFound);
         }
-        let query = if artist.trim().is_empty() {
-            title.trim().to_string()
-        } else {
-            format!("{} {}", title.trim(), artist.trim())
-        };
-        let body = self.http.get_json(
-            &format!("{API_BASE}/tracks/search"),
-            &[
-                ("query", query),
-                ("app_name", APP_NAME.to_string()),
-                ("limit", SEARCH_LIMIT.to_string()),
-            ],
-            &[],
-            2,
-        )?;
-        let best = parse_search(&body, title, artist, duration_ms)
+        let mut best: Option<(i32, AudiusTrack)> = None;
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut last_error = SourceError::NotFound;
+
+        for query in search_queries(title, artist)
             .into_iter()
-            .filter(|(score, _)| *score >= MIN_SCORE)
-            .max_by_key(|(score, _)| *score)
-            .map(|(_, track)| track)
-            .ok_or(SourceError::NotFound)?;
-        Ok(stream_for(&best))
+            .take(MAX_SEARCH_QUERIES)
+        {
+            let body = match self.http.get_json(
+                &format!("{API_BASE}/tracks/search"),
+                &[
+                    ("query", query),
+                    ("app_name", APP_NAME.to_string()),
+                    ("limit", SEARCH_LIMIT.to_string()),
+                ],
+                &[],
+                2,
+            ) {
+                Ok(body) => body,
+                Err(err) => {
+                    last_error = err;
+                    continue;
+                }
+            };
+            for (score, track) in parse_search(&body, title, artist, duration_ms) {
+                if score < MIN_SCORE || !seen.insert(track.id.clone()) {
+                    continue;
+                }
+                if best.as_ref().is_none_or(|(current, _)| score > *current) {
+                    best = Some((score, track));
+                }
+            }
+            if best.as_ref().is_some_and(|(score, _)| *score >= CONFIDENT_SCORE) {
+                break;
+            }
+        }
+
+        best.map(|(_, track)| stream_for(&track))
+            .ok_or(last_error)
     }
 
     /// Resolves an Audius track id directly (exact match, no search).

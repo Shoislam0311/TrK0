@@ -2,6 +2,24 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.3.4] - 2026-12-28
+
+Signed-in YouTube Music playback, timed lyrics, personalized Home and matching fix.
+
+### Added
+
+- **Signed-in YouTube Music**: new **Settings → YouTube Music account** screen signs in through Google in an in-app WebView or accepts a pasted `music.youtube.com` cookie header. The cookie (`SAPISID` / `__Secure-3PAPISID` required) plus optional `visitorData` / `dataSyncId` are stored on-device only; requests use `SAPISIDHASH` authorization (`Authorization: SAPISIDHASH <ts>_<sha1>`), `Cookie`, `X-Goog-Visitor-Id` and `X-Goog-AuthUser`. No account cookie or secret is bundled in the APK.
+- **YouTube Music playback**: with a signed-in session the Rust engine resolves the exact YouTube audio through InnerTube `/player` using the client cascade `VISIONOS → ANDROID_VR 1.65.10 → TVHTML5 → ANDROID_VR 1.43.32 → IPADOS → IOS → WEB_CREATOR → WEB_REMIX`, including signature-timestamp lookup for clients that require it. Downloads prefer MP4/AAC when offered. Signed-in resolution runs before the built-in catalogs; when YouTube fails for a track, playback still falls back to **JioSaavn → Audius → SoundCloud**. Anonymous users keep the catalog-first order and try YouTube Music last.
+- **Personalized Home**: the Home feed is requested with the signed-in session and cached under an auth-aware key (`home:<lang>:<region>:<auth|anon>`); signing in or out clears the engine cache and all app queries so stale shelves/streams never leak across sessions.
+- **YouTube Music lyrics provider**: built-in `builtin-ytmusic` provider fetches timed synced lyrics (LRC via `ANDROID_MUSIC` browse) with plain-lyrics fallback, validated against track metadata by the existing lyric matcher. Seeded default order is now lrc.red → LRCLIB (word-synced) → LRCLIB (synced) → YouTube Music → LRCLIB (plain) → Better Lyrics. Existing installs are migrated with `lyric-providers-v134`.
+- **Multi-artist matching fix (v1.3.3 follow-up)**: catalog search now also tries the full title/artist pair, a parenthetical-stripped title (e.g. `Kesariya (From "Brahmastra")`), and each credited artist individually; matching still scores against the original metadata. Generic artist words (`music`, `records`, `official`, `productions`, …) no longer count as artist overlap, and a duration difference over 30 s now penalizes the candidate by 40 points, so covers/edits with similar names are rejected instead of returned as the wrong song.
+
+### Changed
+
+- **Sources settings**: the provider health panel lists YouTube Music (`account` when signed in, `optional` otherwise) alongside `jiosaavn`, `audius` and `soundcloud`, and the copy explains the signed-in playback priority.
+- **Engine**: `trk0-crypto` gains a dependency-free SHA-1 helper for `SAPISIDHASH`; `trk0-uniffi` exposes `setYoutubeSession`, `clearYoutubeSession`, `hasYoutubeSession` and `youtubeLyrics`; the React Native module adds `getWebViewCookies` / `clearWebViewCookies` and hydration at startup.
+- Version bumped to `1.3.4` (versionCode `1304`).
+
 ## [1.3.3] - 2026-12-27
 
 Playback-reliability, lyrics and SoundCloud update.
