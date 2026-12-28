@@ -27,17 +27,17 @@
     assets: [
       {
         name: "trk0-v1.3.5-arm64-v8a.apk",
-        size: 55813836,
+        size: 55956532,
         browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.5/trk0-v1.3.5-arm64-v8a.apk",
       },
       {
         name: "trk0-v1.3.5-armeabi-v7a.apk",
-        size: 43066126,
+        size: 43192438,
         browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.5/trk0-v1.3.5-armeabi-v7a.apk",
       },
       {
         name: "trk0-v1.3.5-x86_64.apk",
-        size: 58208559,
+        size: 58367639,
         browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.5/trk0-v1.3.5-x86_64.apk",
       },
     ],
