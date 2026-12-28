@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { AppState, View } from "react-native";
 import Bootsplash from "react-native-bootsplash";
 import Animated, {
   useAnimatedStyle,
@@ -14,6 +14,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { usePreferenceStore } from "~/stores/Preference/store";
 import { useStartup } from "~/modules/startup/useStartup";
+import { youtubeAuthStore } from "~/modules/online/youtubeAuth";
 
 import NavigationContainer from "~/navigation";
 import { AppProvider } from "~/navigation/providers/AppProvider";
@@ -28,6 +29,17 @@ export default function App() {
   const completedOnboarding = usePreferenceStore((s) => s.completedOnboarding);
 
   const appReady = completedStartup && completedOnboarding;
+
+  // Re-validate/refresh the YouTube session when returning to the app
+  // (throttled inside the store; mirrors Echo Music's live WebView cookies).
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        void youtubeAuthStore.getState().validateSession();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   const OnboardingScreen = useMemo(() => {
     // Prevent flashing in `OnboardingConfiguration` when we're waiting for hydration.

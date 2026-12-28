@@ -1,12 +1,12 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { embedLyrics } from "@trk0/core";
 import { getLyric } from "@missingcore/react-native-metadata-retriever";
 import { File } from "expo-file-system";
 
 import { db } from "~/db";
 import { queries as q } from "~/data/keyStore";
-import { getArtistsString } from "~/data/artist/utils";
 import { createLyric, updateLyric } from "~/data/lyric/api";
 import { playbackStore } from "~/stores/Playback/store";
 import { lyricStore } from "../core/store";
@@ -49,35 +49,33 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
       return;
     }
 
-    let foundLyrics: string | null = null;
-    // Downloaded online tracks also have a local file with embedded lyrics.
+    // Downloaded online tracks also have a local file with possibly stale
+    // embedded lyrics from older releases.
     const localUri =
       activeTrack.source === "youtube"
         ? activeTrack.downloadPath
         : activeTrack.uri;
 
-    //? 1. Start by looking for embedded lyrics on local files.
-    if (checkEmbedded && localUri) {
+    const readLocalLyrics = async (): Promise<string | null> => {
+      if (!checkEmbedded || !localUri) return null;
       try {
-        foundLyrics = await getLyric(localUri);
+        const embedded = await getLyric(localUri);
+        if (embedded?.trim()) return embedded;
       } catch (err) {
         console.log("[Lyrics] Embedded lyric lookup failed.", err);
       }
-    }
-
-    //? 2. Check for adjacent lyric files (`.lrc`) on local files.
-    if (!foundLyrics?.trim() && localUri) {
       try {
         const fileSlug = localUri.split(".").slice(0, -1).join(".");
         const adjacentLrcFile = new File(getSafeUri(`${fileSlug}.lrc`));
-        if (adjacentLrcFile.exists) foundLyrics = await adjacentLrcFile.text();
+        if (adjacentLrcFile.exists) return await adjacentLrcFile.text();
       } catch (err) {
         console.log("[Lyrics] Adjacent .lrc lookup failed.", err);
       }
-    }
+      return null;
+    };
 
-    //? 3. Check for online lyrics.
-    if (!foundLyrics?.trim() && lyricsProviders.length > 0) {
+    const fetchProviderLyrics = async (): Promise<string | null> => {
+      if (lyricsProviders.length === 0) return null;
       //? Wait for 2.5s before doing an online search to prevent accidental fires when
       //? spamming the controls. Applies if this gets called within 30s.
       const prevLastRequestAt = lastRequestAt;
@@ -85,7 +83,7 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
       if (Date.now() - prevLastRequestAt < BUFFER_MS) await bgWait(2500);
 
       for (const provider of lyricsProviders) {
-        if (abortController.signal.aborted) return;
+        if (abortController.signal.aborted) return null;
         try {
           const candidate = await fetchLyricFromProvider(
             activeTrack,
@@ -97,13 +95,33 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
             candidateText &&
             isAcceptableLyricForTrack(activeTrack, candidateText)
           ) {
-            foundLyrics = candidateText;
-            break;
+            return candidateText;
           }
         } catch (err) {
-          if (abortController.signal.aborted) return;
+          if (abortController.signal.aborted) return null;
           console.log(`[Lyrics] Provider "${provider.name}" failed.`, err);
         }
+      }
+      return null;
+    };
+
+    let foundLyrics: string | null = null;
+    let fromProvider = false;
+    // For online tracks (including downloads), prefer fresh provider lyrics
+    // over old embedded tags; local files still check embedded lyrics first.
+    if (activeTrack.source === "youtube") {
+      const providerLyrics = await fetchProviderLyrics();
+      if (providerLyrics) {
+        foundLyrics = providerLyrics;
+        fromProvider = true;
+      } else if (!abortController.signal.aborted) {
+        foundLyrics = await readLocalLyrics();
+      }
+    } else {
+      foundLyrics = await readLocalLyrics();
+      if (!abortController.signal.aborted && !foundLyrics?.trim()) {
+        foundLyrics = await fetchProviderLyrics();
+        fromProvider = Boolean(foundLyrics?.trim());
       }
     }
 
@@ -113,11 +131,6 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
       : null;
     if (!normalizedFound || abortController.signal.aborted) return;
     foundLyrics = normalizedFound;
-
-    const lrcEntryName = [activeTrack.name];
-    if (activeTrack.artists)
-      lrcEntryName.push(getArtistsString(activeTrack.artists));
-    if (activeTrack.albumName) lrcEntryName.push(activeTrack.albumName);
 
     let savedLyric = false;
     if (cached) {
@@ -131,6 +144,20 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
       savedLyric = Boolean(newLyric);
     }
     if (!savedLyric) throw new Error("Lyric not saved after lookup.");
+
+    // Replace stale embedded lyrics on downloaded online files with the fresh
+    // provider result so offline playback no longer shows old wrong lyrics.
+    if (
+      fromProvider &&
+      activeTrack.source === "youtube" &&
+      activeTrack.downloadPath
+    ) {
+      const fsPath = activeTrack.downloadPath.replace(/^file:\/\//, "");
+      void embedLyrics(fsPath, foundLyrics.trim()).catch((err) => {
+        console.log("[Lyrics] Could not refresh embedded lyrics.", err);
+      });
+    }
+
     queryClient.invalidateQueries({
       queryKey: q.tracks.detail(activeTrack.id)._ctx.lyrics.queryKey,
     });

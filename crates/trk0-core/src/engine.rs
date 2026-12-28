@@ -14,9 +14,10 @@ use trk0_sources::SourceError;
 use crate::cache::Cache;
 use crate::error::{CoreError, CoreResult};
 use crate::innertube::{
-    browse_section_more_links, browse_top_songs_link, home_continuation_token, is_artist_browse,
-    parse_account, parse_browse, parse_browse_items, parse_home, parse_related, parse_search,
-    validate_video_id, BrowseMoreLink, InnerTubeClient, SearchFilter,
+    account_logged_out, browse_section_more_links, browse_top_songs_link,
+    home_continuation_token, is_artist_browse, parse_account, parse_browse, parse_browse_items,
+    parse_home, parse_related, parse_search, validate_video_id, BrowseMoreLink, InnerTubeClient,
+    SearchFilter,
 };
 use crate::models::{
     DownloadInfo, HomeFeed, HomeItem, OnlineCollection, SearchResults, SourceHealth, StreamInfo,
@@ -838,10 +839,17 @@ impl Engine {
         }
         let limit = limit.unwrap_or(20).clamp(1, MAX_RELATED_LIMIT) as usize;
         let build_limit = MAX_RELATED_LIMIT as usize;
+        // When a default audio source is forced (non-Auto), recommendations
+        // must stay playable through that source: YouTube default uses only
+        // YouTube Music radio; a catalog default uses only that catalog radio.
+        let preferred = self.preferred_source().filter(|name| sources.is_enabled(name));
+        let prefer_youtube_radio = sources.youtube
+            && preferred.as_deref().map_or(true, |name| name == "youtube");
         // Cache the full recommendation list once; requests with different
-        // limits share it and truncate on read. v4 adds YouTube radio.
+        // limits share it and truncate on read. v5 includes the preferred source.
         let cache_key = format!(
-            "related:v4:{}:{}:{}:{}:{}",
+            "related:v5:{}:{}:{}:{}:{}:{}",
+            preferred.as_deref().unwrap_or("auto"),
             self.language,
             self.region,
             track_id,
@@ -859,7 +867,7 @@ impl Engine {
 
         // YouTube Music radio first: tailored to the exact seed video id with
         // playable metadata (video id, artist, duration, artwork).
-        if sources.youtube {
+        if prefer_youtube_radio {
             match self.client.related(track_id) {
                 Ok(response) => match parse_related(&response, track_id, build_limit) {
                     Ok(found) => {
@@ -898,10 +906,16 @@ impl Engine {
                 "soundcloud" => sources.soundcloud,
                 _ => false,
             };
+            // A forced default source restricts recommendations to that source.
+            if let Some(pref) = preferred.as_deref() {
+                if pref == "youtube" || pref != source {
+                    continue;
+                }
+            }
             // YouTube radio returns ~49 rows, so do not pay for catalog
             // radio requests when it already covers the requested limit.
             if tracks.len() >= build_limit
-                || (sources.youtube && tracks.len() >= limit)
+                || (prefer_youtube_radio && tracks.len() >= limit)
             {
                 break;
             }
@@ -1337,8 +1351,13 @@ impl Engine {
             return Err(CoreError::NotFound("not signed in to YouTube Music".into()));
         }
         let response = self.client.account()?;
-        parse_account(&response)
-            .ok_or_else(|| CoreError::Parse("YouTube account profile missing".into()))
+        if let Some(account) = parse_account(&response) {
+            return Ok(account);
+        }
+        if account_logged_out(&response) {
+            return Err(CoreError::NotFound("YouTube session expired".into()));
+        }
+        Err(CoreError::Parse("YouTube account profile missing".into()))
     }
 
     /// Clears all cached search/home/stream entries.

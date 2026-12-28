@@ -548,6 +548,7 @@
       "youtubeSignedOut": "Signed out of YouTube Music.",
       "youtubeSignInFailed": "Could not sign in to YouTube Music.",
       "youtubeCookieInvalid": "That cookie is missing SAPISID / __Secure-3PAPISID.",
+      "youtubeSessionExpired": "YouTube Music session expired. Sign in again.",
       "youtubeProfileImported": "Profile photo saved on this device.",
       "sources": "Audio Sources",
       "sourcesBrief": "Choose which sources resolve audio and view provider health.",

@@ -124,7 +124,9 @@ export function AudioSourceSheet(props: Props) {
   const anyPending = sourceOptions.some((option) => option.pending);
   const anyAvailable = sourceOptions.some((option) => option.available);
   const autoPending = props.active && anyPending;
-  const autoAvailable = anyAvailable;
+  // Keep Auto selectable when a per-track override is active even if every
+  // probe failed, so the user is never trapped on a forced source.
+  const autoAvailable = anyAvailable || override !== "auto";
   const options = [
     {
       id: "auto" as PreferredSource,
@@ -150,7 +152,12 @@ export function AudioSourceSheet(props: Props) {
         activeTrack?.id === props.trackId &&
         activeTrack.source === "youtube"
       ) {
-        void PlaybackControls.loadCurrentTrack();
+        const position = playbackStore.getState().lastPosition;
+        await PlaybackControls.loadCurrentTrack();
+        const current = playbackStore.getState().activeTrack;
+        if (current?.id === props.trackId && position > 1) {
+          void PlaybackControls.seekTo(position);
+        }
       }
     } catch (err) {
       console.log("[Sources] Could not select audio source.", err);

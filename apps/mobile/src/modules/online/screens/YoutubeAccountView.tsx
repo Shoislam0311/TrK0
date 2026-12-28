@@ -9,11 +9,12 @@ import { Image as ExpoImage } from "expo-image";
 import { clearWebViewCookies } from "@trk0/core";
 
 import { Icon } from "~/resources/icons";
-import { youtubeAuthStore, useYoutubeSession } from "../youtubeAuth";
 import {
-  YoutubeLoginWebView,
+  youtubeAuthStore,
+  useYoutubeSession,
   hasYoutubeAuthToken,
-} from "../components/YoutubeLoginWebView";
+} from "../youtubeAuth";
+import { YoutubeLoginWebView } from "../components/YoutubeLoginWebView";
 
 import { ListLayout } from "~/navigation/layouts/ListLayout";
 
@@ -47,6 +48,7 @@ export default function YoutubeAccount() {
         cookie,
         visitorData: null,
         dataSyncId: null,
+        source: "cookie",
       });
       clearAllQueries();
       setPastedCookie("");

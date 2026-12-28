@@ -8,7 +8,7 @@ import { WebView as RawWebView } from "react-native-webview";
 
 import { getWebViewCookies } from "@trk0/core";
 
-import { youtubeAuthStore } from "../youtubeAuth";
+import { hasYoutubeAuthToken, youtubeAuthStore } from "../youtubeAuth";
 
 import { clearAllQueries } from "~/lib/react-query";
 import { Button } from "~/components/Form/Button";
@@ -69,15 +69,6 @@ const WebView = RawWebView as unknown as React.ComponentType<
   Record<string, unknown>
 >;
 
-export function hasYoutubeAuthToken(cookie: string | null | undefined) {
-  return (
-    !!cookie &&
-    /(?:^|;\s*)(?:SAPISID|__Secure-3PAPISID|__Secure-1PAPISID)=[^;\s]+/.test(
-      cookie,
-    )
-  );
-}
-
 type Props = {
   onClose: () => void;
   /** Adds a top back bar when shown outside a navigator header. */
@@ -101,6 +92,7 @@ export function YoutubeLoginWebView({ onClose, overlay = false }: Props) {
         cookie: cookie!,
         visitorData: visitorRef.current,
         dataSyncId: dataSyncRef.current,
+        source: "webview",
       });
       clearAllQueries();
       toast.t("feat.online.youtubeSignedIn");

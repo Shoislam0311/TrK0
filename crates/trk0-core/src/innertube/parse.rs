@@ -508,6 +508,36 @@ pub fn parse_account(response: &Value) -> Option<YoutubeAccount> {
     })
 }
 
+/// True when `account/account_menu` reports that the cookie is logged out.
+pub fn account_logged_out(response: &Value) -> bool {
+    fn walk(value: &Value, depth: usize) -> Option<bool> {
+        if depth > 32 {
+            return None;
+        }
+        match value {
+            Value::Object(map) => {
+                if map.get("service").and_then(Value::as_str) == Some("GFEEDBACK") {
+                    if let Some(params) = map.get("params").and_then(Value::as_array) {
+                        for param in params {
+                            if param.get("key").and_then(Value::as_str) == Some("logged_in") {
+                                return match param.get("value").and_then(Value::as_str) {
+                                    Some("1") => Some(true),
+                                    Some("0") => Some(false),
+                                    _ => None,
+                                };
+                            }
+                        }
+                    }
+                }
+                map.values().find_map(|child| walk(child, depth + 1))
+            }
+            Value::Array(items) => items.iter().find_map(|child| walk(child, depth + 1)),
+            _ => None,
+        }
+    }
+    walk(response, 0) == Some(false)
+}
+
 /// Extracts the next home-feed continuation token from a browse response.
 /// Handles both the initial `nextContinuationData` shape and modern
 /// `continuationCommand.token` endpoints.
@@ -1730,6 +1760,25 @@ mod tests {
             Some("https://img/a.jpg")
         );
         assert!(!is_artist_browse(&grid));
+    }
+
+    #[test]
+    fn detects_logged_out_account_menu_responses() {
+        let logged_out = json!({
+            "responseContext": { "serviceTrackingParams": [{
+                "service": "GFEEDBACK",
+                "params": [{ "key": "logged_in", "value": "0" }]
+            }] },
+            "actions": []
+        });
+        assert!(account_logged_out(&logged_out));
+        let logged_in = json!({
+            "responseContext": { "serviceTrackingParams": [{
+                "service": "GFEEDBACK",
+                "params": [{ "key": "logged_in", "value": "1" }]
+            }] }
+        });
+        assert!(!account_logged_out(&logged_in));
     }
 
     fn sample_search_response() -> Value {
