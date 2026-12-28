@@ -28,19 +28,22 @@ function isAllowedLoginHost(host: string) {
 
 function handleLoginRequest(url: string) {
   if (!url || url.startsWith("about:") || url.startsWith("data:")) return true;
-  try {
-    const parsed = new URL(url);
-    const scheme = parsed.protocol.replace(":", "").toLowerCase();
-    if (scheme === "http" || scheme === "https") {
-      if (isAllowedLoginHost(parsed.hostname)) return true;
-      void Linking.openURL(url).catch(() => {});
-      return false;
-    }
+  // Parse manually instead of `new URL()`: React Native's URL polyfill is
+  // partial on some platforms and this runs for every navigation.
+  const match = url.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^/?#]+)/);
+  if (!match) return false;
+  const scheme = match[1]!.toLowerCase();
+  const host = match[2]!
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/:\d+$/, "");
+  if (scheme === "http" || scheme === "https") {
+    if (isAllowedLoginHost(host)) return true;
     void Linking.openURL(url).catch(() => {});
     return false;
-  } catch {
-    return false;
   }
+  void Linking.openURL(url).catch(() => {});
+  return false;
 }
 // Strip the embedded-WebView signature so Google's login/2FA flows run.
 const LOGIN_USER_AGENT =

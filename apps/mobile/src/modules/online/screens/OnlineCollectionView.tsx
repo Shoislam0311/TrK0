@@ -4,7 +4,7 @@
 import type { StaticScreenProps } from "@react-navigation/native";
 import { useNavigation } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import { useOnlineCollection } from "~/data/online/queries";
 import { playOnlineTracks } from "../actions";

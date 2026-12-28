@@ -371,6 +371,11 @@ pub fn parse_related(
         let (artist, album) = byline
             .map(parse_byline_segments)
             .unwrap_or_else(|| (String::new(), None));
+        // Music-video uploads sometimes carry a description-style byline
+        // ("Title | by Channel | Official Music video") with no artist bullet.
+        if artist.contains('|') || artist.to_ascii_lowercase().contains("official music video") {
+            continue;
+        }
         let duration_ms = renderer
             .get("lengthText")
             .and_then(text_from)

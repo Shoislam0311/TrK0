@@ -898,7 +898,14 @@ impl Engine {
                 "soundcloud" => sources.soundcloud,
                 _ => false,
             };
-            if !enabled || tracks.len() >= build_limit {
+            // YouTube radio returns ~49 rows, so do not pay for catalog
+            // radio requests when it already covers the requested limit.
+            if tracks.len() >= build_limit
+                || (sources.youtube && tracks.len() >= limit)
+            {
+                break;
+            }
+            if !enabled {
                 continue;
             }
             match source {
