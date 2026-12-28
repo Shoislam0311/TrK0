@@ -1,7 +1,7 @@
 # Product & build plan
 
-> **Version:** 1.3.4 — Signed-in YouTube Music · **Updated:** 2026-12-28
-> **Status:** Android release `v1.3.4` prepared — signed-in YouTube Music playback/lyrics/personalized Home (cookie-based `SAPISIDHASH` auth, no bundled account), multi-artist catalog matching fix, online-only navigation, Downloads/History/derived Artists/Genres, on-device playlists with bulk download and CSV export, Spotify/YouTube Music-style Home feed, built-in JioSaavn + Audius + SoundCloud audio with catalog radio/Start Radio, automatic lyrics with full offline romanization (Indic, Urdu, Japanese, Chinese, Korean), karaoke mode and lyrics embedded in downloaded songs, gapless/Flow autoplay and optional fade crossfade. M0–M6 are complete on Android; iOS work remains deferred.
+> **Version:** 1.3.5 — Signed-in YouTube Music fixes · **Updated:** 2026-12-28
+> **Status:** Android release `v1.3.5` prepared — signed-in YouTube Music playback fixed (anonymous visitorData for VISIONOS, full direct streams/downloads verified), continuation-filled Home feed (12 shelves), signed-in lyrics and personalized Home (cookie-based `SAPISIDHASH` auth, no bundled account), multi-artist catalog matching fix, online-only navigation, Downloads/History/derived Artists/Genres, on-device playlists with bulk download and CSV export, Spotify/YouTube Music-style Home feed, built-in JioSaavn + Audius + SoundCloud audio with catalog radio/Start Radio, automatic lyrics with full offline romanization (Indic, Urdu, Japanese, Chinese, Korean), karaoke mode and lyrics embedded in downloaded songs, gapless/Flow autoplay and optional fade crossfade. M0–M6 are complete on Android; iOS work remains deferred.
 
 | Field | Value |
 | --- | --- |
@@ -66,7 +66,7 @@ It runs on **Android and iOS**, with a shared **Rust engine** that does the heav
 | **Sources UI** | Built-in source controls only (toggle 320 kbps / Lossless, quality preference, provider priority/health). No custom add-on server URLs. |
 | **Rooms** | **Removed.** No group listening, no relay. |
 | **TrK0 Link** | Echo Connect adapted to mobile-to-mobile LAN use (Android ↔ iOS, phone ↔ tablet): mDNS + 6-digit pairing + library/playlist/preferences sync + playback handoff/remote. Protocol designed so a future desktop client can join. |
-| **Release scope** | Android `v1.3.4` is the current release. It adds signed-in YouTube Music playback, timed lyrics and personalized Home plus the multi-artist catalog matching fix on top of the online-only library, downloads, history, derived artists/genres, on-device playlists, playlist CSV/M3U export, automatic lyrics, romanization, karaoke mode, Flow prefetch and optional crossfade. Local-library tabs/scanner are removed. Deferred exclusions remain Rooms, hosted add-on servers, AI lyrics translation, iOS, Cast, Discord, LAN sync, recognition and spatial audio. |
+| **Release scope** | Android `v1.3.5` is the current release. It fixes signed-in YouTube Music playback/downloads (anonymous visitorData for VISIONOS), fills the Home feed via continuations (12 shelves) and keeps signed-in timed lyrics and personalized Home plus the multi-artist catalog matching fix on top of the online-only library, downloads, history, derived artists/genres, on-device playlists, playlist CSV/M3U export, automatic lyrics, romanization, karaoke mode, Flow prefetch and optional crossfade. Local-library tabs/scanner are removed. Deferred exclusions remain Rooms, hosted add-on servers, AI lyrics translation, iOS, Cast, Discord, LAN sync, recognition and spatial audio. |
 | **License** | **AGPL-3.0-only** for the mobile app (required by the MissingCore fork; compatible with Echo's GPL-3.0). The 320 kbps port keeps MIT attribution; the lossless port keeps GPL-3.0 attribution. |
 | **Distribution** | Android signed APK via GitHub Releases (optional F-Droid later); iOS self-build / TestFlight. No App Store or Play Store. No monetization. |
 | **iOS builds & QA** | Cloud macOS CI; no Apple ID yet → iOS Simulator until a free Apple ID (7-day device builds) or Apple Developer Program ($99/yr: TestFlight, push, CarPlay) is set up. QA hardware: Android phone + iOS Simulator. |
@@ -310,7 +310,7 @@ See [HOSTING.md](./HOSTING.md). Summary:
 
 ## 7. Milestones
 
-Internal build order. **Release policy:** Android **`v1.3.4`** is the current release; iOS, Cast, Discord, LAN sync, recognition, spatial audio and true overlapping crossfade remain deferred until their platform/native prerequisites exist.
+Internal build order. **Release policy:** Android **`v1.3.5`** is the current release; iOS, Cast, Discord, LAN sync, recognition, spatial audio and true overlapping crossfade remain deferred until their platform/native prerequisites exist.
 
 **Progress (2026-12-22):**
 

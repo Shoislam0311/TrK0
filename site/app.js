@@ -17,28 +17,28 @@
   // Kept current with the latest tagged release; sizes are approximate until
   // the live GitHub API replaces them.
   const FALLBACK_RELEASE = {
-    tag_name: "v1.3.4",
-    name: "TrK0 v1.3.4",
-    html_url: "https://github.com/Shoislam0311/TrK0/releases/tag/v1.3.4",
+    tag_name: "v1.3.5",
+    name: "TrK0 v1.3.5",
+    html_url: "https://github.com/Shoislam0311/TrK0/releases/tag/v1.3.5",
     published_at: "2026-12-28T00:00:00Z",
     prerelease: false,
     draft: false,
-    body: "Signed-in YouTube Music playback, timed lyrics, personalized Home and matching fixes.",
+    body: "Signed-in YouTube Music playback/download fixes and a full 12-shelf Home feed.",
     assets: [
       {
-        name: "trk0-v1.3.4-arm64-v8a.apk",
+        name: "trk0-v1.3.5-arm64-v8a.apk",
         size: 55813836,
-        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.4/trk0-v1.3.4-arm64-v8a.apk",
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.5/trk0-v1.3.5-arm64-v8a.apk",
       },
       {
-        name: "trk0-v1.3.4-armeabi-v7a.apk",
+        name: "trk0-v1.3.5-armeabi-v7a.apk",
         size: 43066126,
-        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.4/trk0-v1.3.4-armeabi-v7a.apk",
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.5/trk0-v1.3.5-armeabi-v7a.apk",
       },
       {
-        name: "trk0-v1.3.4-x86_64.apk",
+        name: "trk0-v1.3.5-x86_64.apk",
         size: 58208559,
-        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.4/trk0-v1.3.4-x86_64.apk",
+        browser_download_url: "https://github.com/Shoislam0311/TrK0/releases/download/v1.3.5/trk0-v1.3.5-x86_64.apk",
       },
     ],
   };

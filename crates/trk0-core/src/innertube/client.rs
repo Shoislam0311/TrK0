@@ -210,6 +210,9 @@ pub struct InnerTubeClient {
     web_client_version: String,
     session: Mutex<Option<SessionInfo>>,
     auth: Mutex<Option<AuthInfo>>,
+    /// Anonymous (cookie-less) visitor id for clients that reject an
+    /// account-bound visitor id (VISIONOS answers HTTP 400 to one).
+    anon_visitor: Mutex<Option<String>>,
     signature_timestamp: Mutex<Option<i32>>,
 }
 
@@ -226,6 +229,7 @@ impl InnerTubeClient {
             web_client_version: client_version_for_today(),
             session: Mutex::new(None),
             auth: Mutex::new(None),
+            anon_visitor: Mutex::new(None),
             signature_timestamp: Mutex::new(None),
         })
     }
@@ -271,9 +275,8 @@ impl InnerTubeClient {
                 data_sync_id,
             });
         }
-        // Drop the cached session so the next request fetches the signed-in
-        // homepage bootstrap and gets the account-bound `VISITOR_DATA` that
-        // VISIONOS / ANDROID_VR require even though they do not send cookies.
+        // Drop the cached session so metadata/home requests use the signed-in
+        // homepage bootstrap (account-bound visitor data).
         if let Ok(mut guard) = self.session.lock() {
             *guard = None;
         }
@@ -352,9 +355,9 @@ impl InnerTubeClient {
         if let Ok(mut guard) = self.session.lock() {
             match guard.as_mut() {
                 Some(session) => {
-                    if session.visitor_data.is_none() {
-                        session.visitor_data = Some(visitor_data.to_string());
-                    }
+                    // Keep the newest visitor id; a signed-in browse/profile
+                    // response can rotate it to the account-bound value.
+                    session.visitor_data = Some(visitor_data.to_string());
                 }
                 None => {
                     *guard = Some(SessionInfo {
@@ -367,16 +370,60 @@ impl InnerTubeClient {
         }
     }
 
+    /// Returns a cookie-less `visitorData` for streaming clients that reject
+    /// account credentials. VISIONOS answers HTTP 400 ("Precondition check
+    /// failed") when given the account-bound visitor id but mints full direct
+    /// audio URLs with the anonymous one.
+    fn anonymous_visitor(&self) -> Option<String> {
+        if let Ok(guard) = self.anon_visitor.lock() {
+            if let Some(existing) = guard.as_ref() {
+                return Some(existing.clone());
+            }
+        }
+        let visitor = self.fetch_visitor_data().or_else(|| {
+            if self.has_youtube_auth() {
+                None
+            } else {
+                self.session
+                    .lock()
+                    .ok()
+                    .and_then(|guard| guard.as_ref().and_then(|s| s.visitor_data.clone()))
+            }
+        });
+        if let Some(value) = visitor.as_ref() {
+            if let Ok(mut guard) = self.anon_visitor.lock() {
+                *guard = Some(value.clone());
+            }
+        }
+        visitor
+    }
+
+    /// Fetches the anonymous bootstrap HTML (no cookies) to read its visitor id.
+    fn fetch_visitor_data(&self) -> Option<String> {
+        let headers = headers_from(&[
+            ("Accept-Language", &format!("{},en;q=0.8", self.language)),
+            ("Accept", "text/html,application/xhtml+xml"),
+        ]);
+        for url in [format!("{MUSIC_ORIGIN}/"), format!("{YOUTUBE_ORIGIN}/")] {
+            if let Ok(html) = self.http.get_text(&url, &headers) {
+                if let Some(visitor) = extract_js_string(&html, "\"VISITOR_DATA\":\"")
+                    .or_else(|| extract_js_string(&html, "\"visitorData\":\""))
+                {
+                    return Some(visitor);
+                }
+            }
+        }
+        None
+    }
+
     fn fetch_session(&self) -> CoreResult<SessionInfo> {
         let mut headers = headers_from(&[
             ("Accept-Language", &format!("{},en;q=0.8", self.language)),
             ("Accept", "text/html,application/xhtml+xml"),
         ]);
-        let cookie = match self.auth_snapshot() {
-            Some(auth) => format!("{SOCS_COOKIE}; {}", auth.cookie),
-            None => SOCS_COOKIE.to_string(),
-        };
-        insert_header(&mut headers, "Cookie", &cookie);
+        if let Some(auth) = self.auth_snapshot() {
+            insert_header(&mut headers, "Cookie", &auth.cookie);
+        }
 
         // Prefer YouTube Music, but fall back to the main site when the music
         // homepage serves a consent/redirect page without bootstrap data.
@@ -447,6 +494,20 @@ impl InnerTubeClient {
         let session = self.session();
         let mut fields = Map::new();
         fields.insert("browseId".into(), Value::String("FEmusic_home".to_string()));
+        let response = self.post_web("browse", fields, &session)?;
+        self.remember_visitor_data(&response);
+        Ok(response)
+    }
+
+    /// Calls `/browse` with a home-feed continuation token to load more shelves.
+    pub fn home_continuation(&self, token: &str) -> CoreResult<Value> {
+        let token = token.trim();
+        if token.is_empty() || token.len() > 4096 || !token.chars().all(|c| c.is_ascii_graphic()) {
+            return Err(CoreError::InvalidInput("invalid continuation token".into()));
+        }
+        let session = self.session();
+        let mut fields = Map::new();
+        fields.insert("continuation".into(), Value::String(token.to_string()));
         let response = self.post_web("browse", fields, &session)?;
         self.remember_visitor_data(&response);
         Ok(response)
@@ -542,6 +603,7 @@ impl InnerTubeClient {
     }
 
     /// Calls an InnerTube endpoint with a specific client identity.
+    #[allow(clippy::too_many_arguments)]
     fn post_client(
         &self,
         endpoint: &str,
@@ -550,6 +612,7 @@ impl InnerTubeClient {
         session: &SessionInfo,
         auth: Option<&AuthInfo>,
         use_login: bool,
+        visitor_override: Option<&str>,
     ) -> CoreResult<Value> {
         if !endpoint
             .chars()
@@ -563,6 +626,7 @@ impl InnerTubeClient {
             client.client_version
         };
         let login = use_login && client.login_supported && auth.is_some();
+        let visitor = visitor_override.or(session.visitor_data.as_deref());
         let url = format!(
             "{BASE_URL}/{endpoint}?prettyPrint=false&key={}",
             session.api_key
@@ -577,7 +641,7 @@ impl InnerTubeClient {
             ("X-YouTube-Client-Version", version),
             ("User-Agent", client.user_agent),
         ]);
-        if let Some(visitor) = session.visitor_data.as_deref() {
+        if let Some(visitor) = visitor {
             insert_header(&mut headers, "X-Goog-Visitor-Id", visitor);
         }
         if login {
@@ -614,7 +678,7 @@ impl InnerTubeClient {
         }
         client_map.insert("gl".into(), Value::String(self.region.clone()));
         client_map.insert("hl".into(), Value::String(self.language.clone()));
-        if let Some(visitor) = session.visitor_data.as_deref() {
+        if let Some(visitor) = visitor {
             client_map.insert("visitorData".into(), Value::String(visitor.to_string()));
         }
         let mut user = Map::new();
@@ -647,6 +711,7 @@ impl InnerTubeClient {
         let auth = self.auth_snapshot();
         let has_auth = auth.is_some();
         let clients = player_clients(has_auth);
+        let anon_visitor = has_auth.then(|| self.anonymous_visitor()).flatten();
         let mut errors: Vec<String> = Vec::new();
         let mut fallback_stream: Option<StreamInfo> = None;
         let mut signature_timestamp: Option<Option<i32>> = None;
@@ -655,6 +720,11 @@ impl InnerTubeClient {
             if client.login_required && !has_auth {
                 continue;
             }
+            let visitor_override = if client.login_supported {
+                None
+            } else {
+                anon_visitor.as_deref()
+            };
             let mut fields = Map::new();
             fields.insert("videoId".into(), Value::String(video_id.to_string()));
             fields.insert("contentCheckOk".into(), Value::Bool(true));
@@ -671,14 +741,21 @@ impl InnerTubeClient {
                     );
                 }
             }
-            let response =
-                match self.post_client("player", fields, &client, &session, auth.as_ref(), true) {
-                    Ok(response) => response,
-                    Err(err) => {
-                        errors.push(format!("{}: {err}", client.client_name));
-                        continue;
-                    }
-                };
+            let response = match self.post_client(
+                "player",
+                fields,
+                &client,
+                &session,
+                auth.as_ref(),
+                true,
+                visitor_override,
+            ) {
+                Ok(response) => response,
+                Err(err) => {
+                    errors.push(format!("{}: {err}", client.client_name));
+                    continue;
+                }
+            };
             let status = response
                 .pointer("/playabilityStatus/status")
                 .and_then(Value::as_str)
@@ -736,6 +813,7 @@ impl InnerTubeClient {
             &session,
             auth.as_ref(),
             false,
+            None,
         ) {
             if let Some(lrc) = parse_timed_lyrics(&value) {
                 return Ok(Some(lrc));

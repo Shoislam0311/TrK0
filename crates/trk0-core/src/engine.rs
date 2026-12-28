@@ -13,7 +13,8 @@ use trk0_sources::SourceError;
 use crate::cache::Cache;
 use crate::error::{CoreError, CoreResult};
 use crate::innertube::{
-    parse_browse, parse_home, parse_search, validate_video_id, InnerTubeClient, SearchFilter,
+    home_continuation_token, parse_browse, parse_home, parse_search, validate_video_id,
+    InnerTubeClient, SearchFilter,
 };
 use crate::models::{
     DownloadInfo, HomeFeed, OnlineCollection, SearchResults, SourceHealth, StreamInfo, Track,
@@ -66,7 +67,7 @@ impl Engine {
         let media_http = reqwest::blocking::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(10))
             .redirect(reqwest::redirect::Policy::limited(5))
-            .user_agent("TrK0/1.3.4")
+            .user_agent("TrK0/1.3.5")
             .build()
             .map_err(|e| CoreError::Network(format!("failed to build media client: {e}")))?;
         Ok(Self {
@@ -145,8 +146,44 @@ impl Engine {
 
         let response = self.client.home()?;
         let mut feed = parse_home(&response, MAX_HOME_SECTIONS, MAX_HOME_ITEMS)?;
-        truncate_home_feed(&mut feed, max_sections, max_items);
+        // YouTube Music returns only ~3 shelves per home page. Follow the
+        // continuation token so the feed is actually full (12 shelves default)
+        // instead of three rows; stop early once the requested size is met.
+        let target_sections = max_sections.max(12).min(MAX_HOME_SECTIONS);
+        let mut seen: std::collections::HashSet<(String, String)> = feed
+            .sections
+            .iter()
+            .flat_map(|section| {
+                section
+                    .items
+                    .iter()
+                    .map(|item| (item.kind.clone(), item.id.clone()))
+            })
+            .collect();
+        let mut token = home_continuation_token(&response);
+        let mut pages = 0;
+        while let Some(next) = token.take() {
+            if pages >= 4 || feed.sections.len() >= target_sections {
+                break;
+            }
+            match self.client.home_continuation(&next) {
+                Ok(more) => {
+                    let mut extra = parse_home(&more, MAX_HOME_SECTIONS, MAX_HOME_ITEMS)?;
+                    for section in &mut extra.sections {
+                        section.items.retain(|item| {
+                            seen.insert((item.kind.clone(), item.id.clone()))
+                        });
+                    }
+                    extra.sections.retain(|section| !section.items.is_empty());
+                    feed.sections.extend(extra.sections);
+                    token = home_continuation_token(&more);
+                    pages += 1;
+                }
+                Err(_) => break,
+            }
+        }
         self.cache.put_json(&cache_key, &feed, HOME_TTL_SECS)?;
+        truncate_home_feed(&mut feed, max_sections, max_items);
         Ok(feed)
     }
 

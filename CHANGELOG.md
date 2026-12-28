@@ -2,6 +2,21 @@
 
 All notable changes to TrK0 are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project intends to follow [Semantic Versioning](https://semver.org/) once public releases begin.
 
+## [1.3.5] - 2026-12-28
+
+Signed-in YouTube Music playback and Home-feed fixes (verified live with a real account session).
+
+### Fixed
+
+- **Signed-in YouTube playback**: `VISIONOS` requires a cookie-less (anonymous) `visitorData`. Sending the account-bound visitor id made it answer HTTP 400 `Precondition check failed`, so the cascade fell to `ANDROID_VR` URLs that return HTTP 403 past ~1 MiB (and downloads failed). The engine now fetches and caches an anonymous visitor id for clients that do not accept login credentials; signed-in resolution then returns complete direct audio URLs from `VISIONOS`. Live check: full MP4 download 4,901,334 bytes, HTTP 206 at 0 / 1 MiB / 2 MiB offsets, parsed duration 302.71 s vs 302.713 s expected.
+- **Session bootstrap**: stopped forcing `SOCS=CAISEw` on homepage bootstrap requests (it redirected `music.youtube.com` to the consent page, losing the WEB_REMIX API key/client version) and always refresh `visitorData` from API responses.
+- **Crowded Home feed**: `home()` now follows YouTube Music continuation tokens (up to four extra pages), dedupes repeated items across shelves and caches the full feed before truncating per request. Live check with the signed-in session: **12 shelves / 103 unique items / 0 duplicates** (previously 3 shelves / ~30 items), with auth/anon cache isolation verified.
+
+### Changed
+
+- Docs: `docs/SOURCES.md` documents the anonymous-visitor player rule and Home continuation fetching.
+- Version bumped to `1.3.5` (versionCode `1305`).
+
 ## [1.3.4] - 2026-12-28
 
 Signed-in YouTube Music playback, timed lyrics, personalized Home and matching fix.

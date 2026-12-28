@@ -1,6 +1,6 @@
 # v1.0 Parity Matrix
 
-> **Source of truth for release scope.** **Status:** Android `v1.3.4` prepared with signed-in YouTube Music playback/timed lyrics/personalized Home, the online-only library, bulk playlist downloads, built-in JioSaavn/Audius/SoundCloud audio, catalog radio/Start Radio, automatic lyrics with full offline romanization, karaoke mode, Flow prefetch and optional fade crossfade. Rows marked `◐` are implemented but not device-verified; unchecked rows are deferred, not dropped. iOS is deferred.
+> **Source of truth for release scope.** **Status:** Android `v1.3.5` prepared with verified signed-in YouTube Music playback/downloads (anonymous VISIONOS visitor), continuation-filled Home feed (12 shelves), timed lyrics and personalized Home, the online-only library, bulk playlist downloads, built-in JioSaavn/Audius/SoundCloud audio, catalog radio/Start Radio, automatic lyrics with full offline romanization, karaoke mode, Flow prefetch and optional fade crossfade. Rows marked `◐` are implemented but not device-verified; unchecked rows are deferred, not dropped. iOS is deferred.
 
 **Removed by design:** TrK0 Rooms / group listening, hosted add-on servers, custom add-on server URLs, and AI lyrics translation. Platform constraints are documented, not cuts.
 

@@ -331,6 +331,45 @@ pub fn parse_home(
     Ok(HomeFeed { sections })
 }
 
+/// Extracts the next home-feed continuation token from a browse response.
+/// Handles both the initial `nextContinuationData` shape and modern
+/// `continuationCommand.token` endpoints.
+pub fn home_continuation_token(response: &Value) -> Option<String> {
+    fn walk(value: &Value) -> Option<String> {
+        match value {
+            Value::Object(map) => {
+                if let Some(token) = map
+                    .get("continuationCommand")
+                    .and_then(|command| command.get("token"))
+                    .and_then(Value::as_str)
+                {
+                    if !token.trim().is_empty() {
+                        return Some(token.trim().to_string());
+                    }
+                }
+                if let Some(token) = map
+                    .get("nextContinuationData")
+                    .and_then(|data| data.get("continuation"))
+                    .and_then(Value::as_str)
+                {
+                    if !token.trim().is_empty() {
+                        return Some(token.trim().to_string());
+                    }
+                }
+                for child in map.values() {
+                    if let Some(found) = walk(child) {
+                        return Some(found);
+                    }
+                }
+                None
+            }
+            Value::Array(items) => items.iter().find_map(walk),
+            _ => None,
+        }
+    }
+    walk(response)
+}
+
 fn check_api_error(response: &Value) -> CoreResult<()> {
     let Some(error) = response.get("error") else {
         return Ok(());
@@ -1130,6 +1169,41 @@ fn as_i64(value: &Value) -> Option<i64> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn finds_home_continuation_tokens_in_both_shapes() {
+        let legacy = json!({
+            "contents": {
+                "sectionListRenderer": {
+                    "continuations": [{
+                        "nextContinuationData": { "continuation": "4qmFsgLegacy" }
+                    }]
+                }
+            }
+        });
+        assert_eq!(
+            home_continuation_token(&legacy).as_deref(),
+            Some("4qmFsgLegacy")
+        );
+        let modern = json!({
+            "continuationContents": {
+                "sectionListContinuation": {
+                    "contents": [{
+                        "continuationItemRenderer": {
+                            "continuationEndpoint": {
+                                "continuationCommand": { "token": "4qmFsgModern" }
+                            }
+                        }
+                    }]
+                }
+            }
+        });
+        assert_eq!(
+            home_continuation_token(&modern).as_deref(),
+            Some("4qmFsgModern")
+        );
+        assert_eq!(home_continuation_token(&json!({ "contents": {} })), None);
+    }
 
     fn sample_search_response() -> Value {
         json!({
