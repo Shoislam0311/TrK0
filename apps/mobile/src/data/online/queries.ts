@@ -47,7 +47,7 @@ export function onlineCollectionQuery(browseId: string) {
   return queryOptions({
     queryKey: ["online", "collection", browseId],
     queryFn: async () => {
-      const collection = await loadOnlineCollection(browseId, 100);
+      const collection = await loadOnlineCollection(browseId, 500);
       const saved = await saveOnlineList({
         id: onlineCollectionListId(browseId),
         name: collection.title,

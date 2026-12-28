@@ -8,7 +8,7 @@ import { useLayoutEffect } from "react";
 type SupportedScreenOptions = {
   headerLeft?: () => React.ReactNode;
   headerRight?: () => React.ReactNode;
-  title?: ParseKeys;
+  title?: ParseKeys | (string & {});
 };
 
 export function ScreenOptions(options: SupportedScreenOptions) {

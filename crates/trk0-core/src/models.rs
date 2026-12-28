@@ -123,6 +123,14 @@ pub struct SourceHealth {
     pub last_error: Option<String>,
 }
 
+/// Public profile of the signed-in YouTube Music account.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct YoutubeAccount {
+    pub name: String,
+    pub handle: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
 /// Result of downloading a track to local storage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DownloadInfo {

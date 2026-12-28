@@ -1,6 +1,8 @@
 // Copyright (C) 2024 - present, MissingCore
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { normalizeLyricsText } from "../helpers/parser";
+
 /** Track metadata used to reject mismatched provider search hits. */
 export type LyricMatchTrack = {
   name: string;
@@ -303,6 +305,11 @@ export function isAcceptableLyricForTrack(
   lyricText: string,
 ) {
   if (!lyricText.trim()) return false;
+  // Raw serialized documents that cannot produce any lyrics must never be
+  // shown as a plain string (e.g. YAML with no timed lines or no plain block).
+  if (lyricText.includes("version:") && !normalizeLyricsText(lyricText)) {
+    return false;
+  }
   if (hasChineseProviderCredits(lyricText)) return false;
   if (isClearlyMismatchedLyric(track, lyricText)) return false;
   if (isWrongScriptLyric(track, lyricText)) return false;

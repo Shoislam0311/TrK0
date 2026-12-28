@@ -23,7 +23,7 @@
     published_at: "2026-12-28T00:00:00Z",
     prerelease: false,
     draft: false,
-    body: "Signed-in YouTube Music playback/download fixes and a full 12-shelf Home feed.",
+    body: "Signed-in YouTube Music playback, radio, profile photo import, sound toggles, audio source switcher, full artist catalogs and lyrics fixes.",
     assets: [
       {
         name: "trk0-v1.3.5-arm64-v8a.apk",

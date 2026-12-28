@@ -55,24 +55,31 @@ SoundCloud covers independent/Pakistani/regional catalog music missing from JioS
 
 | Fact | Detail |
 | --- | --- |
-| Sign-in | On-device **Settings → YouTube Music account**: Google sign-in in an in-app WebView (UA masked so the login flow runs) or paste the `music.youtube.com` cookie header. Requires `SAPISID` or `__Secure-3PAPISID` (plus the other account cookies); optional `visitorData` / `dataSyncId` are stored when supplied. |
-| Storage | Cookie header stored on-device in app storage (`expo-sqlite/kv-store`); never sent to a TrK0 server and never bundled in the APK. Signing out clears it and the engine cache. |
-| Auth headers | `Cookie`, `Authorization: SAPISIDHASH <unix_ts>_<sha1("<ts> <SAPISID> https://music.youtube.com")>`, `X-Goog-Visitor-Id`, `X-Goog-AuthUser: 0`, `X-Origin: https://music.youtube.com`, `X-Goog-Api-Format-Version: 1`; the user id (`onBehalfOfUser`) is set from `dataSyncId` when available. |
+| Sign-in | Echo Music–style on-device flow in **Settings → YouTube Music account** (also offered on the splash/onboarding screen and Online Home): Google sign-in in an allowlisted in-app WebView (`accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com`, masked UA, Google/YouTube hosts kept in-app, others opened externally) or paste the `music.youtube.com` cookie header. `cookie`, `visitorData` and `dataSyncId` are captured from `window.yt.config_` on sign-in; `SAPISID`/`__Secure-3PAPISID` is required. |
+| Storage | Cookie header, identifiers and the imported profile (name, handle, local photo file) are stored on-device (`expo-sqlite/kv-store` + app documents); never sent to a TrK0 server and never bundled in the APK. Signing out deletes the cookie/profile/photo, clears the engine cache and wipes WebView cookies/storage/form data. |
+| Account profile | `POST /youtubei/v1/account/account_menu` (authenticated `WEB_REMIX`) reads `activeAccountHeaderRenderer.accountName`, `channelHandle` and `accountPhoto.thumbnails`. The app downloads the photo to local storage and shows it in Settings and the account screens. |
+| Auth headers | `Cookie`, `Authorization: SAPISIDHASH <unix_ts>_<sha1("<ts> <SAPISID> https://music.youtube.com")>`, `X-Goog-Visitor-Id`, `X-Goog-AuthUser: 0`, `X-Origin: https://music.youtube.com`, `X-Goog-Api-Format-Version: 1`. The request `user` object is left empty: sending `onBehalfOfUser` (even with a captured `dataSyncId`) makes `browse`/`search`/`next`/`account_menu` return HTTP 400 `invalid argument`; `dataSyncId` is kept on-device only. |
 | Player request | InnerTube `POST /youtubei/v1/player?prettyPrint=false` with `videoId`, `contentCheckOk`, `racyCheckOk`, and `playbackContext.contentPlaybackContext.signatureTimestamp` (read from `youtube.com/watch?v=...` `"STS"` or the player `base.js` `signatureTimestamp` and cached) for clients that need it. |
 | Client cascade | `VISIONOS` → `ANDROID_VR 1.65.10` → `TVHTML5` (login) → `ANDROID_VR 1.43.32` → `IPADOS` → `IOS` → `WEB_CREATOR` (login) → `WEB_REMIX` (login). The first client returning a direct HTTPS `adaptiveFormats`/`formats` audio URL wins; `signatureCipher`-only rows are skipped. Clients that do not accept login credentials (`VISIONOS`, `ANDROID_VR`, `IOS`/`IPADOS`) receive the cookie-less anonymous `visitorData`: `VISIONOS` rejects the account-bound id with HTTP 400 `Precondition check failed` but returns complete direct audio URLs with the anonymous one. |
 | Format choice | Playback picks the highest-bitrate direct audio; downloads prefer `audio/mp4` (AAC) when offered, otherwise fall back to the best audio format. `StreamInfo.source` is `youtube`, with `expires_in_seconds` from `streamingData.expiresInSeconds` (default 6 h). |
 | Lyrics | `POST /youtubei/v1/next` finds the `MUSIC_PAGE_TYPE_TRACK_LYRICS` tab browseId, then `browse` via the `ANDROID_MUSIC 7.21.50` client reads `timedLyricsModel.timedLyricsData` and emits `[mm:ss.cc]line` LRC; plain fallback reads `musicDescriptionShelfRenderer`. Works anonymously too. |
 | Personalization | Home (`FEmusic_home`) is fetched with the same signed-in headers, so shelves are personalized. Each home page carries only ~3 shelves, so the engine follows the continuation token (up to four extra pages) to fill 12 shelves, dedupes repeated items and caches the full feed before truncating per request. Home cache key includes the auth state (`home:<lang>:<region>:<auth|anon>`) and signing in/out clears all cached entries. |
+| Radio recommendations | `POST /youtubei/v1/next` with `videoId` + `playlistId=RDAMVM<videoId>` returns about 50 `playlistPanelVideoRenderer` rows (seed first, then deduped tracks with title, artist(s), album/year byline, duration and artwork). `related_tracks` puts YouTube Music radio first when the YouTube source is enabled (seed omitted, title-deduped) and tops up with enabled catalog graphs; `related:v4:` cache key. |
+| Artist pages | Top songs has a `bottomEndpoint` "Show all" playlist (`VL...`) plus every carousel (Albums, Singles & EPs, Videos, Live performances) exposes a `moreContentButton.browseEndpoint` with `browseId` + `params`. `Engine::browse` detects the artist header (`musicImmersiveHeaderRenderer`), fetches those endpoints and their continuation tokens (up to 10 pages / 500 items each, deduped) so albums/singles/videos/all songs are complete instead of the initial 5–10 rows, removes the duplicate "Top songs" shelf, and caches under `browse:v2:`. The app requests up to 500 items and renders full wrapped grids inline. |
 | Limits | Some clients (e.g. `TVHTML5`, `WEB_CREATOR`) are only tried when signed in. Age-restricted/paid streams may still require a PoToken/BotGuard attestation (not implemented). Anonymous playback is bot-gated on many networks, so anonymous resolution runs last and failures fall through cleanly. |
 
 ## Stream resolution order
 
-1. **Signed-in YouTube Music** `player` request (when a session is configured; uses the track's YouTube video id directly).
-2. Exact SoundCloud id (numeric) → exact JioSaavn id → exact Audius id.
-3. JioSaavn metadata search → JioSaavn artist catalog.
-4. Audius metadata search.
-5. SoundCloud metadata search (and SoundCloud radio top-up for recommendations).
-6. Anonymous YouTube Music `player` request (only when no session is configured).
+Each source can be toggled independently in **Settings → Audio Sources** (YouTube Music, JioSaavn, Audius, SoundCloud; all enabled by default and persisted on-device). Disabled sources are skipped for streams and recommendations; disabling all sources makes resolution return `NotFound("no audio sources enabled")`.
+
+**Default source and per-track switching**: Settings → Audio Sources also has a global default source (`Auto` or one enabled source, `set_preferred_source`). The Audio source sheet (button in the lyrics overlay actions and the track sheet) probes every enabled source for the current track (same availability model as the lyrics source sheet) — unavailable or disabled sources are shown disabled/unclickable — and selecting a source sets a per-track override via `resolve_best_stream_with_source` / `resolve_download_stream_with_source` / `download_best_track_with_source`. Selecting `Auto` removes the override and follows the global default. Stream cache key is `source:v5:<auto|source>:<mode><format>:...`; changing source settings clears the engine cache.
+
+1. **Signed-in YouTube Music** `player` request (when YouTube is enabled and a session is configured; uses the track's YouTube video id directly).
+2. Exact SoundCloud id (numeric, when SoundCloud enabled) → exact JioSaavn id (when enabled) → exact Audius id (when enabled).
+3. JioSaavn metadata search → JioSaavn artist catalog (when enabled).
+4. Audius metadata search (when enabled).
+5. SoundCloud metadata search (when enabled).
+6. Anonymous YouTube Music `player` request (when YouTube enabled and no session is configured).
 
 Catalog matching tries the full title/artist pair, a parenthetical-stripped title, and each credited artist individually; generic artist words (`music`, `records`, `official`, …) do not count as artist overlap, and a >30 s duration mismatch costs 40 points.
 
@@ -97,7 +104,7 @@ Audius runs first when the seed is an Audius id, otherwise JioSaavn runs first a
 ## Failure behavior
 
 - Every provider `NotFound` falls through to the next source; if nothing matches, `resolve_best_stream` returns `NotFound` with provider errors.
-- `sourceHealth()` reports `youtube` (`account` when signed in, `optional` otherwise, listed first when signed in), `jiosaavn` (`320kbps`), `audius` (`public`) and `soundcloud` (`public`).
+- `sourceHealth()` reports `youtube` (`account` when signed in, `optional` otherwise, listed first when signed in), `jiosaavn` (`320kbps`), `audius` (`public`) and `soundcloud` (`public`). Settings toggles show each source's enabled state alongside its health.
 - Anonymous InnerTube `LOGIN_REQUIRED` only affects playback when no session is configured; catalog results still play, and signed-in users resolve YouTube Music first.
 - The app auto-skips online tracks whose stream resolution fails (bounded to 5 distinct failures per run) so queue/Flow don't dead-stop; local files are never auto-skipped.
 

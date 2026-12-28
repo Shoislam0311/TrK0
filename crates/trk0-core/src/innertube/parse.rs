@@ -12,7 +12,7 @@ use serde_json::Value;
 use crate::error::{CoreError, CoreResult};
 use crate::models::{
     Album, Artist, HomeFeed, HomeItem, HomeSection, OnlineCollection, Playlist, SearchResults,
-    Track,
+    Track, YoutubeAccount,
 };
 
 const MAX_SEARCH_ITEMS: usize = 200;
@@ -329,6 +329,178 @@ pub fn parse_home(
     }
 
     Ok(HomeFeed { sections })
+}
+
+/// Parses YouTube Music auto-radio recommendations (`/next` with `RDAMVM…`)
+/// into playable tracks, skipping the seed, duplicates and unplayable rows.
+pub fn parse_related(
+    response: &Value,
+    seed_video_id: &str,
+    limit: usize,
+) -> CoreResult<Vec<Track>> {
+    check_api_error(response)?;
+    let limit = limit.clamp(1, 100);
+    let mut renderers = Vec::new();
+    collect_renderers(response, "playlistPanelVideoRenderer", &mut renderers, 200);
+    let mut tracks = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for renderer in renderers {
+        if tracks.len() >= limit {
+            break;
+        }
+        let Some(id) = renderer
+            .get("videoId")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+        else {
+            continue;
+        };
+        if id == seed_video_id || renderer.get("unplayableText").is_some() {
+            continue;
+        }
+        if !seen.insert(id.to_string()) {
+            continue;
+        }
+        let Some(title) = renderer.get("title").and_then(text_from) else {
+            continue;
+        };
+        let byline = renderer
+            .get("longBylineText")
+            .or_else(|| renderer.get("shortBylineText"));
+        let (artist, album) = byline
+            .map(parse_byline_segments)
+            .unwrap_or_else(|| (String::new(), None));
+        let duration_ms = renderer
+            .get("lengthText")
+            .and_then(text_from)
+            .and_then(|token| parse_duration_token(&token));
+        let thumbnail_url = renderer.get("thumbnail").and_then(pick_thumbnail);
+        let (artist_id, album_id) = byline
+            .map(parse_byline_ids)
+            .unwrap_or_else(|| (None, None));
+        tracks.push(Track {
+            id: id.to_string(),
+            title,
+            artist,
+            album,
+            duration_ms,
+            thumbnail_url,
+            artist_id,
+            album_id,
+            genre: None,
+        });
+    }
+    Ok(tracks)
+}
+
+fn collapse_spaces(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn parse_byline_segments(byline: &Value) -> (String, Option<String>) {
+    let mut artist = String::new();
+    let mut album = String::new();
+    if let Some(runs) = byline.get("runs").and_then(Value::as_array) {
+        let mut segment = 0usize;
+        for run in runs {
+            let text = run.get("text").and_then(Value::as_str).unwrap_or("");
+            if text.contains('•') {
+                segment += 1;
+                continue;
+            }
+            match segment {
+                0 => artist.push_str(text),
+                1 => album.push_str(text),
+                _ => {}
+            }
+        }
+    } else if let Some(text) = byline.get("simpleText").and_then(Value::as_str) {
+        let segments: Vec<&str> = text.split('•').collect();
+        if let Some(first) = segments.first() {
+            artist = (*first).to_string();
+        }
+        if let Some(second) = segments.get(1) {
+            album = (*second).to_string();
+        }
+    }
+    let clean = |text: &str| {
+        collapse_spaces(text)
+            .trim_matches(|c: char| matches!(c, '&' | ',' | '-' | '|' | '/'))
+            .trim()
+            .to_string()
+    };
+    let artist = clean(&artist);
+    let album = clean(&album);
+    (artist, (!album.is_empty()).then_some(album))
+}
+
+fn parse_byline_ids(byline: &Value) -> (Option<String>, Option<String>) {
+    let mut artist_id: Option<String> = None;
+    let mut album_id: Option<String> = None;
+    let Some(runs) = byline.get("runs").and_then(Value::as_array) else {
+        return (None, None);
+    };
+    let mut segment = 0usize;
+    for run in runs {
+        let text = run.get("text").and_then(Value::as_str).unwrap_or("");
+        if text.contains('•') {
+            segment += 1;
+            continue;
+        }
+        let id = nested_str(
+            run,
+            &["navigationEndpoint", "browseEndpoint", "browseId"],
+        )
+        .or_else(|| nested_str(run, &["browseEndpoint", "browseId"]));
+        let Some(id) = id else { continue };
+        if segment == 0 && artist_id.is_none() && (id.starts_with("UC") || id.starts_with("MPSP")) {
+            artist_id = Some(id.to_string());
+        } else if segment == 1
+            && album_id.is_none()
+            && (id.starts_with("MPRE") || id.starts_with("MPLA"))
+        {
+            album_id = Some(id.to_string());
+        }
+    }
+    (artist_id, album_id)
+}
+
+/// Parses the signed-in account header from `account/account_menu`.
+pub fn parse_account(response: &Value) -> Option<YoutubeAccount> {
+    fn find_header(value: &Value, depth: usize) -> Option<&Value> {
+        if depth > 32 {
+            return None;
+        }
+        match value {
+            Value::Object(map) => {
+                if let Some(header) = map.get("activeAccountHeaderRenderer") {
+                    if header.is_object() {
+                        return Some(header);
+                    }
+                }
+                map.values().find_map(|child| find_header(child, depth + 1))
+            }
+            Value::Array(items) => items.iter().find_map(|child| find_header(child, depth + 1)),
+            _ => None,
+        }
+    }
+    let header = find_header(response, 0)?;
+    let name = header
+        .get("accountName")
+        .and_then(text_from)
+        .or_else(|| header.get("channelHandle").and_then(text_from))?;
+    let handle = header
+        .get("channelHandle")
+        .and_then(text_from)
+        .map(|raw| raw.trim().to_string())
+        .filter(|raw| !raw.is_empty());
+    let avatar_url = header.get("accountPhoto").and_then(pick_thumbnail);
+    Some(YoutubeAccount {
+        name,
+        handle,
+        avatar_url,
+    })
 }
 
 /// Extracts the next home-feed continuation token from a browse response.
@@ -1115,6 +1287,187 @@ fn pick_thumbnail(renderer: &Value) -> Option<String> {
     best.map(|(_, url)| url)
 }
 
+/// Link to a full list for an artist-page shelf ("More" / "Show all").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BrowseMoreLink {
+    pub title: String,
+    pub browse_id: String,
+    pub params: Option<String>,
+}
+
+fn find_browse_endpoint(value: &Value) -> Option<(String, Option<String>)> {
+    fn walk(value: &Value, depth: usize) -> Option<(String, Option<String>)> {
+        if depth > 16 {
+            return None;
+        }
+        match value {
+            Value::Object(map) => {
+                if let Some(endpoint) = map.get("browseEndpoint") {
+                    if let Some(browse_id) = endpoint
+                        .get("browseId")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|id| !id.is_empty())
+                    {
+                        let params = endpoint
+                            .get("params")
+                            .and_then(Value::as_str)
+                            .map(str::trim)
+                            .filter(|p| !p.is_empty())
+                            .map(str::to_string);
+                        return Some((browse_id.to_string(), params));
+                    }
+                }
+                map.values().find_map(|child| walk(child, depth + 1))
+            }
+            Value::Array(items) => items.iter().find_map(|child| walk(child, depth + 1)),
+            _ => None,
+        }
+    }
+    walk(value, 0)
+}
+
+fn find_section_contents(value: &Value, depth: usize) -> Option<&Vec<Value>> {
+    if depth > 32 {
+        return None;
+    }
+    match value {
+        Value::Object(map) => {
+            if let Some(list) = map.get("sectionListRenderer") {
+                if let Some(contents) = list.get("contents").and_then(Value::as_array) {
+                    return Some(contents);
+                }
+            }
+            map.values()
+                .find_map(|child| find_section_contents(child, depth + 1))
+        }
+        Value::Array(items) => items
+            .iter()
+            .find_map(|child| find_section_contents(child, depth + 1)),
+        _ => None,
+    }
+}
+
+/// True when a browse response is a YouTube Music artist page.
+pub fn is_artist_browse(response: &Value) -> bool {
+    response
+        .pointer("/header/musicImmersiveHeaderRenderer")
+        .is_some()
+}
+
+/// Finds the "Show all" songs link on an artist page's top-songs shelf.
+pub fn browse_top_songs_link(response: &Value) -> Option<BrowseMoreLink> {
+    let contents = find_section_contents(response, 0)?;
+    for entry in contents {
+        let Some(shelf) = entry.get("musicShelfRenderer") else {
+            continue;
+        };
+        let Some((browse_id, params)) = shelf.get("bottomEndpoint").and_then(find_browse_endpoint)
+        else {
+            continue;
+        };
+        let title = shelf
+            .get("title")
+            .and_then(text_from)
+            .unwrap_or_else(|| "Songs".to_string());
+        return Some(BrowseMoreLink {
+            title,
+            browse_id,
+            params,
+        });
+    }
+    None
+}
+
+/// Finds the "More" browse endpoints on each artist-page carousel shelf.
+pub fn browse_section_more_links(response: &Value) -> Vec<BrowseMoreLink> {
+    let Some(contents) = find_section_contents(response, 0) else {
+        return Vec::new();
+    };
+    let mut links = Vec::new();
+    for entry in contents {
+        let Some(carousel) = entry.get("musicCarouselShelfRenderer") else {
+            continue;
+        };
+        let header = carousel
+            .pointer("/header/musicCarouselShelfBasicHeaderRenderer");
+        let title = header
+            .and_then(|h| h.get("title"))
+            .and_then(text_from)
+            .or_else(|| header.and_then(text_from))
+            .unwrap_or_default();
+        if title.is_empty() {
+            continue;
+        }
+        let Some(more) = header.and_then(|h| h.get("moreContentButton")) else {
+            continue;
+        };
+        let Some((browse_id, params)) = find_browse_endpoint(more) else {
+            continue;
+        };
+        links.push(BrowseMoreLink {
+            title,
+            browse_id,
+            params,
+        });
+    }
+    links
+}
+
+/// Parses every grid/list item in a browse response (for artist "More" pages
+/// that return `gridRenderer` or `musicResponsiveListItemRenderer` rows).
+pub fn parse_browse_items(response: &Value, limit: usize) -> Vec<HomeItem> {
+    fn collect<'a>(value: &'a Value, out: &mut Vec<&'a Value>, limit: usize) {
+        if out.len() >= limit {
+            return;
+        }
+        match value {
+            Value::Object(map) => {
+                for key in [
+                    "musicTwoRowItemRenderer",
+                    "musicResponsiveListItemRenderer",
+                    "musicMultiRowListItemRenderer",
+                    "musicCardShelfRenderer",
+                ] {
+                    if let Some(renderer) = map.get(key) {
+                        if renderer.is_object() {
+                            out.push(renderer);
+                            return;
+                        }
+                    }
+                }
+                for child in map.values() {
+                    collect(child, out, limit);
+                }
+            }
+            Value::Array(items) => {
+                for child in items {
+                    collect(child, out, limit);
+                }
+            }
+            _ => {}
+        }
+    }
+    let limit = limit.clamp(1, 500);
+    let mut renderers = Vec::new();
+    collect(response, &mut renderers, limit * 2);
+    let mut items = Vec::new();
+    let mut seen: std::collections::HashSet<(String, String)> =
+        std::collections::HashSet::new();
+    for renderer in renderers {
+        if items.len() >= limit {
+            break;
+        }
+        let Some(item) = parse_home_item(renderer) else {
+            continue;
+        };
+        if seen.insert((item.kind.clone(), item.id.clone())) {
+            items.push(item);
+        }
+    }
+    items
+}
+
 fn find_thumbnails(value: &Value, depth: usize) -> Option<&Vec<Value>> {
     if depth > 12 {
         return None;
@@ -1203,6 +1556,175 @@ mod tests {
             Some("4qmFsgModern")
         );
         assert_eq!(home_continuation_token(&json!({ "contents": {} })), None);
+    }
+
+    #[test]
+    fn parses_related_radio_queue_and_account_header() {
+        let radio = json!({
+            "contents": { "singleColumnMusicWatchNextResultsRenderer": {
+                "tabbedRenderer": { "watchNextTabbedResultsRenderer": { "tabs": [{
+                    "tabRenderer": { "content": { "musicQueueRenderer": {
+                        "content": { "playlistPanelRenderer": { "contents": [
+                            { "playlistPanelVideoRenderer": {
+                                "videoId": "seed1234567",
+                                "title": { "runs": [{ "text": "Seed Song" }] },
+                                "longBylineText": { "runs": [
+                                    { "text": "Seed Artist" }, { "text": " • " },
+                                    { "text": "Seed Album" }, { "text": " • " },
+                                    { "text": "2024" }
+                                ] },
+                                "lengthText": { "runs": [{ "text": "3:20" }] }
+                            } },
+                            { "playlistPanelVideoRenderer": {
+                                "videoId": "next1234567",
+                                "title": { "runs": [{ "text": "Next Song" }] },
+                                "longBylineText": { "runs": [
+                                    { "text": "Arijit Singh", "navigationEndpoint": { "browseEndpoint": { "browseId": "UCartist1" } } },
+                                    { "text": " & " },
+                                    { "text": "Sachin-Jigar" },
+                                    { "text": " • " },
+                                    { "text": "Next Album", "navigationEndpoint": { "browseEndpoint": { "browseId": "MPREalbum1" } } },
+                                    { "text": " • " },
+                                    { "text": "2026" }
+                                ] },
+                                "lengthText": { "runs": [{ "text": "4:05" }] },
+                                "thumbnail": { "thumbnails": [
+                                    { "url": "https://i.ytimg.com/vi/next1234567/hq60.jpg", "width": 60, "height": 60 },
+                                    { "url": "https://i.ytimg.com/vi/next1234567/hqdefault.jpg", "width": 360, "height": 202 }
+                                ] }
+                            } },
+                            { "playlistPanelVideoRenderer": {
+                                "videoId": "next1234567",
+                                "title": { "runs": [{ "text": "Duplicate" }] }
+                            } },
+                            { "playlistPanelVideoRenderer": {
+                                "videoId": "badrow12345",
+                                "unplayableText": { "runs": [{ "text": "Unavailable" }] },
+                                "title": { "runs": [{ "text": "Gone" }] }
+                            } },
+                            { "playlistPanelVideoRenderer": {
+                                "videoId": "third123456",
+                                "title": { "runs": [{ "text": "Third Song" }] },
+                                "shortBylineText": { "runs": [
+                                    { "text": "Kaavish" }, { "text": " • " }, { "text": "Album 3" }
+                                ] },
+                                "lengthText": { "runs": [{ "text": "5:03" }] }
+                            } }
+                        ] } }
+                    } } }
+                }] } }
+            } }
+        });
+        let tracks = parse_related(&radio, "seed1234567", 10).unwrap();
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].id, "next1234567");
+        assert_eq!(tracks[0].title, "Next Song");
+        assert_eq!(tracks[0].artist, "Arijit Singh & Sachin-Jigar");
+        assert_eq!(tracks[0].album.as_deref(), Some("Next Album"));
+        assert_eq!(tracks[0].duration_ms, Some(245_000));
+        assert_eq!(tracks[0].artist_id.as_deref(), Some("UCartist1"));
+        assert_eq!(tracks[0].album_id.as_deref(), Some("MPREalbum1"));
+        assert!(tracks[0]
+            .thumbnail_url
+            .as_deref()
+            .unwrap()
+            .contains("hqdefault"));
+        assert_eq!(tracks[1].id, "third123456");
+        assert_eq!(tracks[1].artist, "Kaavish");
+        assert_eq!(tracks[1].album.as_deref(), Some("Album 3"));
+        assert_eq!(tracks[1].duration_ms, Some(303_000));
+        // Seed is never returned even when limit allows more rows.
+        assert!(parse_related(&radio, "seed1234567", 10)
+            .unwrap()
+            .iter()
+            .all(|track| track.id != "seed1234567"));
+
+        let account = json!({
+            "actions": [{ "openPopupAction": { "popup": { "multiPageMenuRenderer": {
+                "header": { "activeAccountHeaderRenderer": {
+                    "accountName": { "runs": [{ "text": "Test Listener" }] },
+                    "channelHandle": { "runs": [{ "text": "@testlistener" }] },
+                    "accountPhoto": { "thumbnails": [
+                        { "url": "https://yt3.ggpht.com/avatar=s108", "width": 108, "height": 108 }
+                    ] }
+                } }
+            } } } }]
+        });
+        let parsed = parse_account(&account).unwrap();
+        assert_eq!(parsed.name, "Test Listener");
+        assert_eq!(parsed.handle.as_deref(), Some("@testlistener"));
+        assert_eq!(
+            parsed.avatar_url.as_deref(),
+            Some("https://yt3.ggpht.com/avatar=s108")
+        );
+    }
+
+    #[test]
+    fn finds_artist_shelf_expansion_links_and_parses_grid_items() {
+        let response = json!({
+            "header": { "musicImmersiveHeaderRenderer": {
+                "title": { "runs": [{ "text": "Artist" }] }
+            } },
+            "contents": { "singleColumnBrowseResultsRenderer": { "tabs": [{
+                "tabRenderer": { "content": { "sectionListRenderer": { "contents": [
+                    { "musicShelfRenderer": {
+                        "title": { "runs": [{ "text": "Top songs" }] },
+                        "contents": [],
+                        "bottomEndpoint": { "browseEndpoint": {
+                            "browseId": "VLOLAK5uy_songs", "params": "ggMCCAI%3D"
+                        } }
+                    } },
+                    { "musicCarouselShelfRenderer": {
+                        "header": { "musicCarouselShelfBasicHeaderRenderer": {
+                            "title": { "runs": [{ "text": "Albums" }] },
+                            "moreContentButton": { "buttonRenderer": {
+                                "navigationEndpoint": { "browseEndpoint": {
+                                    "browseId": "MPADartist", "params": "ggMIegYIARoCAQI%3D"
+                                } }
+                            } }
+                        } },
+                        "contents": []
+                    } }
+                ] } } }
+            }] } }
+        });
+        assert!(is_artist_browse(&response));
+        let top = browse_top_songs_link(&response).unwrap();
+        assert_eq!(top.browse_id, "VLOLAK5uy_songs");
+        assert_eq!(top.params.as_deref(), Some("ggMCCAI%3D"));
+        let more = browse_section_more_links(&response);
+        assert_eq!(more.len(), 1);
+        assert_eq!(more[0].title, "Albums");
+        assert_eq!(more[0].browse_id, "MPADartist");
+        assert_eq!(more[0].params.as_deref(), Some("ggMIegYIARoCAQI%3D"));
+
+        let grid = json!({
+            "contents": { "gridRenderer": { "items": [{
+                "musicTwoRowItemRenderer": {
+                    "title": { "runs": [{ "text": "Album A" }] },
+                    "subtitle": { "runs": [{ "text": "2024" }] },
+                    "thumbnailRenderer": { "musicThumbnailRenderer": {
+                        "thumbnail": { "thumbnails": [
+                            { "url": "https://img/a.jpg", "width": 120, "height": 120 }
+                        ] }
+                    } },
+                    "navigationEndpoint": { "browseEndpoint": {
+                        "browseId": "MPREalbumA",
+                        "browseEndpointContextMusicConfig": { "pageType": "MUSIC_PAGE_TYPE_ALBUM" }
+                    } }
+                }
+            }] } }
+        });
+        let items = parse_browse_items(&grid, 10);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].kind, "album");
+        assert_eq!(items[0].title, "Album A");
+        assert_eq!(items[0].browse_id.as_deref(), Some("MPREalbumA"));
+        assert_eq!(
+            items[0].thumbnail_url.as_deref(),
+            Some("https://img/a.jpg")
+        );
+        assert!(!is_artist_browse(&grid));
     }
 
     fn sample_search_response() -> Value {

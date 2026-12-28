@@ -6,20 +6,80 @@ import type { SynchronizedLine, SynchronizedWord } from "./utils";
 type ParsedWord = { timeMS: number | null; word: string };
 type ParsedLine = { timeMS: number | null; text: string; words: ParsedWord[] };
 
+/** True for LRCLIB/lrc.red `lyricsfile` YAML documents (version 1.x). */
+export function isLyricsFileDocument(input: string) {
+  return (
+    /^[\uFEFF\s]*version:\s*['"]?1\./m.test(input) &&
+    /(?:^|\r?\n)\s*(?:lines|plain)\s*:/m.test(input)
+  );
+}
+
+/** Extracts the `plain:` block/scalar from a `lyricsfile` YAML document. */
+export function parseLyricsFilePlain(input: string): string | null {
+  const lines = input.replace(/^\uFEFF/, "").split(/\r?\n/);
+  for (let index = 0; index < lines.length; index++) {
+    const rawLine = lines[index]!;
+    const match = rawLine.match(/^(\s*)plain\s*:\s*(.*)$/);
+    if (!match) continue;
+    const keyIndent = match[1]!.length;
+    const rest = (match[2] ?? "").trim();
+
+    const isBlockScalar = rest === "" || /^[|>][-+]?\d*(?:\s+#.*)?$/.test(rest);
+    if (isBlockScalar) {
+      const block: string[] = [];
+      let minIndent = Number.POSITIVE_INFINITY;
+      for (let cursor = index + 1; cursor < lines.length; cursor++) {
+        const line = lines[cursor]!;
+        if (!line.trim()) {
+          block.push("");
+          continue;
+        }
+        const indent = line.length - line.trimStart().length;
+        if (indent <= keyIndent) break;
+        minIndent = Math.min(minIndent, indent);
+        block.push(line);
+      }
+      if (!Number.isFinite(minIndent)) return null;
+      let text = block
+        .map((line) => (line.trim() ? line.slice(minIndent) : ""))
+        .join("\n");
+      if (rest.startsWith(">")) {
+        text = text.replace(/([^\n])\n(?=[^\n])/g, "$1 ");
+      }
+      const cleaned = text.replace(/^\n+/, "").replace(/\s+$/, "");
+      return cleaned.trim() ? cleaned : null;
+    }
+
+    const inline = parseScalar(rest);
+    return inline.trim() ? inline.trim() : null;
+  }
+  return null;
+}
+
 /**
- * Parses LRCLIB's `lyricsfile` (a small YAML document with word timings) into
- * the same structure as the LRC A2 parser so the player can highlight words.
+ * Parses LRCLIB's / lrc.red's `lyricsfile` YAML document (word/line timings)
+ * into the same structure as the LRC A2 parser so the player can highlight
+ * words. Returns an empty array when the document has no timed `lines`
+ * (for example `lines: []` + a `plain:` block).
  *
  * Shape:
  *   version: '1.0'
+ *   metadata:
+ *     title: ...
  *   lines:
  *   - text: Hello world
  *     start_ms: 1000
  *     words:
  *     - text: 'Hello '
  *       start_ms: 1000
+ *   plain: |-
+ *     Hello world
  */
 export function parseLyricsFile(input: string): SynchronizedLine[] {
+  if (/(?:^|\r?\n)\s*lines:\s*\[\s*\]\s*(?:#.*)?(?:\r?\n|$)/.test(input)) {
+    return [];
+  }
+
   const formattedLines: SynchronizedLine[] = [];
   let inLines = false;
   let linesIndent = 0;

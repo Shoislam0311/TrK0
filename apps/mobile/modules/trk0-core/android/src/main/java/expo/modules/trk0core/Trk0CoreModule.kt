@@ -211,6 +211,107 @@ class Trk0CoreModule : Module() {
       withContext(Dispatchers.IO) { requireEngine().youtubeLyrics(videoId) }
     }
 
+    AsyncFunction("youtubeAccount") Coroutine { ->
+      withContext(Dispatchers.IO) {
+        val account = requireEngine().youtubeAccount()
+        mapOf(
+          "name" to account.name,
+          "handle" to account.handle,
+          "avatarUrl" to account.avatarUrl,
+        )
+      }
+    }
+
+    AsyncFunction("setEnabledSources") Coroutine { sources: List<String> ->
+      withContext(Dispatchers.IO) { requireEngine().setEnabledSources(sources) }
+    }
+
+    AsyncFunction("enabledSources") Coroutine { ->
+      withContext(Dispatchers.IO) { requireEngine().enabledSources() }
+    }
+
+    AsyncFunction("setPreferredSource") Coroutine { source: String? ->
+      withContext(Dispatchers.IO) { requireEngine().setPreferredSource(source) }
+    }
+
+    AsyncFunction("preferredSource") Coroutine { ->
+      withContext(Dispatchers.IO) { requireEngine().preferredSource() }
+    }
+
+    AsyncFunction("resolveBestStreamWithSource") Coroutine {
+        trackId: String,
+        title: String,
+        artist: String,
+        durationMs: Long?,
+        preferLossless: Boolean,
+        prefer320: Boolean,
+        source: String?,
+      ->
+      withContext(Dispatchers.IO) {
+        streamInfoToMap(
+          requireEngine().resolveBestStreamWithSource(
+            trackId,
+            title,
+            artist,
+            durationMs?.toLong(),
+            preferLossless,
+            prefer320,
+            source,
+          ),
+        )
+      }
+    }
+
+    AsyncFunction("resolveDownloadStreamWithSource") Coroutine {
+        trackId: String,
+        title: String,
+        artist: String,
+        durationMs: Long?,
+        preferLossless: Boolean,
+        prefer320: Boolean,
+        source: String?,
+      ->
+      withContext(Dispatchers.IO) {
+        streamInfoToMap(
+          requireEngine().resolveDownloadStreamWithSource(
+            trackId,
+            title,
+            artist,
+            durationMs?.toLong(),
+            preferLossless,
+            prefer320,
+            source,
+          ),
+        )
+      }
+    }
+
+    AsyncFunction("downloadBestTrackWithSource") Coroutine {
+        trackId: String,
+        title: String,
+        artist: String,
+        durationMs: Long?,
+        preferLossless: Boolean,
+        prefer320: Boolean,
+        destPath: String,
+        source: String?,
+      ->
+      withContext(Dispatchers.IO) {
+        downloadInfoToMap(
+          requireEngine().downloadBestTrackWithSource(
+            trackId,
+            title,
+            artist,
+            durationMs?.toLong(),
+            preferLossless,
+            prefer320,
+            destPath,
+            source,
+          ),
+        )
+      }
+    }
+
     AsyncFunction("getWebViewCookies") Coroutine { url: String ->
       withContext(Dispatchers.Main) {
         android.webkit.CookieManager.getInstance().getCookie(url)
@@ -219,7 +320,20 @@ class Trk0CoreModule : Module() {
 
     AsyncFunction("clearWebViewCookies") Coroutine { ->
       withContext(Dispatchers.Main) {
+        // Mirror Echo Music's WebAuthSessionCleaner: clear WebView storage,
+        // saved form/password data and both session + persistent cookies.
+        try {
+          val appContext = appContext.applicationContext
+          android.webkit.WebStorage.getInstance().deleteAllData()
+          val db = android.webkit.WebViewDatabase.getInstance(appContext)
+          db.clearFormData()
+          db.clearHttpAuthUsernamePassword()
+          db.clearUsernamePassword()
+        } catch (e: Throwable) {
+          // Best-effort cleanup of WebView storage.
+        }
         val cookies = android.webkit.CookieManager.getInstance()
+        cookies.removeSessionCookies(null)
         cookies.removeAllCookies(null)
         cookies.flush()
       }

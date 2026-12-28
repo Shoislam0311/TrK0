@@ -5,6 +5,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use std::sync::Mutex;
 use trk0_sources::audius::AudiusClient;
 use trk0_sources::saavn::SaavnClient;
 use trk0_sources::soundcloud::SoundCloudClient;
@@ -13,11 +14,13 @@ use trk0_sources::SourceError;
 use crate::cache::Cache;
 use crate::error::{CoreError, CoreResult};
 use crate::innertube::{
-    home_continuation_token, parse_browse, parse_home, parse_search, validate_video_id,
-    InnerTubeClient, SearchFilter,
+    browse_section_more_links, browse_top_songs_link, home_continuation_token, is_artist_browse,
+    parse_account, parse_browse, parse_browse_items, parse_home, parse_related, parse_search,
+    validate_video_id, BrowseMoreLink, InnerTubeClient, SearchFilter,
 };
 use crate::models::{
-    DownloadInfo, HomeFeed, OnlineCollection, SearchResults, SourceHealth, StreamInfo, Track,
+    DownloadInfo, HomeFeed, HomeItem, OnlineCollection, SearchResults, SourceHealth, StreamInfo,
+    Track, YoutubeAccount,
 };
 
 const SEARCH_TTL_SECS: i64 = 10 * 60;
@@ -34,6 +37,80 @@ const MAX_DOWNLOAD_BYTES: u64 = 200 * 1024 * 1024;
 /// Upper bound for one HLS playlist body (1 MiB).
 const MAX_HLS_PLAYLIST_BYTES: u64 = 1024 * 1024;
 
+/// Normalizes a source id ("auto"/empty => None) and rejects unknown names.
+fn parse_source_name(raw: &str) -> CoreResult<Option<String>> {
+    let name = raw.trim().to_ascii_lowercase();
+    if name.is_empty() || name == "auto" {
+        return Ok(None);
+    }
+    match name.as_str() {
+        "youtube" | "jiosaavn" | "audius" | "soundcloud" => Ok(Some(name)),
+        other => Err(CoreError::InvalidInput(format!(
+            "unknown audio source `{other}`"
+        ))),
+    }
+}
+
+/// Which audio sources may resolve streams and recommendations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct EnabledSources {
+    youtube: bool,
+    jiosaavn: bool,
+    audius: bool,
+    soundcloud: bool,
+}
+
+impl EnabledSources {
+    fn all() -> Self {
+        Self {
+            youtube: true,
+            jiosaavn: true,
+            audius: true,
+            soundcloud: true,
+        }
+    }
+
+    fn none() -> Self {
+        Self {
+            youtube: false,
+            jiosaavn: false,
+            audius: false,
+            soundcloud: false,
+        }
+    }
+
+    fn any(self) -> bool {
+        self.youtube || self.jiosaavn || self.audius || self.soundcloud
+    }
+
+    fn is_enabled(self, name: &str) -> bool {
+        match name {
+            "youtube" => self.youtube,
+            "jiosaavn" => self.jiosaavn,
+            "audius" => self.audius,
+            "soundcloud" => self.soundcloud,
+            _ => false,
+        }
+    }
+
+    fn names(self) -> Vec<String> {
+        let mut names = Vec::new();
+        if self.youtube {
+            names.push("youtube".to_string());
+        }
+        if self.jiosaavn {
+            names.push("jiosaavn".to_string());
+        }
+        if self.audius {
+            names.push("audius".to_string());
+        }
+        if self.soundcloud {
+            names.push("soundcloud".to_string());
+        }
+        names
+    }
+}
+
 /// Stateful TrK0 engine backed by SQLite cache and direct InnerTube calls.
 pub struct Engine {
     client: InnerTubeClient,
@@ -43,6 +120,10 @@ pub struct Engine {
     saavn: SaavnClient,
     audius: AudiusClient,
     soundcloud: SoundCloudClient,
+    sources: Mutex<EnabledSources>,
+    /// Global default source ("auto" = None). Per-track overrides are passed
+    /// explicitly by callers to the `*_with_source` methods.
+    preferred_source: Mutex<Option<String>>,
     /// Direct media downloader (no catalog/stream resolution credentials).
     media_http: reqwest::blocking::Client,
 }
@@ -78,6 +159,8 @@ impl Engine {
             saavn: SaavnClient::new().map_err(source_error_to_core)?,
             audius: AudiusClient::new().map_err(source_error_to_core)?,
             soundcloud: SoundCloudClient::new().map_err(source_error_to_core)?,
+            sources: Mutex::new(EnabledSources::all()),
+            preferred_source: Mutex::new(None),
             media_http,
         })
     }
@@ -85,6 +168,124 @@ impl Engine {
     /// Client version string currently in use (diagnostics).
     pub fn client_version(&self) -> &str {
         self.client.client_version()
+    }
+
+    /// Sets which audio sources may resolve streams and recommendations.
+    /// Accepts any subset of `youtube`, `jiosaavn`, `audius`, `soundcloud`.
+    /// Clears cached streams/recommendations when the set changes.
+    pub fn set_enabled_sources(&self, names: &[String]) -> CoreResult<()> {
+        let mut next = EnabledSources::none();
+        for raw in names {
+            match raw.trim().to_ascii_lowercase().as_str() {
+                "youtube" => next.youtube = true,
+                "jiosaavn" => next.jiosaavn = true,
+                "audius" => next.audius = true,
+                "soundcloud" => next.soundcloud = true,
+                other => {
+                    return Err(CoreError::InvalidInput(format!(
+                        "unknown audio source `{other}`"
+                    )))
+                }
+            }
+        }
+        let source_changed = {
+            let mut guard = self
+                .sources
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let changed = *guard != next;
+            *guard = next;
+            changed
+        };
+        let preferred_reset = {
+            let mut guard = self
+                .preferred_source
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if guard
+                .as_deref()
+                .is_some_and(|name| !next.is_enabled(name))
+            {
+                *guard = None;
+                true
+            } else {
+                false
+            }
+        };
+        if source_changed || preferred_reset {
+            self.cache.clear()?;
+        }
+        Ok(())
+    }
+
+    /// Sets the global default audio source (`None` / `"auto"` = automatic
+    /// priority order, otherwise a single enabled source).
+    pub fn set_preferred_source(&self, source: Option<&str>) -> CoreResult<()> {
+        let normalized = match source {
+            Some(raw) => parse_source_name(raw)?,
+            None => None,
+        };
+        if let Some(name) = normalized.as_deref() {
+            if !self.sources_snapshot().is_enabled(name) {
+                return Err(CoreError::InvalidInput(format!(
+                    "audio source `{name}` is disabled"
+                )));
+            }
+        }
+        let changed = {
+            let mut guard = self
+                .preferred_source
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let changed = *guard != normalized;
+            *guard = normalized;
+            changed
+        };
+        if changed {
+            self.cache.clear()?;
+        }
+        Ok(())
+    }
+
+    /// Global default audio source, or `None` when set to automatic.
+    pub fn preferred_source(&self) -> Option<String> {
+        self.preferred_source
+            .lock()
+            .map(|guard| guard.clone())
+            .unwrap_or_else(|poisoned| poisoned.into_inner().clone())
+    }
+
+    fn effective_source(
+        &self,
+        source_override: Option<&str>,
+        sources: EnabledSources,
+    ) -> CoreResult<Option<String>> {
+        if let Some(raw) = source_override {
+            // Explicit "auto" falls through to the global default.
+            if let Some(name) = parse_source_name(raw)? {
+                if !sources.is_enabled(&name) {
+                    return Err(CoreError::InvalidInput(format!(
+                        "audio source `{name}` is disabled"
+                    )));
+                }
+                return Ok(Some(name));
+            }
+        }
+        Ok(self
+            .preferred_source()
+            .filter(|name| sources.is_enabled(name)))
+    }
+
+    /// Enabled audio source identifiers in canonical order.
+    pub fn enabled_sources(&self) -> Vec<String> {
+        self.sources_snapshot().names()
+    }
+
+    fn sources_snapshot(&self) -> EnabledSources {
+        self.sources
+            .lock()
+            .map(|guard| *guard)
+            .unwrap_or_else(|poisoned| *poisoned.into_inner())
     }
 
     /// Searches YouTube Music, caching the parsed results.
@@ -187,14 +388,17 @@ impl Engine {
         Ok(feed)
     }
 
-    /// Loads an album, artist, or playlist and its playable tracks.
+    /// Loads an album, artist, or playlist and its playable tracks. Artist
+    /// pages expand their top-songs "Show all" playlist and every shelf's
+    /// "More" endpoint (albums, singles, videos, live sets) so the page shows
+    /// the full catalog instead of only the first ~10 items.
     pub fn browse(&self, browse_id: &str, limit: Option<u32>) -> CoreResult<OnlineCollection> {
         let browse_id = browse_id.trim();
         if browse_id.is_empty() || browse_id.len() > 128 {
             return Err(CoreError::InvalidInput("invalid browse id".into()));
         }
-        let limit = limit.unwrap_or(100).clamp(1, 500) as usize;
-        let cache_key = format!("browse:{}:{}:{}", self.language, self.region, browse_id);
+        let limit = limit.unwrap_or(500).clamp(1, 500) as usize;
+        let cache_key = format!("browse:v2:{}:{}:{}", self.language, self.region, browse_id);
 
         if let Some(mut cached) = self.cache.get_json::<OnlineCollection>(&cache_key)? {
             cached.tracks.truncate(limit);
@@ -202,11 +406,108 @@ impl Engine {
         }
 
         let response = self.client.browse(browse_id)?;
+        let artist_page = is_artist_browse(&response);
         let mut collection = parse_browse(browse_id, &response, limit)?;
+        if artist_page {
+            if let Some(link) = browse_top_songs_link(&response) {
+                if let Ok(tracks) = self.fetch_browse_tracks(&link, limit) {
+                    if tracks.len() > collection.tracks.len() {
+                        collection.tracks = tracks;
+                    }
+                }
+            }
+            for link in browse_section_more_links(&response) {
+                let Some(section) = collection
+                    .sections
+                    .iter_mut()
+                    .find(|section| section.title == link.title)
+                else {
+                    continue;
+                };
+                if let Ok(items) = self.fetch_browse_items(&link, limit) {
+                    if items.len() > section.items.len() {
+                        section.items = items;
+                    }
+                }
+            }
+            // The full songs list now lives in the main track list.
+            collection
+                .sections
+                .retain(|section| !section.title.eq_ignore_ascii_case("top songs"));
+        }
         collection.tracks.truncate(limit);
         self.cache
             .put_json(&cache_key, &collection, SEARCH_TTL_SECS)?;
         Ok(collection)
+    }
+
+    fn fetch_browse_tracks(
+        &self,
+        link: &BrowseMoreLink,
+        limit: usize,
+    ) -> CoreResult<Vec<Track>> {
+        let mut tracks = Vec::new();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut response = self
+            .client
+            .browse_with_params(&link.browse_id, link.params.as_deref())?;
+        for page in 0..10 {
+            let parsed = parse_browse(&link.browse_id, &response, limit)?;
+            for track in parsed.tracks {
+                if seen.insert(track.id.clone()) {
+                    tracks.push(track);
+                    if tracks.len() >= limit {
+                        return Ok(tracks);
+                    }
+                }
+            }
+            if page == 9 {
+                break;
+            }
+            let Some(token) = home_continuation_token(&response) else {
+                break;
+            };
+            match self.client.browse_continuation(&token) {
+                Ok(more) => response = more,
+                Err(_) => break,
+            }
+        }
+        Ok(tracks)
+    }
+
+    fn fetch_browse_items(
+        &self,
+        link: &BrowseMoreLink,
+        limit: usize,
+    ) -> CoreResult<Vec<HomeItem>> {
+        let limit = limit.clamp(1, 500);
+        let mut items = Vec::new();
+        let mut seen: std::collections::HashSet<(String, String)> =
+            std::collections::HashSet::new();
+        let mut response = self
+            .client
+            .browse_with_params(&link.browse_id, link.params.as_deref())?;
+        for page in 0..10 {
+            for item in parse_browse_items(&response, limit) {
+                if seen.insert((item.kind.clone(), item.id.clone())) {
+                    items.push(item);
+                    if items.len() >= limit {
+                        return Ok(items);
+                    }
+                }
+            }
+            if page == 9 {
+                break;
+            }
+            let Some(token) = home_continuation_token(&response) else {
+                break;
+            };
+            match self.client.browse_continuation(&token) {
+                Ok(more) => response = more,
+                Err(_) => break,
+            }
+        }
+        Ok(items)
     }
 
     /// Resolves the best available stream for an online track. A signed-in
@@ -232,6 +533,32 @@ impl Engine {
             prefer_lossless,
             prefer_320,
             false,
+            None,
+        )
+    }
+
+    /// Resolves a stream with an optional per-track source override (`None` or
+    /// `"auto"` uses the global default; a source id forces that source).
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve_best_stream_with_source(
+        &self,
+        track_id: &str,
+        title: &str,
+        artist: &str,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        source: Option<&str>,
+    ) -> CoreResult<StreamInfo> {
+        self.resolve_best_stream_with_preference(
+            track_id,
+            title,
+            artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            false,
+            source,
         )
     }
 
@@ -255,6 +582,31 @@ impl Engine {
             prefer_lossless,
             prefer_320,
             true,
+            None,
+        )
+    }
+
+    /// Download-capable stream resolution with a per-track source override.
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve_download_stream_with_source(
+        &self,
+        track_id: &str,
+        title: &str,
+        artist: &str,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        source: Option<&str>,
+    ) -> CoreResult<StreamInfo> {
+        self.resolve_best_stream_with_preference(
+            track_id,
+            title,
+            artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            true,
+            source,
         )
     }
 
@@ -268,16 +620,26 @@ impl Engine {
         prefer_lossless: bool,
         prefer_320: bool,
         prefer_mp4: bool,
+        source_override: Option<&str>,
     ) -> CoreResult<StreamInfo> {
         let track_id = track_id.trim();
         validate_video_id(track_id)?;
+        let sources = self.sources_snapshot();
+        if !sources.any() {
+            return Err(CoreError::NotFound("no audio sources enabled".into()));
+        }
+        let forced = self.effective_source(source_override, sources)?;
+        let allow = |name: &str| {
+            sources.is_enabled(name) && forced.as_deref().map_or(true, |f| f == name)
+        };
 
         let _ = prefer_lossless;
         let mode = if prefer_320 { "320" } else { "fallback" };
         let duration_ms = duration_ms.filter(|ms| *ms > 0);
         let format = if prefer_mp4 { ":mp4" } else { "" };
-        // v4: include a metadata fingerprint so a match resolved from missing
-        // or stale title/artist/duration is never reused for the same video.
+        let source_tag = forced.as_deref().unwrap_or("auto");
+        // v5: include the effective source and a metadata fingerprint so a
+        // match resolved from another source or stale metadata is never reused.
         let fingerprint = format!(
             "{}|{}|{}",
             title.trim().to_lowercase(),
@@ -292,7 +654,7 @@ impl Engine {
             hasher.finish()
         };
         let cache_key = format!(
-            "source:v4:{mode}{format}:{}:{}:{track_id}:{fingerprint_hash}",
+            "source:v5:{source_tag}:{mode}{format}:{}:{}:{track_id}:{fingerprint_hash}",
             self.language, self.region
         );
         if let Some(cached) = self.cache.get_json::<StreamInfo>(&cache_key)? {
@@ -303,7 +665,7 @@ impl Engine {
 
         // Signed-in YouTube Music playback comes first so the exact YouTube
         // recording is preferred over catalog covers.
-        if self.client.has_youtube_auth() {
+        if allow("youtube") && self.client.has_youtube_auth() {
             match self.client.resolve_youtube_stream(track_id, prefer_mp4) {
                 Ok(stream) => {
                     self.cache
@@ -317,7 +679,7 @@ impl Engine {
         // SoundCloud ids are all-digit and can collide with the 8-char
         // JioSaavn and short Audius id shapes, so try SoundCloud first for
         // numeric ids. A miss falls through to the other exact-id lookups.
-        if trk0_sources::soundcloud::looks_like_track_id(track_id) {
+        if allow("soundcloud") && trk0_sources::soundcloud::looks_like_track_id(track_id) {
             if let Ok(resolved) = self.soundcloud.resolve_by_id(track_id) {
                 return self.cache_resolved_stream(cache_key, track_id, resolved);
             }
@@ -325,12 +687,12 @@ impl Engine {
         // Exact ids first: JioSaavn song ids and Audius track ids resolve
         // without metadata search (which is polluted by covers for global
         // catalog music). JioSaavn ids are 8 chars; Audius ids are 4-10.
-        if trk0_sources::saavn::looks_like_song_id(track_id) {
+        if allow("jiosaavn") && trk0_sources::saavn::looks_like_song_id(track_id) {
             if let Ok(resolved) = self.saavn.resolve_by_id(track_id, prefer_320) {
                 return self.cache_resolved_stream(cache_key, track_id, resolved);
             }
         }
-        if trk0_sources::audius::looks_like_track_id(track_id) {
+        if allow("audius") && trk0_sources::audius::looks_like_track_id(track_id) {
             if let Ok(resolved) = self.audius.resolve_by_id(track_id) {
                 return self.cache_resolved_stream(cache_key, track_id, resolved);
             }
@@ -338,7 +700,7 @@ impl Engine {
 
         // Built-in JioSaavn: metadata search, then the artist's official
         // catalog; `prefer_320` only picks the 320-tier cap.
-        if !title.trim().is_empty() {
+        if allow("jiosaavn") && !title.trim().is_empty() {
             match self
                 .saavn
                 .resolve_by_metadata(title, artist, duration_ms, prefer_320)
@@ -350,7 +712,7 @@ impl Engine {
 
         // Audius is a public, tokenless catalog for independent/electronic
         // tracks that JioSaavn doesn't carry.
-        if !title.trim().is_empty() {
+        if allow("audius") && !title.trim().is_empty() {
             match self.audius.resolve_by_metadata(title, artist, duration_ms) {
                 Ok(resolved) => return self.cache_resolved_stream(cache_key, track_id, resolved),
                 Err(err) => errors.push(format!("audius: {err}")),
@@ -359,7 +721,7 @@ impl Engine {
 
         // SoundCloud's public catalog covers uploads, indie and regional music
         // that the licensed catalogs miss. HLS streams play natively.
-        if !title.trim().is_empty() {
+        if allow("soundcloud") && !title.trim().is_empty() {
             match self.soundcloud.resolve_by_metadata(title, artist, duration_ms) {
                 Ok(resolved) => return self.cache_resolved_stream(cache_key, track_id, resolved),
                 Err(err) => errors.push(format!("soundcloud: {err}")),
@@ -368,7 +730,7 @@ impl Engine {
 
         // Without a signed-in session, try anonymous YouTube Music last so a
         // network that is not bot-gated still gets the full library.
-        if !self.client.has_youtube_auth() {
+        if allow("youtube") && !self.client.has_youtube_auth() {
             match self.client.resolve_youtube_stream(track_id, prefer_mp4) {
                 Ok(stream) => {
                     self.cache
@@ -456,9 +818,10 @@ impl Engine {
         sources
     }
 
-    /// Loads recommended tracks for the current queue from the built-in
-    /// catalogs, caching the list. Every returned track can be resolved to
-    /// playable audio (JioSaavn first, then Audius).
+    /// Loads recommended tracks for the current queue, caching the list.
+    /// YouTube Music's auto-radio (`RDAMVM…`) is used first when the YouTube
+    /// source is enabled; enabled built-in catalogs top up or stand in when
+    /// YouTube is disabled or returns too few tracks.
     pub fn related_tracks(
         &self,
         track_id: &str,
@@ -469,11 +832,16 @@ impl Engine {
     ) -> CoreResult<Vec<Track>> {
         let track_id = track_id.trim();
         validate_video_id(track_id)?;
+        let sources = self.sources_snapshot();
+        if !sources.any() {
+            return Err(CoreError::NotFound("no audio sources enabled".into()));
+        }
         let limit = limit.unwrap_or(20).clamp(1, MAX_RELATED_LIMIT) as usize;
+        let build_limit = MAX_RELATED_LIMIT as usize;
         // Cache the full recommendation list once; requests with different
-        // limits share it and truncate on read.
+        // limits share it and truncate on read. v4 adds YouTube radio.
         let cache_key = format!(
-            "related:v3:{}:{}:{}:{}:{}",
+            "related:v4:{}:{}:{}:{}:{}",
             self.language,
             self.region,
             track_id,
@@ -489,23 +857,51 @@ impl Engine {
         let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
         let mut errors: Vec<String> = Vec::new();
 
-        // Audius first when the seed is an Audius track id (its radio graph is
-        // authoritative for that catalog). Otherwise JioSaavn goes first.
+        // YouTube Music radio first: tailored to the exact seed video id with
+        // playable metadata (video id, artist, duration, artwork).
+        if sources.youtube {
+            match self.client.related(track_id) {
+                Ok(response) => match parse_related(&response, track_id, build_limit) {
+                    Ok(found) => {
+                        for item in found {
+                            if !seen.insert(item.title.trim().to_lowercase()) {
+                                continue;
+                            }
+                            tracks.push(item);
+                            if tracks.len() >= build_limit {
+                                break;
+                            }
+                        }
+                    }
+                    Err(err) => errors.push(format!("youtube: {err}")),
+                },
+                Err(err) => errors.push(format!("youtube: {err}")),
+            }
+        }
+
+        // Enabled catalog graphs top up the queue (or serve it fully when
+        // YouTube is switched off). Audius goes first for Audius seed ids,
+        // SoundCloud for numeric ids, otherwise JioSaavn.
         let audius_first = trk0_sources::audius::looks_like_track_id(track_id);
         let soundcloud_first = trk0_sources::soundcloud::looks_like_track_id(track_id);
-        let build_limit = limit.max(MAX_RELATED_LIMIT as usize);
-        let mut sources: [&str; 3] = if soundcloud_first {
+        let catalog_order: [&str; 3] = if soundcloud_first {
             ["soundcloud", "jiosaavn", "audius"]
         } else if audius_first {
             ["audius", "jiosaavn", "soundcloud"]
         } else {
             ["jiosaavn", "audius", "soundcloud"]
         };
-        for source in sources.iter_mut() {
-            if tracks.len() >= build_limit {
-                break;
+        for source in catalog_order {
+            let enabled = match source {
+                "jiosaavn" => sources.jiosaavn,
+                "audius" => sources.audius,
+                "soundcloud" => sources.soundcloud,
+                _ => false,
+            };
+            if !enabled || tracks.len() >= build_limit {
+                continue;
             }
-            match *source {
+            match source {
                 "jiosaavn" => {
                     match self
                         .saavn
@@ -513,7 +909,10 @@ impl Engine {
                     {
                         Ok(found) => {
                             for item in found {
-                                if !seen.insert(item.title.to_lowercase()) {
+                                if tracks.len() >= build_limit {
+                                    break;
+                                }
+                                if !seen.insert(item.title.trim().to_lowercase()) {
                                     continue;
                                 }
                                 tracks.push(Track {
@@ -540,7 +939,10 @@ impl Engine {
                     ) {
                         Ok(found) => {
                             for item in found {
-                                if !seen.insert(item.title.to_lowercase()) {
+                                if tracks.len() >= build_limit {
+                                    break;
+                                }
+                                if !seen.insert(item.title.trim().to_lowercase()) {
                                     continue;
                                 }
                                 tracks.push(Track {
@@ -559,34 +961,35 @@ impl Engine {
                         Err(err) => errors.push(format!("audius: {err}")),
                     }
                 }
-                _ => {
-                    match self.soundcloud.related_tracks(
-                        track_id,
-                        title,
-                        artist,
-                        build_limit.saturating_sub(tracks.len()),
-                    ) {
-                        Ok(found) => {
-                            for item in found {
-                                if !seen.insert(item.title.to_lowercase()) {
-                                    continue;
-                                }
-                                tracks.push(Track {
-                                    id: item.id,
-                                    title: item.title,
-                                    artist: item.artist,
-                                    album: None,
-                                    duration_ms: item.duration_ms,
-                                    thumbnail_url: item.thumbnail_url,
-                                    artist_id: None,
-                                    album_id: None,
-                                    genre: item.genre,
-                                });
+                _ => match self.soundcloud.related_tracks(
+                    track_id,
+                    title,
+                    artist,
+                    build_limit.saturating_sub(tracks.len()),
+                ) {
+                    Ok(found) => {
+                        for item in found {
+                            if tracks.len() >= build_limit {
+                                break;
                             }
+                            if !seen.insert(item.title.trim().to_lowercase()) {
+                                continue;
+                            }
+                            tracks.push(Track {
+                                id: item.id,
+                                title: item.title,
+                                artist: item.artist,
+                                album: None,
+                                duration_ms: item.duration_ms,
+                                thumbnail_url: item.thumbnail_url,
+                                artist_id: None,
+                                album_id: None,
+                                genre: item.genre,
+                            });
                         }
-                        Err(err) => errors.push(format!("soundcloud: {err}")),
                     }
-                }
+                    Err(err) => errors.push(format!("soundcloud: {err}")),
+                },
             }
         }
 
@@ -600,8 +1003,9 @@ impl Engine {
                 "no recommendations for `{track_id}` ({detail})"
             )));
         }
-        tracks.truncate(limit);
+        tracks.truncate(build_limit);
         self.cache.put_json(&cache_key, &tracks, RELATED_TTL_SECS)?;
+        tracks.truncate(limit);
         Ok(tracks)
     }
 
@@ -634,13 +1038,39 @@ impl Engine {
         prefer_320: bool,
         dest_path: &str,
     ) -> CoreResult<DownloadInfo> {
-        let stream = self.resolve_download_stream(
+        self.download_best_track_with_source(
             track_id,
             title,
             artist,
             duration_ms,
             prefer_lossless,
             prefer_320,
+            dest_path,
+            None,
+        )
+    }
+
+    /// Like [`Engine::download_best_track`], with a per-track source override.
+    #[allow(clippy::too_many_arguments)]
+    pub fn download_best_track_with_source(
+        &self,
+        track_id: &str,
+        title: &str,
+        artist: &str,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        dest_path: &str,
+        source: Option<&str>,
+    ) -> CoreResult<DownloadInfo> {
+        let stream = self.resolve_download_stream_with_source(
+            track_id,
+            title,
+            artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            source,
         )?;
         self.download_stream(track_id, &stream, dest_path)
     }
@@ -894,6 +1324,16 @@ impl Engine {
         self.client.lyrics(video_id)
     }
 
+    /// Returns the signed-in YouTube Music profile (name, handle, avatar URL).
+    pub fn youtube_account(&self) -> CoreResult<YoutubeAccount> {
+        if !self.client.has_youtube_auth() {
+            return Err(CoreError::NotFound("not signed in to YouTube Music".into()));
+        }
+        let response = self.client.account()?;
+        parse_account(&response)
+            .ok_or_else(|| CoreError::Parse("YouTube account profile missing".into()))
+    }
+
     /// Clears all cached search/home/stream entries.
     pub fn clear_cache(&self) -> CoreResult<()> {
         self.cache.clear()
@@ -1070,7 +1510,7 @@ mod tests {
             bitrate_kbps: Some(320),
             genre: Some("hindi".into()),
         };
-        let key = "source:v4:320:en:US:track123:42".to_string();
+        let key = "source:v5:auto:320:en:US:track123:42".to_string();
         let stream = engine
             .cache_resolved_stream(key.clone(), "track123", resolved)
             .unwrap();
@@ -1093,7 +1533,7 @@ mod tests {
             genre: None,
         };
         let mp3_stream = engine
-            .cache_resolved_stream("source:v4:fallback:en:US:track124:0".into(), "track124", mp3)
+            .cache_resolved_stream("source:v5:auto:fallback:en:US:track124:0".into(), "track124", mp3)
             .unwrap();
         assert_eq!(mp3_stream.mime_type, "audio/mpeg");
 
@@ -1140,4 +1580,80 @@ mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
+    #[test]
+    fn source_toggles_gate_audio_and_recommendations() {
+        let dir = temp_dir("source-toggles");
+        let engine = Engine::open(&dir).unwrap();
+
+        assert_eq!(
+            engine.enabled_sources(),
+            vec!["youtube", "jiosaavn", "audius", "soundcloud"]
+        );
+        engine
+            .set_enabled_sources(&["JioSaavn".into(), "soundcloud".into()])
+            .unwrap();
+        assert_eq!(engine.enabled_sources(), vec!["jiosaavn", "soundcloud"]);
+        assert!(engine.set_enabled_sources(&["bogus".into()]).is_err());
+        assert_eq!(engine.enabled_sources(), vec!["jiosaavn", "soundcloud"]);
+
+        engine.set_enabled_sources(&[]).unwrap();
+        assert!(engine.enabled_sources().is_empty());
+        assert!(matches!(
+            engine.resolve_best_stream("dQw4w9WgXcQ", "Title", "Artist", None, false, false),
+            Err(CoreError::NotFound(_))
+        ));
+        assert!(matches!(
+            engine.related_tracks("dQw4w9WgXcQ", "Title", "Artist", None, Some(5)),
+            Err(CoreError::NotFound(_))
+        ));
+        assert!(engine.youtube_account().is_err());
+
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn preferred_and_per_track_sources_validate_and_gate() {
+        let dir = temp_dir("preferred-sources");
+        let engine = Engine::open(&dir).unwrap();
+
+        engine.set_preferred_source(Some("jiosaavn")).unwrap();
+        assert_eq!(engine.preferred_source().as_deref(), Some("jiosaavn"));
+        assert!(engine.set_preferred_source(Some("bogus")).is_err());
+        engine.set_preferred_source(None).unwrap();
+        assert_eq!(engine.preferred_source(), None);
+
+        engine
+            .set_enabled_sources(&["youtube".into(), "audius".into()])
+            .unwrap();
+        assert!(engine.set_preferred_source(Some("jiosaavn")).is_err());
+        engine.set_preferred_source(Some("audius")).unwrap();
+        let sources = engine.sources_snapshot();
+        assert_eq!(
+            engine.effective_source(None, sources).unwrap().as_deref(),
+            Some("audius")
+        );
+        assert_eq!(
+            engine
+                .effective_source(Some("auto"), sources)
+                .unwrap()
+                .as_deref(),
+            Some("audius")
+        );
+        assert_eq!(
+            engine
+                .effective_source(Some("youtube"), sources)
+                .unwrap()
+                .as_deref(),
+            Some("youtube")
+        );
+        assert!(matches!(
+            engine.effective_source(Some("jiosaavn"), sources),
+            Err(CoreError::InvalidInput(_))
+        ));
+        // Disabling the preferred source resets the default to automatic.
+        engine.set_enabled_sources(&["youtube".into()]).unwrap();
+        assert_eq!(engine.preferred_source(), None);
+
+        let _ = fs::remove_dir_all(dir);
+    }
 }

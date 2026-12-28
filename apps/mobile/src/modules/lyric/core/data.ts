@@ -7,6 +7,10 @@ import { youtubeLyrics as fetchYoutubeMusicLyrics } from "@trk0/core";
 import { getArtistsString } from "~/data/artist/utils";
 import type { Track } from "~/data/track/types";
 
+import { parseLyricsFile } from "../helpers/parser/parseLyricsFile";
+import { normalizeLyricsText } from "../helpers/parser";
+import { parseLRC, stripLrcMetadata } from "../helpers/parser/parseLRC";
+
 import { APP_VERSION } from "~/constants/Config";
 import { Links } from "~/lib/web-browser";
 import { FormSchema } from "~/modules/form/utils";
@@ -152,6 +156,12 @@ function rankCandidates<T>(
     });
 }
 
+function cleanLyricCandidate(track: Track, text: string): string | null {
+  const normalized = normalizeLyricsText(text);
+  if (!normalized || !isAcceptableLyricForTrack(track, normalized)) return null;
+  return normalized;
+}
+
 function providerUserAgent() {
   return `TrK0 ${APP_VERSION} (${Links.GitHub})`;
 }
@@ -229,7 +239,13 @@ async function fetchLrcRedLyrics(
       );
       if (!response.ok) continue;
       const text = await response.text();
-      if (text.trim() && isAcceptableLyricForTrack(track, text)) return text;
+      // lrc.red returns plain LRC (with `[ti:]`-style metadata) for tracks
+      // without timestamps; strip that header before validation/display.
+      const lrcText = parseLRC(text).length > 0 ? text : stripLrcMetadata(text);
+      const cleaned = lrcText.trim()
+        ? cleanLyricCandidate(track, lrcText)
+        : null;
+      if (cleaned) return cleaned;
     } catch (err) {
       if (signal.aborted) return null;
       console.log("[Lyrics] lrc.red lyric fetch failed.", err);
@@ -281,7 +297,7 @@ async function fetchLyricFromProviderInner(
     try {
       const lyrics = await fetchYoutubeMusicLyrics(videoId);
       if (!lyrics?.trim()) return null;
-      return isAcceptableLyricForTrack(track, lyrics) ? lyrics : null;
+      return cleanLyricCandidate(track, lyrics);
     } catch (err) {
       if (!signal.aborted)
         console.log("[Lyrics] YouTube Music fetch failed.", err);
@@ -303,7 +319,7 @@ async function fetchLyricFromProviderInner(
   // Return response as we expect it to be a string.
   if (!isJSONResponse) {
     if (typeof data !== "string" || !data.trim()) return null;
-    return isAcceptableLyricForTrack(track, data) ? data : null;
+    return cleanLyricCandidate(track, data);
   }
 
   try {
@@ -325,12 +341,18 @@ async function fetchLyricFromProviderInner(
         traversalObj = (traversalObj as JsonObject)[fieldName];
         if (Array.isArray(traversalObj)) traversalObj = traversalObj[0];
       }
-      if (
-        typeof traversalObj === "string" &&
-        traversalObj.trim() &&
-        isAcceptableLyricForTrack(track, traversalObj)
-      ) {
-        return traversalObj;
+      if (typeof traversalObj === "string" && traversalObj.trim()) {
+        // The word-synced provider only wants documents with timed lines; a
+        // plain-only lyricsfile (`lines: []` + `plain:`) falls through to the
+        // synced/plain providers instead of rendering raw YAML.
+        if (
+          id === "builtin-lrclib-word" &&
+          parseLyricsFile(traversalObj).length === 0
+        ) {
+          continue;
+        }
+        const cleaned = cleanLyricCandidate(track, traversalObj);
+        if (cleaned) return cleaned;
       }
     }
     return null;

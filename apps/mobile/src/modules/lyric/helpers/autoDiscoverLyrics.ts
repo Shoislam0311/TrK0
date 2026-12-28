@@ -10,6 +10,7 @@ import { getArtistsString } from "~/data/artist/utils";
 import { createLyric, updateLyric } from "~/data/lyric/api";
 import { playbackStore } from "~/stores/Playback/store";
 import { lyricStore } from "../core/store";
+import { normalizeLyricsText } from "../helpers/parser";
 import { fetchLyricFromProvider } from "../core/data";
 import { isAcceptableLyricForTrack } from "../core/matching";
 
@@ -38,7 +39,13 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
       columns: { trackId: true, lyricText: true },
     });
     if (abortController.signal.aborted) return;
-    if (cached && isAcceptableLyricForTrack(activeTrack, cached.lyricText)) {
+    const normalizedCached = cached
+      ? normalizeLyricsText(cached.lyricText)
+      : null;
+    if (
+      normalizedCached &&
+      isAcceptableLyricForTrack(activeTrack, normalizedCached)
+    ) {
       return;
     }
 
@@ -85,11 +92,12 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
             provider,
             abortController.signal,
           );
+          const candidateText = normalizeLyricsText(candidate ?? "");
           if (
-            candidate?.trim() &&
-            isAcceptableLyricForTrack(activeTrack, candidate)
+            candidateText &&
+            isAcceptableLyricForTrack(activeTrack, candidateText)
           ) {
-            foundLyrics = candidate;
+            foundLyrics = candidateText;
             break;
           }
         } catch (err) {
@@ -100,7 +108,11 @@ export async function autoDiscoverLyrics(abortController: AbortController) {
     }
 
     // Silently return if no lyrics are found.
-    if (!foundLyrics?.trim() || abortController.signal.aborted) return;
+    const normalizedFound = foundLyrics
+      ? normalizeLyricsText(foundLyrics)
+      : null;
+    if (!normalizedFound || abortController.signal.aborted) return;
+    foundLyrics = normalizedFound;
 
     const lrcEntryName = [activeTrack.name];
     if (activeTrack.artists)

@@ -10,6 +10,7 @@ import { getArtistsString } from "~/data/artist/utils";
 import { recordStreamQuality } from "~/data/online/api";
 import { playbackStore } from "~/stores/Playback/store";
 import { preferenceStore } from "~/stores/Preference/store";
+import { getEffectiveSource } from "~/modules/online/sourceSettings";
 
 import { getImageUri, PlaceholderImageFile } from "~/lib/file-system";
 import { getSafeUri } from "~/utils/string";
@@ -32,8 +33,10 @@ async function resolveTrackUri(track: Track) {
   if (!track.externalId) throw new Error("Online track has no provider id.");
   const trackId = track.externalId;
   const { prefer320 } = preferenceStore.getState();
+  const source = getEffectiveSource(track.id);
   // Signed-in YouTube Music resolves first; otherwise JioSaavn, Audius and
   // SoundCloud resolve on-device with anonymous YouTube as a last resort.
+  // A per-track override (or the global default) forces one enabled source.
   const stream = await resolveBestStream(
     trackId,
     track.name,
@@ -41,6 +44,7 @@ async function resolveTrackUri(track: Track) {
     isNumber(track.duration) ? Math.round(track.duration * 1000) : null,
     false,
     prefer320,
+    source === "auto" ? null : source,
   );
   // Cache codec/bitrate/genre metadata for quality badges once resolved.
   if (!track.format || !track.bitrate || !track.onlineGenre) {

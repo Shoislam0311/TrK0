@@ -53,6 +53,7 @@ import { autoDiscoverLyrics } from "../helpers/autoDiscoverLyrics";
 import { parseLyrics } from "../helpers/parser";
 import { romanizeLyrics } from "../helpers/transliterate";
 import type { SynchronizedLine } from "../helpers/parser/utils";
+import { AudioSourceSheet } from "~/modules/online/components/AudioSourceSheet";
 
 const SCROLL_OFFSET = 64;
 const LINE_GAP = 16;
@@ -172,6 +173,14 @@ function ExtraActions({ trackId }: { trackId: string }) {
   const showLyricsSourceSheet = useLyricStore((s) => s.providers.length > 0);
   const sourceSheetRef = useSheetRef();
   const [sourceSheetOpen, setSourceSheetOpen] = useState(false);
+  const audioSourceSheetRef = useSheetRef();
+  const [audioSourceSheetOpen, setAudioSourceSheetOpen] = useState(false);
+  const { data: track } = useQuery({
+    queryKey: ["audio", "track", trackId],
+    queryFn: () => getTrack(trackId),
+    staleTime: 60_000,
+  });
+  const isOnlineTrack = track?.source === "youtube";
 
   return (
     <>
@@ -196,6 +205,17 @@ function ExtraActions({ trackId }: { trackId: string }) {
           _iconColor={karaoke ? "primary" : undefined}
           size="xs"
         />
+        {isOnlineTrack ? (
+          <IconButton
+            icon="queue-music"
+            accessibilityLabel={t("feat.online.audioSource")}
+            onPress={() => {
+              setAudioSourceSheetOpen(true);
+              audioSourceSheetRef.current?.present();
+            }}
+            size="xs"
+          />
+        ) : null}
         {showLyricsSourceSheet ? (
           <IconButton
             icon="conversion-path"
@@ -213,6 +233,12 @@ function ExtraActions({ trackId }: { trackId: string }) {
         trackId={trackId}
         active={sourceSheetOpen}
         onClose={() => setSourceSheetOpen(false)}
+      />
+      <AudioSourceSheet
+        ref={audioSourceSheetRef}
+        trackId={trackId}
+        active={audioSourceSheetOpen}
+        onClose={() => setAudioSourceSheetOpen(false)}
       />
     </>
   );

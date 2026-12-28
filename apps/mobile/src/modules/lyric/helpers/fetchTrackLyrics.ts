@@ -6,6 +6,7 @@ import { createLyric, updateLyric } from "~/data/lyric/api";
 import type { Track } from "~/data/track/types";
 import { DefaultLyricProviders } from "../core/constants";
 import { lyricStore } from "../core/store";
+import { normalizeLyricsText } from "../helpers/parser";
 import { fetchLyricFromProvider } from "../core/data";
 import { isAcceptableLyricForTrack } from "../core/matching";
 
@@ -15,7 +16,7 @@ export async function getOrFetchTrackLyrics(track: Track) {
     where: (fields, { eq }) => eq(fields.trackId, track.id),
     columns: { lyricText: true },
   });
-  const cachedText = cached?.lyricText.trim() ?? "";
+  const cachedText = normalizeLyricsText(cached?.lyricText ?? "") ?? "";
   if (cachedText && isAcceptableLyricForTrack(track, cachedText)) {
     return cachedText;
   }
@@ -40,7 +41,7 @@ export async function getOrFetchTrackLyrics(track: Track) {
         provider,
         controller.signal,
       );
-      const lyricText = candidate?.trim();
+      const lyricText = normalizeLyricsText(candidate ?? "");
       if (!lyricText || !isAcceptableLyricForTrack(track, lyricText)) continue;
       clearTimeout(budget);
       try {

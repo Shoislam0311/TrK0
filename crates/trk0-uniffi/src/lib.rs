@@ -11,7 +11,7 @@ use trk0_core::{
     DownloadInfo as CoreDownloadInfo, HomeFeed as CoreHomeFeed, HomeItem as CoreHomeItem,
     HomeSection as CoreHomeSection, OnlineCollection as CoreOnlineCollection,
     Playlist as CorePlaylist, SearchResults as CoreSearchResults, SourceHealth as CoreSourceHealth,
-    StreamInfo as CoreStreamInfo, Track as CoreTrack,
+    StreamInfo as CoreStreamInfo, Track as CoreTrack, YoutubeAccount as CoreYoutubeAccount,
 };
 
 uniffi::setup_scaffolding!();
@@ -355,6 +355,24 @@ impl From<CoreSourceHealth> for SourceHealth {
     }
 }
 
+/// Public profile of the signed-in YouTube Music account.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct YoutubeAccount {
+    pub name: String,
+    pub handle: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
+impl From<CoreYoutubeAccount> for YoutubeAccount {
+    fn from(account: CoreYoutubeAccount) -> Self {
+        Self {
+            name: account.name,
+            handle: account.handle,
+            avatar_url: account.avatar_url,
+        }
+    }
+}
+
 /// Stateful TrK0 engine exposed to Kotlin/Swift.
 #[derive(uniffi::Object)]
 pub struct Engine {
@@ -430,6 +448,65 @@ impl Engine {
         Ok(StreamInfo::from(stream))
     }
 
+    /// Sets the global default audio source (None/"auto" = automatic).
+    pub fn set_preferred_source(&self, source: Option<String>) -> Result<(), EngineError> {
+        self.inner.set_preferred_source(source.as_deref())?;
+        Ok(())
+    }
+
+    /// Global default audio source, or None when automatic.
+    pub fn preferred_source(&self) -> Option<String> {
+        self.inner.preferred_source()
+    }
+
+    /// Resolves the best stream with an optional per-track source override.
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve_best_stream_with_source(
+        &self,
+        track_id: String,
+        title: String,
+        artist: String,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        source: Option<String>,
+    ) -> Result<StreamInfo, EngineError> {
+        let stream = self.inner.resolve_best_stream_with_source(
+            &track_id,
+            &title,
+            &artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            source.as_deref(),
+        )?;
+        Ok(StreamInfo::from(stream))
+    }
+
+    /// Download-capable stream resolution with a per-track source override.
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve_download_stream_with_source(
+        &self,
+        track_id: String,
+        title: String,
+        artist: String,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        source: Option<String>,
+    ) -> Result<StreamInfo, EngineError> {
+        let stream = self.inner.resolve_download_stream_with_source(
+            &track_id,
+            &title,
+            &artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            source.as_deref(),
+        )?;
+        Ok(StreamInfo::from(stream))
+    }
+
     /// Best stream for downloads from the built-in catalogs so
     /// the file can carry embedded lyrics.
     pub fn resolve_download_stream(
@@ -452,7 +529,7 @@ impl Engine {
         Ok(StreamInfo::from(stream))
     }
 
-    /// Built-in source health (JioSaavn and Audius).
+    /// Built-in source health (YouTube, JioSaavn, Audius, SoundCloud).
     pub fn source_health(&self) -> Vec<SourceHealth> {
         self.inner
             .source_health()
@@ -461,7 +538,8 @@ impl Engine {
             .collect()
     }
 
-    /// Recommended queue tracks from the built-in catalogs.
+    /// Recommended queue tracks from YouTube Music radio and the enabled
+    /// built-in catalogs.
     pub fn related_tracks(
         &self,
         track_id: String,
@@ -507,6 +585,22 @@ impl Engine {
         Ok(self.inner.youtube_lyrics(&video_id)?)
     }
 
+    /// Returns the signed-in YouTube Music profile (name, handle, avatar URL).
+    pub fn youtube_account(&self) -> Result<YoutubeAccount, EngineError> {
+        Ok(YoutubeAccount::from(self.inner.youtube_account()?))
+    }
+
+    /// Sets which audio sources may resolve streams and recommendations.
+    pub fn set_enabled_sources(&self, sources: Vec<String>) -> Result<(), EngineError> {
+        self.inner.set_enabled_sources(&sources)?;
+        Ok(())
+    }
+
+    /// Enabled audio source identifiers in canonical order.
+    pub fn enabled_sources(&self) -> Vec<String> {
+        self.inner.enabled_sources()
+    }
+
     /// Clears cached stream URLs for a track so a retry resolves fresh.
     pub fn invalidate_stream_cache(&self, track_id: String) -> Result<(), EngineError> {
         self.inner.invalidate_stream_cache(&track_id)?;
@@ -533,6 +627,32 @@ impl Engine {
             prefer_lossless,
             prefer_320,
             &dest_path,
+        )?;
+        Ok(DownloadInfo::from(info))
+    }
+
+    /// Like `download_best_track`, with a per-track source override.
+    #[allow(clippy::too_many_arguments)]
+    pub fn download_best_track_with_source(
+        &self,
+        track_id: String,
+        title: String,
+        artist: String,
+        duration_ms: Option<i64>,
+        prefer_lossless: bool,
+        prefer_320: bool,
+        dest_path: String,
+        source: Option<String>,
+    ) -> Result<DownloadInfo, EngineError> {
+        let info = self.inner.download_best_track_with_source(
+            &track_id,
+            &title,
+            &artist,
+            duration_ms,
+            prefer_lossless,
+            prefer_320,
+            &dest_path,
+            source.as_deref(),
         )?;
         Ok(DownloadInfo::from(info))
     }

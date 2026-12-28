@@ -2,18 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useNavigation } from "@react-navigation/native";
+import { Image as ExpoImage } from "expo-image";
 import { useTranslation } from "react-i18next";
 
 import { Icon } from "~/resources/icons";
 import { usePreferenceStore } from "~/stores/Preference/store";
 import { PreferenceTogglers } from "~/stores/Preference/actions";
+import { useYoutubeSession } from "~/modules/online/youtubeAuth";
 
 import { useHasNewUpdate } from "~/navigation/hooks/useHasNewUpdate";
 import { ListLayout } from "~/navigation/layouts/ListLayout";
 import { LanguageSheet } from "./sheets/LanguageSheet";
 
 import { APP_VERSION } from "~/constants/Config";
-import { Links, openLink } from "~/lib/web-browser";
 import { Divider } from "~/components/Divider";
 import { Switch } from "~/components/Form/Switch";
 import { SegmentedList } from "~/components/List/Segmented";
@@ -26,6 +27,8 @@ export default function Settings() {
   const { hasNewUpdate } = useHasNewUpdate();
   const checkForUpdates = usePreferenceStore((s) => s.checkForUpdates);
   const showRCNotification = usePreferenceStore((s) => s.rcNotification);
+  const youtubeSession = useYoutubeSession();
+  const youtubeProfile = youtubeSession?.profile ?? null;
   const backupSheetRef = useSheetRef();
   const languageSheetRef = useSheetRef();
 
@@ -93,9 +96,25 @@ export default function Settings() {
         <SegmentedList>
           <SegmentedList.Item
             labelText="feat.online.youtubeAccount"
-            supportingText={t("feat.online.youtubeAccountBrief")}
+            supportingText={
+              youtubeSession
+                ? youtubeProfile?.name
+                  ? `Signed in as ${youtubeProfile.name}`
+                  : t("feat.online.youtubeSignedIn")
+                : t("feat.online.youtubeAccountBrief")
+            }
             onPress={() => navigation.navigate("YoutubeAccount")}
-            Leading={<Icon name="glyph-music" />}
+            Leading={
+              youtubeProfile?.avatarPath ? (
+                <ExpoImage
+                  source={{ uri: youtubeProfile.avatarPath }}
+                  style={{ width: 24, height: 24, borderRadius: 12 }}
+                  contentFit="cover"
+                />
+              ) : (
+                <Icon name="glyph-music" />
+              )
+            }
           />
           <SegmentedList.Item
             labelText="feat.online.sources"
@@ -119,20 +138,22 @@ export default function Settings() {
 
         <SegmentedList>
           <SegmentedList.Item
-            labelText="feat.code.title"
-            supportingText={t("feat.code.brief")}
-            onPress={() => openLink(Links.GitHub)}
-            Trailing={<Icon name="open-in-new" />}
+            labelText="feat.about.title"
+            supportingText={t("feat.about.brief")}
+            onPress={() => navigation.navigate("About")}
+            Leading={<Icon name="info" />}
           />
           <SegmentedList.Item
             labelText="feat.license.title"
-            onPress={() => openLink(Links.License)}
-            Trailing={<Icon name="open-in-new" />}
+            onPress={() => navigation.navigate("Document", { id: "license" })}
           />
           <SegmentedList.Item
             labelText="feat.privacy.title"
-            onPress={() => openLink(Links.PrivacyPolicy)}
-            Trailing={<Icon name="open-in-new" />}
+            onPress={() => navigation.navigate("Document", { id: "privacy" })}
+          />
+          <SegmentedList.Item
+            labelText="feat.terms.title"
+            onPress={() => navigation.navigate("Document", { id: "terms" })}
           />
           <SegmentedList.Item
             labelText="feat.thirdParty.title"
@@ -145,8 +166,9 @@ export default function Settings() {
           <SegmentedList.Item
             labelText="feat.appUpdate.extra.version"
             supportingText={APP_VERSION}
-            onPress={() => openLink(Links.CurrentRelease)}
-            Trailing={<Icon name="open-in-new" />}
+            onPress={() =>
+              navigation.navigate("Document", { id: "changelog" })
+            }
             className="rounded-none"
           />
           <Divider className="mx-4" />

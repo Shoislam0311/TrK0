@@ -3,7 +3,7 @@
   "private": true,
   "main": "index.ts",
   "version": "1.3.5",
-  "description": "TrK0 — open-source, ad-free music player for Android and iOS.",
+  "description": "TrK0 \u2014 open-source, ad-free music player for Android and iOS.",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
@@ -22,7 +22,8 @@
     "circular-dep": "npx dpdm@4.0.1 ./src/* --circular --exit-code circular:1 --warning=false",
     "db:generate": "drizzle-kit generate",
     "sync:licenses": "license-checker-rseidelsohn --production --depth=0 --excludePrivatePackages --clarificationsFile ./scripts/licenses/licenseClarification.json --customPath ./scripts/licenses/customLicenseFormat.json --json | node ./scripts/licenses/updateLicenses.mjs",
-    "release": "git pull && python ./scripts/release/release_bump.py"
+    "release": "git pull && python ./scripts/release/release_bump.py",
+    "sync:docs": "node ./scripts/sync-docs.mjs"
   },
   "dependencies": {
     "@boterop/react-native-background-timer": "2.6.0",

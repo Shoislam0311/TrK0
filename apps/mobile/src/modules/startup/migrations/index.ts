@@ -503,6 +503,42 @@ const MigrationFunctionMap: Record<
     }
   },
 
+  //? v1.3.5 — remove any lingering NetEase provider (matched by id, name or
+  //? endpoint), reset a provider override pointing at a removed entry, and
+  //? clear all cached lyrics for online tracks so every song refetches clean
+  //? lyrics with the fixed YAML/TTML parser and validation.
+  "lyric-providers-v135": async () => {
+    const { lyricStore } = await import("~/modules/lyric/core/store");
+    const { isRemovedLyricProvider } =
+      await import("~/modules/lyric/core/constants");
+    const state = lyricStore.getState();
+    const providers = state.providers.filter(
+      (provider) => !isRemovedLyricProvider(provider),
+    );
+    const selectedExists = state.selectedProviderId
+      ? providers.some((provider) => provider.id === state.selectedProviderId)
+      : false;
+    lyricStore.setState({
+      providers,
+      ...(selectedExists
+        ? {}
+        : { selectedProviderId: null, selectedProviderTrackId: null }),
+    });
+
+    const onlineTrackIds = await db
+      .select({ id: tracks.id })
+      .from(tracks)
+      .where(eq(tracks.source, "youtube"));
+    for (const trackIds of chunkArray(
+      onlineTrackIds.map((row) => row.id),
+      100,
+    )) {
+      if (trackIds.length > 0) {
+        await db.delete(lyrics).where(inArray(lyrics.trackId, trackIds));
+      }
+    }
+  },
+
   //? v1.3.4 — add the YouTube Music lyrics provider for existing installs.
   "lyric-providers-v134": async () => {
     const { lyricStore } = await import("~/modules/lyric/core/store");

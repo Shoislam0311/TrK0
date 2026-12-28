@@ -179,6 +179,7 @@ describe("downloadOnlineTrack", () => {
       180_000,
       false,
       true,
+      null,
     );
     expect(mockDownloadBestTrack).toHaveBeenCalledWith(
       "abc123",
@@ -188,6 +189,7 @@ describe("downloadOnlineTrack", () => {
       false,
       true,
       "/app/documents/downloads/abc123.m4a",
+      null,
     );
     expect(mockEmbedLyrics).toHaveBeenCalledWith(
       "/app/documents/downloads/abc123.m4a",
@@ -290,6 +292,7 @@ describe("downloadOnlineTrack", () => {
         false,
         true,
         `/app/documents/downloads/${id}${expectedExt}`,
+        null,
       );
     }
   });

@@ -11,6 +11,7 @@ import {
 } from "@trk0/core";
 import { getArtistsString } from "~/data/artist/utils";
 import { preferenceStore } from "~/stores/Preference/store";
+import { getEffectiveSource } from "~/modules/online/sourceSettings";
 import { getOrFetchTrackLyrics } from "~/modules/lyric/helpers/fetchTrackLyrics";
 
 import { db } from "~/db";
@@ -64,6 +65,8 @@ async function downloadOnlineTrackInner(
   if (!dir.exists) dir.create({ intermediates: true });
 
   const { prefer320 } = preferenceStore.getState();
+  const source = getEffectiveSource(track.id);
+  const sourceOverride = source === "auto" ? null : source;
   const artist =
     getArtistsString(track.artists, "") || track.onlineArtist || "";
   const durationMs =
@@ -75,6 +78,7 @@ async function downloadOnlineTrackInner(
     durationMs,
     false,
     prefer320,
+    sourceOverride,
   );
   const safeId = track.externalId.replace(/[^a-zA-Z0-9_-]/g, "");
   const destPath = `${DownloadDirectory}/${safeId}${extensionFor(stream.mimeType)}`;
@@ -93,6 +97,7 @@ async function downloadOnlineTrackInner(
     false,
     prefer320,
     destFsPath,
+    sourceOverride,
   );
 
   const lyrics = await lyricsPromise;

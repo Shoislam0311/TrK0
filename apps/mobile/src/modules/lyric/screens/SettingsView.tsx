@@ -21,7 +21,6 @@ import { ContentPlaceholder } from "~/navigation/components/Placeholder";
 
 import { OnRTL } from "~/lib/react";
 import { cn } from "~/lib/style";
-import { Links, openLink } from "~/lib/web-browser";
 import { IconButton } from "~/components/Form/Button/Icon";
 import { Switch } from "~/components/Form/Switch";
 import { ListItem } from "~/components/List";
@@ -67,8 +66,9 @@ export default function LyricsSettings() {
       <SegmentedList>
         <SegmentedList.Item
           labelText="feat.lyrics.extra.providersInstructions.line2"
-          onPress={() => openLink(Links.LyricsProviders)}
-          Trailing={<Icon name="open-in-new" />}
+          onPress={() =>
+            navigation.navigate("Document", { id: "lyricsProviders" })
+          }
         />
         <SegmentedList.CustomItem>
           <DragList

@@ -96,11 +96,17 @@ export type Trk0EngineInfo = {
 
 export type Trk0SourceHealth = {
   name: string;
-  /** `"320kbps"` for JioSaavn, `"lossless"` for lossless providers. */
+  /** `"320kbps"` for JioSaavn, `"public"` for Audius/SoundCloud, `"account"`/`"optional"` for YouTube. */
   kind: string;
   available: boolean;
   failures: number;
   lastError: string | null;
+};
+
+export type Trk0YoutubeAccount = {
+  name: string;
+  handle: string | null;
+  avatarUrl: string | null;
 };
 
 export type Trk0SearchFilter =
@@ -162,6 +168,39 @@ declare class Trk0CoreModule extends NativeModule {
   clearYoutubeSession(): Promise<void>;
   hasYoutubeSession(): Promise<boolean>;
   youtubeLyrics(videoId: string): Promise<string | null>;
+  youtubeAccount(): Promise<Trk0YoutubeAccount>;
+  setEnabledSources(sources: string[]): Promise<void>;
+  enabledSources(): Promise<string[]>;
+  setPreferredSource(source: string | null): Promise<void>;
+  preferredSource(): Promise<string | null>;
+  resolveBestStreamWithSource(
+    trackId: string,
+    title: string,
+    artist: string,
+    durationMs: number | null,
+    preferLossless: boolean,
+    prefer320: boolean,
+    source: string | null,
+  ): Promise<Trk0StreamInfo>;
+  resolveDownloadStreamWithSource(
+    trackId: string,
+    title: string,
+    artist: string,
+    durationMs: number | null,
+    preferLossless: boolean,
+    prefer320: boolean,
+    source: string | null,
+  ): Promise<Trk0StreamInfo>;
+  downloadBestTrackWithSource(
+    trackId: string,
+    title: string,
+    artist: string,
+    durationMs: number | null,
+    preferLossless: boolean,
+    prefer320: boolean,
+    destPath: string,
+    source: string | null,
+  ): Promise<Trk0DownloadInfo>;
   getWebViewCookies(url: string): Promise<string | null>;
   clearWebViewCookies(): Promise<void>;
   invalidateStreamCache(trackId: string): Promise<void>;
@@ -248,7 +287,7 @@ export async function getHomeFeed(
 
 export async function browseCollection(
   browseId: string,
-  limit = 100,
+  limit = 500,
 ): Promise<Trk0OnlineCollection> {
   await initializeEngine();
   return getNativeModule().browse(browseId, limit);
@@ -266,15 +305,17 @@ export async function resolveBestStream(
   durationMs: number | null = null,
   preferLossless = false,
   prefer320 = false,
+  source: string | null = null,
 ): Promise<Trk0StreamInfo> {
   await initializeEngine();
-  return getNativeModule().resolveBestStream(
+  return getNativeModule().resolveBestStreamWithSource(
     trackId,
     title,
     artist,
     durationMs,
     preferLossless,
     prefer320,
+    source,
   );
 }
 
@@ -286,15 +327,17 @@ export async function resolveDownloadStream(
   durationMs: number | null = null,
   preferLossless = false,
   prefer320 = false,
+  source: string | null = null,
 ): Promise<Trk0StreamInfo> {
   await initializeEngine();
-  return getNativeModule().resolveDownloadStream(
+  return getNativeModule().resolveDownloadStreamWithSource(
     trackId,
     title,
     artist,
     durationMs,
     preferLossless,
     prefer320,
+    source,
   );
 }
 
@@ -310,7 +353,7 @@ export async function sourceHealth(): Promise<Trk0SourceHealth[]> {
   return getNativeModule().sourceHealth();
 }
 
-/** Recommended queue tracks from the built-in catalogs. */
+/** Recommended queue tracks from YouTube Music radio and enabled catalogs. */
 export async function relatedTracks(
   trackId: string,
   title: string,
@@ -356,6 +399,39 @@ export async function youtubeLyrics(videoId: string): Promise<string | null> {
   return getNativeModule().youtubeLyrics(videoId);
 }
 
+/** Returns the signed-in YouTube Music profile (name, handle, avatar URL). */
+export async function youtubeAccount(): Promise<Trk0YoutubeAccount> {
+  await initializeEngine();
+  return getNativeModule().youtubeAccount();
+}
+
+/**
+ * Sets which audio sources may resolve streams and recommendations.
+ * Accepts any subset of `youtube`, `jiosaavn`, `audius`, `soundcloud`.
+ */
+export async function setEnabledSources(sources: string[]): Promise<void> {
+  await initializeEngine();
+  return getNativeModule().setEnabledSources(sources);
+}
+
+/** Enabled audio source identifiers in canonical order. */
+export async function enabledSources(): Promise<string[]> {
+  await initializeEngine();
+  return getNativeModule().enabledSources();
+}
+
+/** Sets the global default audio source (null = automatic). */
+export async function setPreferredSource(source: string | null): Promise<void> {
+  await initializeEngine();
+  return getNativeModule().setPreferredSource(source);
+}
+
+/** Global default audio source, or null when automatic. */
+export async function preferredSource(): Promise<string | null> {
+  await initializeEngine();
+  return getNativeModule().preferredSource();
+}
+
 /** Reads the Android WebView cookie jar for a URL. */
 export async function getWebViewCookies(url: string): Promise<string | null> {
   return getNativeModule().getWebViewCookies(url);
@@ -380,9 +456,10 @@ export async function downloadBestTrack(
   preferLossless: boolean,
   prefer320: boolean,
   destPath: string,
+  source: string | null = null,
 ): Promise<Trk0DownloadInfo> {
   await initializeEngine();
-  return getNativeModule().downloadBestTrack(
+  return getNativeModule().downloadBestTrackWithSource(
     trackId,
     title,
     artist,
@@ -390,6 +467,7 @@ export async function downloadBestTrack(
     preferLossless,
     prefer320,
     destPath,
+    source,
   );
 }
 

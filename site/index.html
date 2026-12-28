@@ -97,7 +97,7 @@
       <div class="page-container hero-grid">
         <div class="hero-copy">
           <h1 id="hero-title">Music,<br>without noise.</h1>
-          <p class="hero-lede">A free, ad-free, serverless music player for Android. Stream and download tracks, follow synced lyrics, and keep your library on your device — no account, no hosted server.</p>
+          <p class="hero-lede">A free, ad-free, serverless music player for Android. Stream and download tracks, follow synced lyrics, and keep your library on your device — no TrK0 account, no hosted server. Optionally sign in with YouTube Music for full playback and radio.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-large" id="hero-download" href="#download">Download APK <span data-release-version>v1.3.5</span></a>
             <a class="text-link" href="#features">See what it does <span aria-hidden="true">→</span></a>
@@ -172,7 +172,7 @@
       <div class="page-container">
         <h2 class="statement-lines" id="statement-title">
           <span>No ads.</span>
-          <span>No accounts.</span>
+          <span>No TrK0 accounts.</span>
           <span>No hosted server.</span>
         </h2>
       </div>
@@ -194,15 +194,15 @@
           </article>
 
           <article class="feature-tile feature-tile-audio" data-reveal>
-            <p class="tile-figure" aria-hidden="true">320</p>
-            <h3>Direct audio</h3>
-            <p>320 kbps streaming resolved in the Rust engine, plus six public lossless providers with provider racing and circuit breakers.</p>
+            <p class="tile-figure" aria-hidden="true">YT</p>
+            <h3>YouTube Music &amp; direct audio</h3>
+            <p>Optionally sign in with your own YouTube Music account for full InnerTube playback, radio recommendations, timed lyrics and a personalized Home; JioSaavn (up to 320 kbps), Audius and SoundCloud resolve as fallbacks. Toggle each source independently, pick a default source, or use the per-track Audio source sheet in Settings → Audio Sources. Your session cookie and imported profile photo stay on-device.</p>
           </article>
 
           <article class="feature-tile feature-tile-flow" data-reveal>
             <p class="tile-figure" aria-hidden="true">Flow</p>
             <h3>Flow &amp; gapless</h3>
-            <p>Gapless preloading, Flow prefetching for related tracks, and an optional fade transition up to 12 seconds.</p>
+            <p>Gapless preloading, Flow prefetching with YouTube Music radio first (when enabled) and catalog fallbacks, and an optional fade transition up to 12 seconds.</p>
           </article>
 
           <article class="feature-tile feature-tile-offline" data-reveal>
@@ -343,7 +343,7 @@
       <div class="page-container">
         <div class="section-head" data-reveal>
           <h2 id="download-title">Download the latest build.</h2>
-          <p>Android APKs are published directly on GitHub Releases. No Play Store, no account, no waiting.</p>
+          <p>Android APKs are published directly on GitHub Releases. No Play Store, no TrK0 account, no waiting.</p>
         </div>
 
         <div class="download-grid">
@@ -396,7 +396,7 @@
               <li>
                 <div>
                   <strong>Open TrK0</strong>
-                  <span>No account is needed. Streaming uses your connection; downloads stay on your device.</span>
+                  <span>No TrK0 account is needed. Streaming uses your connection and downloads stay on your device; optionally sign in with YouTube Music for full playback and radio (cookie and profile photo stay on-device).</span>
                 </div>
               </li>
             </ol>
@@ -406,7 +406,7 @@
             <h3>Before you update</h3>
             <p>TrK0 installs as <code>com.trk0.music</code>. Future APKs must be signed with the same key to update in place. If Android reports a signature mismatch, uninstall the older build first — uninstalling removes app data, including downloads and playlists.</p>
             <p>Current release: <strong data-release-version>v1.3.5</strong>. Android only; iOS and CarPlay are deferred.</p>
-            <p>No Google Play. No App Store. No account.</p>
+            <p>No Google Play. No App Store. No TrK0 account.</p>
           </aside>
         </div>
       </div>
@@ -427,7 +427,7 @@
               </div>
               <a class="text-link" href="https://github.com/Shoislam0311/TrK0/releases/tag/v1.3.5">Open on GitHub <span aria-hidden="true">→</span></a>
             </div>
-            <p class="release-desc">Signed-in YouTube Music playback/download fixes and a full 12-shelf Home feed.</p>
+            <p class="release-desc">Signed-in YouTube Music playback, radio, profile photo import, sound toggles, audio source switcher, full artist catalogs and lyrics fixes.</p>
           </div>
         </div>
       </div>
@@ -437,7 +437,7 @@
       <div class="page-container">
         <div class="section-head" data-reveal>
           <h2 id="support-title">Keep TrK0 free.</h2>
-          <p>TrK0 has no ads, no accounts and no paid tier. Support is voluntary and never changes access to features. Official community channels are shared with <a href="https://github.com/Aniraku/Aniraku-App">Aniraku</a>.</p>
+          <p>TrK0 has no ads, no TrK0 accounts and no paid tier. Support is voluntary and never changes access to features. Official community channels are shared with <a href="https://github.com/Aniraku/Aniraku-App">Aniraku</a>.</p>
         </div>
 
         <div class="support-grid">
@@ -531,7 +531,7 @@
         <div class="faq-list" data-reveal>
           <details>
             <summary>Is TrK0 free?</summary>
-            <p>Yes. TrK0 is free and open source under AGPL-3.0-only. There are no ads, no accounts, no paywalls and no paid tier. Support is optional and never unlocks features.</p>
+            <p>Yes. TrK0 is free and open source under AGPL-3.0-only. There are no ads, no TrK0 accounts, no paywalls and no paid tier. Support is optional and never unlocks features.</p>
           </details>
           <details>
             <summary>Which APK do I need?</summary>
@@ -539,7 +539,11 @@
           </details>
           <details>
             <summary>Does TrK0 need an account or a server?</summary>
-            <p>No. TrK0 has no account system and operates no server, relay or hosted add-on. Built-in sources resolve directly from your device, and optional features are ones you choose to configure.</p>
+            <p>No TrK0 account or server is required. TrK0 operates no server, relay or hosted add-on; built-in sources resolve directly from your device. You can optionally sign in with your own YouTube Music account for full YouTube Music playback, radio recommendations and a personalized Home. Signing in stores the session cookie and imported profile photo only on your device; signing out deletes them and clears the in-app WebView login data.</p>
+          </details>
+          <details>
+            <summary>What gets imported when I sign in with YouTube Music?</summary>
+            <p>Your account display name, handle and profile photo are read from YouTube Music and saved on your device so the app can show them; the photo is kept as a local file and deleted on sign-out. Nothing is sent to the TrK0 project, and you can also paste a music.youtube.com cookie header instead of using the in-app WebView. The in-app login follows the same approach as Echo Music: Google/YouTube hosts stay inside the WebView and WebView auth storage is cleared after logout.</p>
           </details>
           <details>
             <summary>Where do downloads, history and playlists live?</summary>

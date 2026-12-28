@@ -1,7 +1,7 @@
 # Product & build plan
 
 > **Version:** 1.3.5 — Signed-in YouTube Music fixes · **Updated:** 2026-12-28
-> **Status:** Android release `v1.3.5` prepared — signed-in YouTube Music playback fixed (anonymous visitorData for VISIONOS, full direct streams/downloads verified), continuation-filled Home feed (12 shelves), signed-in lyrics and personalized Home (cookie-based `SAPISIDHASH` auth, no bundled account), multi-artist catalog matching fix, online-only navigation, Downloads/History/derived Artists/Genres, on-device playlists with bulk download and CSV export, Spotify/YouTube Music-style Home feed, built-in JioSaavn + Audius + SoundCloud audio with catalog radio/Start Radio, automatic lyrics with full offline romanization (Indic, Urdu, Japanese, Chinese, Korean), karaoke mode and lyrics embedded in downloaded songs, gapless/Flow autoplay and optional fade crossfade. M0–M6 are complete on Android; iOS work remains deferred.
+> **Status:** Android release `v1.3.5` prepared — per-source audio toggles, YouTube Music radio recommendations, on-device profile photo import, splash sign-in prompt, in-app legal/docs/credits screens, signed-in YouTube Music playback fixed (anonymous visitorData for VISIONOS, full direct streams/downloads verified), continuation-filled Home feed (12 shelves), signed-in lyrics and personalized Home (cookie-based `SAPISIDHASH` auth, no bundled account), multi-artist catalog matching fix, online-only navigation, Downloads/History/derived Artists/Genres, on-device playlists with bulk download and CSV export, Spotify/YouTube Music-style Home feed, built-in JioSaavn + Audius + SoundCloud audio with catalog radio/Start Radio, automatic lyrics with full offline romanization (Indic, Urdu, Japanese, Chinese, Korean), karaoke mode and lyrics embedded in downloaded songs, gapless/Flow autoplay and optional fade crossfade. M0–M6 are complete on Android; iOS work remains deferred.
 
 | Field | Value |
 | --- | --- |
@@ -197,6 +197,23 @@ See [API_KEYS.md](./API_KEYS.md) for the full checklist and secret-handling rule
 ## 5. Feature scope — v1.3 release gates
 
 Excluded by design: **TrK0 Rooms / group listening**, **hosted/custom add-on server support**, and **local-library tabs/scanner** in v1.3. The online library ships with Downloads, History, Playlists and derived Artists/Genres. Rows marked **platform equivalent** use native iOS capabilities where Android's exact mechanism does not exist. Track live status in the [parity matrix](./agency/parity-matrix.md).
+
+### v1.3.5 follow-up To-Do (2026-12-28)
+
+- [x] Per-source audio toggles in **Settings → Audio Sources** for YouTube Music, JioSaavn, Audius and SoundCloud, persisted on-device; disabled sources are skipped for playback, downloads and recommendations.
+- [x] YouTube Music radio recommendations (`/next`, `RDAMVM…`) as the first recommendation source for Flow / Start Radio when YouTube is enabled, with enabled catalogs as fallback/top-up.
+- [x] Echo Music–style YouTube Music auth: allowlisted Google sign-in WebView, masked UA, cookie + `visitorData` + `dataSyncId` capture, account validation via `account/account_menu`, profile name/handle/photo imported on-device, WebView auth storage cleared on sign-out.
+- [x] Splash/onboarding sign-in message + button and signed-out Online Home sign-in card.
+- [x] In-app legal/reference pages (License, Terms, Privacy, Changelog, Android Auto, Lyrics Providers, Attributions) and **About TrK0** projects/credits section; docs no longer redirect to the browser.
+- [x] Updated Terms, Privacy, README, website and in-app docs for YouTube Music sign-in, cookie storage and on-device profile photo.
+- [x] Fix signed-in playback using the anonymous `visitorData` for VISIONOS, drop forced `SOCS` bootstrap cookie, stop sending `onBehalfOfUser`, and follow Home continuation pages (12 shelves).
+- [x] **Lyrics parsing fix + cache cleanup**: LRCLIB/lrc.red `lyricsfile` YAML with `lines: []` + `plain: |-`/`|` renders clean plain lyrics; timed YAML keeps word timings; lrc.red plain LRC metadata stripped; namespace-less TTML parsed; word-synced provider skips plain-only files; migration `lyric-providers-v135` removes lingering NetEase providers and clears all cached lyrics for online tracks.
+- [x] **Audio source switcher (both modes)**: per-track Audio source sheet (Lyrics-style availability probe; unavailable/disabled sources unclickable; Auto + enabled sources; reloads current track) available from the lyrics overlay actions and track sheet, plus a global Default source selector in Settings → Audio Sources; per-track/global overrides honored by playback, downloads and `source:v5` cache.
+- [x] **Full artist page catalogs**: follow top-songs "Show all" playlist and every shelf "More" endpoint/continuation (up to 500 items, deduped), cache `browse:v2`, render full inline grids (verified live: 150 songs, 195 albums, 500 singles/EPs, 150 videos, 15 live sets).
+- [x] **Echo Music–style auth details**: allowlisted login WebView hosts (Google/YouTube only), WebView storage/form/password cleanup, account profile/avatar import on-device.
+- [ ] Signed-in YouTube Music library sync / multi-account switching.
+- [ ] PoToken/BotGuard handling for age-restricted or paid YouTube streams.
+- [ ] On-phone device verification of the v1.3.5 APK.
 
 ### A. Playback & streaming
 

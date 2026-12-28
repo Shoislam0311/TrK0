@@ -42,7 +42,6 @@ struct AuthInfo {
     cookie: String,
     sapisid: String,
     visitor_data: Option<String>,
-    data_sync_id: Option<String>,
 }
 
 /// One InnerTube client identity used for `/player` and auxiliary endpoints.
@@ -239,7 +238,7 @@ impl InnerTubeClient {
         &self,
         cookie: &str,
         visitor_data: Option<&str>,
-        data_sync_id: Option<&str>,
+        _data_sync_id: Option<&str>,
     ) -> CoreResult<()> {
         let cookie = cookie.trim();
         if cookie.is_empty() || cookie.len() > 65_536 {
@@ -263,16 +262,11 @@ impl InnerTubeClient {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(str::to_string);
-        let data_sync_id = data_sync_id
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string);
         if let Ok(mut guard) = self.auth.lock() {
             *guard = Some(AuthInfo {
                 cookie: cookie.to_string(),
                 sapisid,
                 visitor_data,
-                data_sync_id,
             });
         }
         // Drop the cached session so metadata/home requests use the signed-in
@@ -515,6 +509,16 @@ impl InnerTubeClient {
 
     /// Calls `/browse` for an album, playlist, or artist id.
     pub fn browse(&self, browse_id: &str) -> CoreResult<Value> {
+        self.browse_with_params(browse_id, None)
+    }
+
+    /// Calls `/browse` with optional InnerTube `params` (e.g. artist "More"
+    /// shelf endpoints for albums, singles and videos).
+    pub fn browse_with_params(
+        &self,
+        browse_id: &str,
+        params: Option<&str>,
+    ) -> CoreResult<Value> {
         let browse_id = browse_id.trim();
         if browse_id.is_empty()
             || browse_id.len() > 128
@@ -524,10 +528,48 @@ impl InnerTubeClient {
         {
             return Err(CoreError::InvalidInput("invalid browse id".into()));
         }
+        let params = params.map(str::trim).filter(|p| !p.is_empty());
+        if let Some(params) = params {
+            if params.len() > 512 || !params.chars().all(|c| c.is_ascii_graphic()) {
+                return Err(CoreError::InvalidInput("invalid browse params".into()));
+            }
+        }
         let session = self.session();
         let mut fields = Map::new();
         fields.insert("browseId".into(), Value::String(browse_id.to_string()));
+        if let Some(params) = params {
+            fields.insert("params".into(), Value::String(params.to_string()));
+        }
         let response = self.post_web("browse", fields, &session)?;
+        self.remember_visitor_data(&response);
+        Ok(response)
+    }
+
+    /// Calls `/browse` with a continuation token for a paginated shelf/list.
+    pub fn browse_continuation(&self, token: &str) -> CoreResult<Value> {
+        self.home_continuation(token)
+    }
+
+    /// Calls `/next` with the YouTube Music auto-radio playlist (`RDAMVM…`)
+    /// for a seed video id and returns the queue response.
+    pub fn related(&self, video_id: &str) -> CoreResult<Value> {
+        validate_video_id(video_id)?;
+        let session = self.session();
+        let mut fields = Map::new();
+        fields.insert("videoId".into(), Value::String(video_id.to_string()));
+        fields.insert(
+            "playlistId".into(),
+            Value::String(format!("RDAMVM{video_id}")),
+        );
+        let response = self.post_web("next", fields, &session)?;
+        self.remember_visitor_data(&response);
+        Ok(response)
+    }
+
+    /// Calls `account/account_menu` and returns the signed-in profile page.
+    pub fn account(&self) -> CoreResult<Value> {
+        let session = self.session();
+        let response = self.post_web("account/account_menu", Map::new(), &session)?;
         self.remember_visitor_data(&response);
         Ok(response)
     }
@@ -540,7 +582,12 @@ impl InnerTubeClient {
     ) -> CoreResult<Value> {
         if !endpoint
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '/')
+            || endpoint.is_empty()
+            || endpoint.len() > 128
+            || endpoint.starts_with('/')
+            || endpoint.ends_with('/')
+            || endpoint.contains("//")
         {
             return Err(CoreError::InvalidInput("invalid API endpoint".into()));
         }
@@ -568,10 +615,6 @@ impl InnerTubeClient {
             );
             insert_header(&mut headers, "X-Goog-AuthUser", "0");
         }
-        let mut user = Map::new();
-        if let Some(data_sync_id) = auth.as_ref().and_then(|a| a.data_sync_id.as_ref()) {
-            user.insert("onBehalfOfUser".into(), Value::String(data_sync_id.clone()));
-        }
         let mut client = Map::new();
         client.insert("clientName".into(), Value::String(CLIENT_NAME.into()));
         client.insert(
@@ -591,7 +634,7 @@ impl InnerTubeClient {
         }
         let context = serde_json::json!({
             "client": Value::Object(client),
-            "user": Value::Object(user),
+            "user": {},
             "request": { "useSsl": true }
         });
         let mut payload = Map::new();
@@ -603,6 +646,10 @@ impl InnerTubeClient {
     }
 
     /// Calls an InnerTube endpoint with a specific client identity.
+    /// Calls an InnerTube endpoint with a specific client identity. Account
+    /// cookies and `SAPISIDHASH` headers are only sent to `login_supported`
+    /// clients; clients that reject login credentials (VISIONOS/ANDROID_VR)
+    /// rely on the anonymous `visitorData` instead.
     #[allow(clippy::too_many_arguments)]
     fn post_client(
         &self,
@@ -681,15 +728,9 @@ impl InnerTubeClient {
         if let Some(visitor) = visitor {
             client_map.insert("visitorData".into(), Value::String(visitor.to_string()));
         }
-        let mut user = Map::new();
-        if login {
-            if let Some(data_sync_id) = auth.and_then(|a| a.data_sync_id.as_ref()) {
-                user.insert("onBehalfOfUser".into(), Value::String(data_sync_id.clone()));
-            }
-        }
         let context = serde_json::json!({
             "client": Value::Object(client_map),
-            "user": Value::Object(user),
+            "user": {},
             "request": { "useSsl": true }
         });
         let mut payload = Map::new();
@@ -1230,7 +1271,6 @@ mod tests {
         let auth = client.auth_snapshot().unwrap();
         assert_eq!(auth.sapisid, "xyz");
         assert_eq!(auth.visitor_data.as_deref(), Some("visitor-1"));
-        assert_eq!(auth.data_sync_id.as_deref(), Some("sync-1"));
         let session = client.with_auth_visitor(SessionInfo {
             visitor_data: Some("anon".into()),
             api_key: DEFAULT_API_KEY.into(),

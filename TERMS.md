@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Effective date: December 22, 2026**
+**Effective date: December 28, 2026**
 
 By installing or using TrK0 you agree to these terms. If you do not agree, do not use the app.
 
@@ -16,11 +16,15 @@ You must be at least 13 years old to use TrK0. You are responsible for using the
 
 You agree not to use TrK0 for any unlawful purpose, interfere with or probe third-party services, bypass access controls, redistribute or resell content you access through the app, infringe the rights of others, or misrepresent TrK0 as an official service of any upstream project or music provider.
 
-TrK0 has no accounts and no community features inside the app. There is no hosted content to upload. Community channels and voluntary support options listed in [SUPPORT.md](./SUPPORT.md) are external services operated under their own terms. Optional in-app integrations (such as Last.fm, ListenBrainz, Discord, Spotify, casting, or an AI provider) are between you and those services under their own terms.
+TrK0 has no TrK0-operated accounts and no community features inside the app. There is no hosted content to upload. Optional sign-in with a third-party account (such as YouTube Music) is between you and that provider under its own terms. Community channels and voluntary support options listed in [SUPPORT.md](./SUPPORT.md) are external services operated under their own terms. Optional in-app integrations (such as Last.fm, ListenBrainz, Discord, Spotify, casting, or an AI provider) are between you and those services under their own terms.
+
+## Optional YouTube Music account
+
+TrK0 lets you optionally sign in to your own YouTube Music/Google account inside an in-app WebView (or paste a `music.youtube.com` cookie header). Use only your own account and comply with Google/YouTube terms. Signing in stores your session cookie, optional visitor/data-sync identifiers, account display name, handle and a copy of your profile photo on this device only; nothing is sent to a TrK0 server. Signing out removes that data from the app and clears the in-app WebView login storage; you can also revoke the session from your Google Account. YouTube may change or restrict playback, recommendations, lyrics or account features at any time, and TrK0 does not guarantee availability of any track or the accuracy of imported profile data.
 
 ## Third-party services
 
-TrK0 can contact third-party endpoints you choose to use — for example YouTube/InnerTube, JioSaavn, public lossless providers, lyrics providers, Odesli/song.link, Wikipedia, GitHub Releases, and optional integrations. Those services are controlled by their respective owners. You are responsible for complying with their terms of service and for any account, key, or credentials you supply. TrK0 does not operate a proxy for them and is not responsible for their content or availability.
+TrK0 can contact third-party endpoints you choose to use — for example YouTube/InnerTube (including optional account sign-in and profile photo requests), JioSaavn, Audius, SoundCloud, lyrics providers, Odesli/song.link, Wikipedia, GitHub Releases, and optional integrations. Those services are controlled by their respective owners. You are responsible for complying with their terms of service and for any account, key, cookie, or credentials you supply. TrK0 does not operate a proxy for them and is not responsible for their content or availability.
 
 ## Intellectual property
 

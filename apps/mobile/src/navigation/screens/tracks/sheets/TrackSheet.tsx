@@ -13,6 +13,13 @@ import type { SupportedIconName } from "~/resources/icons";
 import { Icon } from "~/resources/icons";
 import { toggleTrackInPlaylist } from "~/data/track/api";
 import { startRadioFromTrack } from "~/modules/online/actions";
+import { AudioSourceSheet } from "~/modules/online/components/AudioSourceSheet";
+import {
+  AUDIO_SOURCE_LABELS,
+  useEnabledSources,
+  usePreferredSource,
+  useTrackSourceOverride,
+} from "~/modules/online/sourceSettings";
 import {
   deleteDownloadedTrack,
   downloadOnlineTrack,
@@ -56,6 +63,19 @@ const TRACK_PLAYLIST_GLOBAL_SHEET_KEY = "TrackToPlaylistsSheet";
 export function TrackSheet() {
   const data = useSessionStore((s) => s.displayedTrack);
   const trackArtworkSheetRef = useSheetRef();
+  const audioSourceSheetRef = useSheetRef();
+  const [audioSourceOpen, setAudioSourceOpen] = useState(false);
+  const enabledSources = useEnabledSources();
+  const preferredSource = usePreferredSource();
+  const trackOverride = useTrackSourceOverride(data?.id);
+  const activeSource =
+    trackOverride !== "auto" && enabledSources[trackOverride]
+      ? trackOverride
+      : preferredSource !== "auto" && enabledSources[preferredSource]
+        ? preferredSource
+        : "auto";
+  const audioSourceLabel =
+    activeSource === "auto" ? "Auto" : AUDIO_SOURCE_LABELS[activeSource];
 
   return (
     <>
@@ -69,11 +89,32 @@ export function TrackSheet() {
               data={data}
               editArtwork={() => trackArtworkSheetRef.current?.present()}
             />
+            {data.source === "youtube" ? (
+              <ExtendedTButton
+                textKey="feat.online.audioSource"
+                onPress={() => {
+                  setAudioSourceOpen(true);
+                  audioSourceSheetRef.current?.present();
+                }}
+                Leading={<Icon name="queue-music" />}
+                Trailing={
+                  <StyledText dim className="text-xs">
+                    {audioSourceLabel}
+                  </StyledText>
+                }
+              />
+            ) : null}
             <QueueActions data={data} />
           </>
         ) : null}
       </DetachedSheet>
       <TrackToPlaylistsSheet key={data?.id} id={data?.id ?? ""} />
+      <AudioSourceSheet
+        ref={audioSourceSheetRef}
+        trackId={data?.id ?? ""}
+        active={audioSourceOpen}
+        onClose={() => setAudioSourceOpen(false)}
+      />
       {data !== null && data.source !== "youtube" ? (
         <TrackArtworkSheet ref={trackArtworkSheetRef} id={data.id} />
       ) : null}

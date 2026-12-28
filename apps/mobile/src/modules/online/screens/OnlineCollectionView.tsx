@@ -110,12 +110,9 @@ export default function OnlineCollection({
               <View key={`${section.title}-${index}`} className="gap-2">
                 <StyledText className="text-base font-medium">
                   {section.title}
+                  {section.items.length > 0 ? ` · ${section.items.length}` : ""}
                 </StyledText>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerClassName="gap-3"
-                >
+                <View className="flex-row flex-wrap justify-between gap-y-3">
                   {section.items.map((item) => {
                     const track =
                       item.kind === "track"
@@ -124,7 +121,7 @@ export default function OnlineCollection({
                     return (
                       <Ripple
                         key={`${item.kind}:${item.id}`}
-                        className="w-28 items-start gap-1.5 bg-transparent p-0"
+                        className="w-[48%] items-start gap-1.5 bg-transparent p-0"
                         onPress={() => {
                           if (track) {
                             void playOnlineTracks({
@@ -145,11 +142,11 @@ export default function OnlineCollection({
                       >
                         <MediaImage
                           type={track ? "track" : homeItemMediaType(item.kind)}
-                          size={112}
+                          size={144}
                           source={item.thumbnailUrl}
                           className="rounded-md"
                         />
-                        <StyledText numberOfLines={1} className="text-xs">
+                        <StyledText numberOfLines={2} className="text-xs">
                           {item.title}
                         </StyledText>
                         <StyledText
@@ -162,7 +159,7 @@ export default function OnlineCollection({
                       </Ripple>
                     );
                   })}
-                </ScrollView>
+                </View>
               </View>
             );
           })}

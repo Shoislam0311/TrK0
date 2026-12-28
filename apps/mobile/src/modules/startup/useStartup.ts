@@ -27,6 +27,7 @@ import {
 import { lyricStore } from "~/modules/lyric/core/store";
 import { integrationStore } from "~/modules/integrations/core/store";
 import { youtubeAuthStore } from "~/modules/online/youtubeAuth";
+import { sourceSettingsStore } from "~/modules/online/sourceSettings";
 
 import {
   ImageDirectory,
@@ -129,6 +130,7 @@ async function startupFlow() {
   await integrationStore.persist.rehydrate();
   await viewPreferenceStore.persist.rehydrate();
   await youtubeAuthStore.getState().hydrate();
+  await sourceSettingsStore.getState().hydrate();
 
   //? 4. Ensure AudioBrowser is setup & run logic requiring its initialization.
   await headlessAudioBrowserSetup;

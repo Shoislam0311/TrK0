@@ -1,0 +1,101 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { Text, View } from "react-native";
+import Markdown from "react-native-markdown-renderer";
+
+import { Icon } from "~/resources/icons";
+import { usePreferenceStore } from "~/stores/Preference/store";
+
+import { FontSize } from "~/constants/Styles";
+import { openLink } from "~/lib/web-browser";
+import { withAlpha } from "~/utils/color";
+import { SegmentedList } from "~/components/List/Segmented";
+import { getFont } from "~/modules/customization/font/utils";
+import { useTheme } from "~/modules/customization/theme/hooks";
+
+/** Shared renderer for bundled markdown documents and release notes. */
+export function MarkdownView({ children }: { children: string }) {
+  const { scheme, onSurface, onSurfaceVariant, outlineVariant } = useTheme();
+  const accentFont = usePreferenceStore((s) => s.accentFont);
+  const primaryFont = usePreferenceStore((s) => s.primaryFont);
+  const codeBg = withAlpha(onSurface, scheme === "dark" ? 0.15 : 0.05);
+
+  return (
+    <Markdown
+      style={{
+        root: { gap: 12 },
+        text: {
+          color: onSurfaceVariant,
+          fontFamily: getFont(primaryFont),
+          fontSize: FontSize.xs,
+          lineHeight: undefined,
+        },
+        paragraph: { marginBottom: 0 },
+        headingContainer: { marginTop: 0, marginBottom: 0 },
+        heading2: {
+          color: onSurface,
+          fontFamily: getFont(accentFont, { headline: true }),
+          fontSize: FontSize.base,
+        },
+        heading2Container: { paddingBottom: 0, borderBottomWidth: 0 },
+        link: { color: onSurfaceVariant, textDecorationLine: "underline" },
+        codeBlock: {
+          backgroundColor: withAlpha(onSurface, 0.05),
+          borderRadius: 12,
+        },
+        hr: { backgroundColor: outlineVariant },
+        list: { marginBottom: 0 },
+        listItem: { flexWrap: "no-wrap" },
+        listOrderedItem: { marginTop: 0 },
+        listOrderedItemIcon: { lineHeight: undefined },
+        listOrderedItemText: { lineHeight: undefined },
+        listUnorderedItem: { marginTop: 0 },
+        listUnorderedItemIcon: { lineHeight: undefined },
+        listUnorderedItemText: { lineHeight: undefined },
+      }}
+      rules={{
+        blockquote: (node, children) => (
+          <SegmentedList.CustomItem
+            key={node.key}
+            style={{ backgroundColor: codeBg }}
+            className="gap-1 p-2"
+          >
+            <Icon name="info" size={20} color="onSurfaceVariant" />
+            {children}
+          </SegmentedList.CustomItem>
+        ),
+        // Render code blocks as plain text instead of using syntax markup.
+        code_inline: (node) => (
+          <View
+            key={node.key}
+            style={{ backgroundColor: codeBg }}
+            className="translate-y-0.5 rounded-xs px-1"
+          >
+            <Text
+              style={{ fontFamily: "monospace" }}
+              className="text-left text-xxs text-onSurfaceVariant"
+            >
+              {node.content}
+            </Text>
+          </View>
+        ),
+        link: (node, children, _parent, styles) => {
+          const href = node.attributes.href ?? "";
+          const external = /^https?:\/\//i.test(href);
+          return (
+            <Text
+              key={node.key}
+              style={styles.link as any}
+              onPress={external ? () => openLink(href) : undefined}
+            >
+              {children}
+            </Text>
+          );
+        },
+      }}
+    >
+      {children}
+    </Markdown>
+  );
+}

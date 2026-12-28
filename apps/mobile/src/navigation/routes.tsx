@@ -41,8 +41,10 @@ import NowPlaying from "./screens/now-playing/View";
 import CreatePlaylist from "./screens/playlists/CreateView";
 import ModifyPlaylist from "./screens/playlists/ModifyView";
 import Playlists from "./screens/playlists/View";
+import AboutView from "./screens/settings/AboutView";
 import AppearanceSettings from "./screens/settings/AppearanceSettingsView";
 import AppUpdate from "./screens/settings/AppUpdateView";
+import DocumentView from "./screens/settings/DocumentView";
 import ExperimentalSettings from "./screens/settings/ExperimentalSettingsView";
 import PackageLicense from "./screens/settings/PackageLicenseView";
 import PlaybackSettings from "./screens/settings/PlaybackSettingsView";
@@ -444,6 +446,11 @@ export const RootStack = createNativeStackNavigator({
           screen: ScrobblingSettings,
           options: { title: "feat.online.scrobbling" },
         },
+        About: {
+          screen: AboutView,
+          options: { title: "feat.about.title" },
+        },
+        Document: DocumentView,
         PackageLicense,
       },
     },

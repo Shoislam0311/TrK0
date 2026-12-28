@@ -385,6 +385,13 @@
     "license": {
       "title": "License"
     },
+    "about": {
+      "title": "About TrK0",
+      "brief": "Projects and technologies used, credits and licenses."
+    },
+    "terms": {
+      "title": "Terms of Use"
+    },
     "privacy": {
       "title": "Privacy Policy"
     },
@@ -536,13 +543,17 @@
       "import": "Import Playlist",
       "importBrief": "Paste a track list to build an online playlist.",
       "youtubeAccount": "YouTube Music account",
-      "youtubeAccountBrief": "Sign in for full YouTube Music playback and lyrics.",
+      "youtubeAccountBrief": "Sign in for full YouTube Music playback, radio and lyrics.",
       "youtubeSignedIn": "Signed in to YouTube Music.",
       "youtubeSignedOut": "Signed out of YouTube Music.",
       "youtubeSignInFailed": "Could not sign in to YouTube Music.",
       "youtubeCookieInvalid": "That cookie is missing SAPISID / __Secure-3PAPISID.",
+      "youtubeProfileImported": "Profile photo saved on this device.",
       "sources": "Audio Sources",
-      "sourcesBrief": "Prefer 320 kbps streams when available.",
+      "sourcesBrief": "Choose which sources resolve audio and view provider health.",
+      "sourceToggleFailed": "Could not update the audio source.",
+      "audioSource": "Audio source",
+      "audioSourceAuto": "Auto",
       "scrobbling": "Scrobbling",
       "scrobblingBrief": "Send your listening history to ListenBrainz or Last.fm.",
       "songs": "Songs",

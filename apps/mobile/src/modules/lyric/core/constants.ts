@@ -24,6 +24,15 @@ export interface LyricProvider {
   traversedFields: string[];
 }
 
+/** True for removed providers (NetEase) matched by id, name or endpoint. */
+export function isRemovedLyricProvider(
+  provider: Pick<LyricProvider, "id" | "name" | "endpoint">,
+) {
+  return /netease|music\.163\.com/i.test(
+    `${provider.id} ${provider.name} ${provider.endpoint}`,
+  );
+}
+
 /**
  * Providers seeded on first hydration so lyrics work without any user setup.
  * Users can still edit, reorder, or delete them like any other provider.

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { toast } from "@missingcore/ui/toast";
+import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { eq, like } from "drizzle-orm";
 import { Directory } from "expo-file-system";
@@ -17,7 +18,6 @@ import {
   waveformSamples,
 } from "~/db/schema";
 
-import { Icon } from "~/resources/icons";
 import { usePreferenceStore } from "~/stores/Preference/store";
 import { PreferenceTogglers } from "~/stores/Preference/actions";
 import { sessionStore } from "~/stores/Session/store";
@@ -26,13 +26,13 @@ import { ListLayout } from "~/navigation/layouts/ListLayout";
 
 import { ImageDirectory } from "~/lib/file-system";
 import { queryClient } from "~/lib/react-query";
-import { Links, openLink } from "~/lib/web-browser";
 import { Switch } from "~/components/Form/Switch";
 import { SegmentedList } from "~/components/List/Segmented";
 import { ConfirmableAction } from "~/components/Modal";
 
 export default function ExperimentalSettings() {
   const { t } = useTranslation();
+  const navigation = useNavigation();
   const queueAwareNext = usePreferenceStore((s) => s.queueAwareNext);
   const largeNowPlayingButtons = usePreferenceStore(
     (s) => s.largeNowPlayingButtons,
@@ -87,8 +87,7 @@ export default function ExperimentalSettings() {
       <SegmentedList>
         <SegmentedList.Item
           labelText="Android Auto"
-          onPress={() => openLink(Links.AndroidAuto)}
-          Trailing={<Icon name="open-in-new" />}
+          onPress={() => navigation.navigate("Document", { id: "androidAuto" })}
         />
         <SegmentedList.Item
           labelText="Disable Android Auto"

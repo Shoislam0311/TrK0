@@ -58,6 +58,20 @@ function pushLine(
   }
 }
 
+/** Removes `[ti:]`, `[ar:]`, ... tags from a plain LRC-style response. */
+export function stripLrcMetadata(lyrics: string) {
+  return lyrics
+    .split(/\r?\n/)
+    .filter(
+      (line) =>
+        !/^\s*\[(?:ti|ar|al|au|by|offset|length|re|ve|tool|encoding|language|la)\s*:/i.test(
+          line,
+        ),
+    )
+    .join("\n")
+    .trim();
+}
+
 /**
  * Supports parsing the following formats:
  *  - **LRC:** `[mm:ss]`, `[mm:ss.xx]`, `[mm:ss.xxx]`

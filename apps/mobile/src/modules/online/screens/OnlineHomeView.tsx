@@ -15,6 +15,7 @@ import {
   useLibraryGroups,
 } from "~/data/online/library";
 import { useOnlineHome } from "~/data/online/queries";
+import { useYoutubeSession } from "../youtubeAuth";
 import { playOnlineTracks } from "../actions";
 import {
   FALLBACK_FEEDS,
@@ -31,6 +32,7 @@ import { OfflineScreen } from "~/navigation/components/OfflineScreen";
 
 import { ScrollView } from "~/components/Base/ScrollView";
 import { Ripple } from "~/components/Base/Pressable";
+import { Button } from "~/components/Form/Button";
 import { FilledIconButton } from "~/components/Form/Button/Icon";
 import { Em, TEm, StyledText } from "~/components/Typography/StyledText";
 import { MediaImage } from "~/modules/media/components/MediaImage";
@@ -40,6 +42,7 @@ export default function OnlineHome() {
   const navigation = useNavigation();
   const bottomOffset = useBottomActionsOffset({ rowAlwaysVisible: true });
   const home = useOnlineHome();
+  const youtubeSession = useYoutubeSession();
   const history = useHistory();
   const downloads = useDownloadedTracks();
   const artists = useLibraryGroups("artist", "all");
@@ -169,6 +172,26 @@ export default function OnlineHome() {
           contentContainerClassName="grow gap-6 p-3"
           contentContainerStyle={{ paddingBottom: bottomOffset }}
         >
+          {!youtubeSession ? (
+            <View className="bg-secondary gap-2 rounded-2xl p-4">
+              <StyledText className="text-onSecondary text-sm font-medium">
+                Sign in to YouTube Music for full audio playback
+              </StyledText>
+              <StyledText className="text-onSecondary text-xs">
+                Play most songs through YouTube Music, get YouTube Music radio
+                recommendations and import your profile photo on this device.
+              </StyledText>
+              <Button
+                onPress={() => navigation.navigate("YoutubeAccount")}
+                className="bg-primary self-start rounded-full px-4 py-2"
+              >
+                <StyledText className="text-onPrimary text-xs">
+                  Sign in
+                </StyledText>
+              </Button>
+            </View>
+          ) : null}
+
           {quickPicks.length > 0 ? (
             <View className="gap-2">
               <Em>{t("feat.online.quickPicks")}</Em>
